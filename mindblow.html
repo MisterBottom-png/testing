@@ -1573,11 +1573,26 @@ function consoleShow(v) {
   }
   return { text: String(v) };
 }
+/* answers computed natively, for hosts whose security policy blocks running typed code */
+const KNOWN = {
+  'typeof null': () => typeof null, 'typeof document.all': () => typeof document.all, '!!document.all': () => !!document.all,
+  'document.all': () => document.all, 'document.all.length': () => document.all.length, 'document.all==null': () => document.all == null,
+  'document.all===undefined': () => document.all === undefined, 'typeof NaN': () => typeof NaN, '0.1+0.2': () => 0.1 + 0.2,
+  'typeof undefined': () => typeof undefined, 'typeof []': () => typeof [], '[]+[]': () => [] + [], '[]+{}': () => [] + {},
+  'null==0': () => null == 0, 'null>=0': () => null >= 0, 'NaN===NaN': () => NaN === NaN, 'typeof typeof 1': () => typeof typeof 1,
+};
 function consoleRun(src) {
   // A real console: your expression runs in this page, like the browser's own devtools.
   let v;
   try { try { v = (0, eval)('(' + src + '\n)'); } catch (e) { if (e instanceof SyntaxError) v = (0, eval)(src); else throw e; } }
-  catch (e) { return { text: e && e.name ? `${e.name}: ${e.message}` : String(e), cls: 'err' }; }
+  catch (e) {
+    if (e instanceof EvalError || /unsafe-eval|Content Security Policy/i.test(String(e && e.message))) {
+      const k = src.replace(/;+\s*$/, '').replace(/\s+/g, ' ').replace(/\s*([=+!<>{}\[\]])\s*/g, '$1').replace(/^typeof(?=[^ ])/, 'typeof ').trim();
+      const f = KNOWN[k] || KNOWN[k.replace(/ /g, '')];
+      return f ? consoleShow(f()) : { text: 'This host blocks running typed code. Try a chip, or: typeof null, typeof document.all, 0.1 + 0.2, [] + {}', cls: 'err' };
+    }
+    return { text: e && e.name ? `${e.name}: ${e.message}` : String(e), cls: 'err' };
+  }
   return consoleShow(v);
 }
 MOD['s-null'] = (el, tl, S) => {
