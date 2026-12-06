@@ -10,6 +10,12 @@ import {
   unlinkSync,
 } from "node:fs";
 import { dirname } from "node:path";
+import {
+  DEFAULT_DAILY_CAP_USD,
+  HOURLY_CAP_USD,
+  SPEECH_CAP_USD,
+  utcDay,
+} from "./hosted/access.mjs";
 export const ids = {
   dialogue: process.env.DIALOGUE_MODEL || "google/gemini-2.5-flash-lite",
   decision: process.env.DECISION_MODEL || "typesafe/jev-1.14",
@@ -43,9 +49,10 @@ export async function catalogue(kind, fetcher = fetch) {
   return model;
 }
 export class Ledger {
-  constructor(file, now = () => Date.now()) {
+  constructor(file, now = () => Date.now(), cap = () => DEFAULT_DAILY_CAP_USD) {
     this.file = file;
     this.now = now;
+    this.cap = cap;
     this.data = existsSync(file)
       ? JSON.parse(readFileSync(file, "utf8"))
       : { elapsed: 0, last: 0, rows: [], seen: {} };
@@ -80,20 +87,46 @@ export class Ledger {
       ? Math.max(0, Math.min(n - this.data.last, 20000))
       : 0;
     this.data.last = n;
+    // Keep rows of the rolling active hour and of the current UTC day.
     this.data.rows = this.data.rows.filter(
-      (r) => r.active > this.data.elapsed - 3600000,
+      (r) => r.active > this.data.elapsed - 3600000 || r.day === utcDay(n),
     );
   }
   touch() {
     this.transaction(() => this.tick());
   }
   sum() {
-    return this.data.rows.reduce((a, r) => a + (r.actual ?? r.upper), 0);
+    return this.data.rows
+      .filter((r) => r.active > this.data.elapsed - 3600000)
+      .reduce((a, r) => a + (r.actual ?? r.upper), 0);
   }
-  total() {
+  daySum() {
+    const d = utcDay(this.now());
+    return this.data.rows
+      .filter((r) => r.day === d)
+      .reduce((a, r) => a + (r.actual ?? r.upper), 0);
+  }
+  reload() {
     if (existsSync(this.file))
       this.data = JSON.parse(readFileSync(this.file, "utf8"));
+  }
+  total() {
+    this.reload();
     return this.sum();
+  }
+  today() {
+    this.reload();
+    return this.daySum();
+  }
+  usage() {
+    this.reload();
+    return {
+      reserved: this.sum(),
+      hourlyCap: HOURLY_CAP_USD,
+      speechCap: SPEECH_CAP_USD,
+      daily: this.daySum(),
+      dailyCap: this.cap(),
+    };
   }
   reserve(id, kind, upper, model) {
     return this.transaction(() => {
@@ -102,8 +135,10 @@ export class Ledger {
         !Number.isFinite(upper) ||
         upper <= 0 ||
         Object.hasOwn(this.data.seen, id) ||
-        this.sum() + upper >= 0.18 ||
-        (kind === "speech" && this.sum() + upper > 0.14)
+        this.sum() + upper >= HOURLY_CAP_USD ||
+        (kind === "speech" && this.sum() + upper > SPEECH_CAP_USD) ||
+        // The daily cap allows a reservation that reaches it, never one that crosses it.
+        this.daySum() + upper > this.cap() + 1e-12
       )
         return null;
       const row = {
@@ -112,6 +147,7 @@ export class Ledger {
         model,
         rateVersion: "catalogue-v1",
         active: this.data.elapsed,
+        day: utcDay(this.now()),
         upper,
         status: "reserved",
         units: 0,

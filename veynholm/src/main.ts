@@ -146,7 +146,16 @@ let s = fresh(),
   renderToken = 0;
 const personName = (id: number) =>
   settings.lang === "ru" ? namesRu[id] : cast[id].name;
-let hostedStatus: { signedIn: boolean; configured: boolean; live: boolean; reserved: number } | null = null;
+let hostedStatus: {
+  signedIn: boolean;
+  configured: boolean;
+  live: boolean;
+  reserved: number;
+  playerId?: string;
+  paidPlayer?: boolean;
+  daily?: number;
+  dailyCap?: number;
+} | null = null;
 let lastService = "";
 let sightTarget = 1,
   sightRaised = false,
@@ -618,12 +627,15 @@ function panel(): { title: string; body: string; wide: boolean } {
         ) +
           "<p>" +
           tx(
-            "Fresh speech stops at $0.14. Combined live requests stop before $0.18 per active hour.|Новая речь до $0,14. Все вызовы до $0,18 за активный час.|Värske kõne piir on $0,14. Kõigi päringute piir on $0,18 aktiivse tunni kohta.",
+            "Fresh speech stops at $0.14. Combined live requests stop before $0.18 per active hour and at the owner’s daily limit.|Новая речь до $0,14. Все вызовы до $0,18 за активный час и в пределах дневного лимита владельца.|Värske kõne piir on $0,14. Kõigi päringute piir on $0,18 aktiivse tunni kohta ja omaniku päevalimiit.",
           ) +
           '</p><p class="inset">' +
           (hostedStatus ? hostedStatusText() : usageText ||
             tx("Local simulation|Локальная симуляция|Kohalik simulatsioon")) +
-          "</p>" + (hostedStatus && !hostedStatus.signedIn ? '<a class="row" target="_top" href="/signin-with-chatgpt">' + tx("Sign in for live AI|Войти для доступа к ИИ|Logi sisse tehisaru kasutamiseks") + "</a>" : "") + (lastService ? '<p class="muted">' + tx(lastService) + "</p>" : ""),
+          "</p>" +
+          (hostedStatus?.signedIn && /^[a-f0-9]{64}$/.test(hostedStatus.playerId || "")
+            ? '<p class="muted">' + tx("Your player id|Ваш идентификатор игрока|Sinu mängija tunnus") + ': <code style="user-select:all;word-break:break-all">' + hostedStatus.playerId + "</code></p>"
+            : "") + (hostedStatus && !hostedStatus.signedIn ? '<a class="row" target="_top" href="/signin-with-chatgpt">' + tx("Sign in for live AI|Войти для доступа к ИИ|Logi sisse tehisaru kasutamiseks") + "</a>" : "") + (lastService ? '<p class="muted">' + tx(lastService) + "</p>" : ""),
       );
     case "controls":
       return p(
@@ -1779,9 +1791,14 @@ function hostedStatusText() {
   const h=hostedStatus!;
   const message=!h.configured ? "Live AI is waiting for the host’s OpenRouter key.|Для работы ИИ нужен ключ OpenRouter владельца.|Tehisaru ootab omaniku OpenRouteri võtit."
     : !h.signedIn ? "Sign in to use live dialogue, decisions and speech.|Войдите для доступа к диалогам, решениям и озвучке ИИ.|Vestluste, otsuste ja kõne jaoks logi sisse."
+    : h.paidPlayer === false ? "Live AI is reserved for the owner’s invited players. You are playing the full authored game.|Живой ИИ доступен только игрокам, которых пригласил владелец. Вы играете в полную авторскую версию.|Tehisaru on ainult omaniku kutsutud mängijatele. Sina mängid täielikku autori kirjutatud mängu."
     : settings.offline ? "Offline play selected.|Выбран автономный режим.|Valitud on võrguühenduseta mäng."
     : "Live AI enabled for this player.|Для этого игрока включён ИИ.|Tehisaru on selle mängija jaoks lubatud.";
-  return tx(message)+(h.signedIn?" · $"+Number(h.reserved||0).toFixed(4)+" "+tx("reserved|зарезервировано|broneeritud"):"");
+  return tx(message)+(h.signedIn?" · $"+Number(h.reserved||0).toFixed(4)+" "+tx("reserved|зарезервировано|broneeritud")+dailyText(h):"");
+}
+function dailyText(v: { daily?: number; dailyCap?: number }) {
+  if (typeof v.dailyCap !== "number") return "";
+  return " · " + tx("today|сегодня|täna") + " $" + Number(v.daily || 0).toFixed(4) + " / $" + v.dailyCap.toFixed(2);
 }
 async function refreshHosted() {
   try {
@@ -2042,7 +2059,8 @@ async function handle(a: string) {
           " · $" +
           Number(v.reserved || 0).toFixed(4) +
           " " +
-          tx("reserved|зарезервировано|broneeritud");
+          tx("reserved|зарезервировано|broneeritud") +
+          dailyText(v);
         if (screen === "usage") paint();
       } catch {}
     }
