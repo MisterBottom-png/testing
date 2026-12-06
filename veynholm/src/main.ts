@@ -13,6 +13,7 @@ import {
   areaAt,
   confession,
   secondLine,
+  screened,
   type Lang,
 } from "./content.ts";
 import {
@@ -270,7 +271,8 @@ function name(p = s.place) {
   return tx(site(p).name);
 }
 function hears() {
-  if (s.flags.privacy === s.place && s.dialogue >= 0) return u("alone");
+  if ((s.flags.privacy === s.place || screened(s)) && s.dialogue >= 0)
+    return u("alone");
   return (
     residents(s)
       .filter((c) => c.id !== s.dialogue)

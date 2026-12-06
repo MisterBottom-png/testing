@@ -1,5 +1,5 @@
 import { trades } from "./life.ts";
-import { cast, site, town, sites } from "./content.ts";
+import { cast, site, town, sites, doorPoint } from "./content.ts";
 import { records } from "./internal/records.ts";
 import {
   readingOf,
@@ -178,7 +178,9 @@ function duty(s: State, id: number) {
 function doorstep(p: string) {
   const loc = site(p),
     b = sites.find((b) => b.id === p);
-  return { x: loc.x + (b ? b.door * 6.6 : 2.5), z: loc.z + (b ? 2.7 : -4.8) };
+  if (!b) return { x: loc.x + 2.5, z: loc.z - 4.8 };
+  const d = doorPoint(b, 2.1);
+  return { x: d.x, z: d.z + 2.7 };
 }
 const changes = [
   360, 390, 430, 480, 490, 660, 680, 710, 1020, 1030, 1051, 1065, 1080, 1090,
@@ -415,8 +417,11 @@ export function travel(s: State, p: string, inside = false) {
   s.inside = inside;
   s.chair = "";
   s.dialogue = -1;
-  s.x = loc.x + ("door" in loc ? (loc.door as number) * 5.8 : 0);
-  s.z = loc.z;
+  const d = doorPoint(
+    loc as { id: string; x: number; z: number; door?: number },
+  );
+  s.x = d.x;
+  s.z = d.z;
   s.yaw = "door" in loc ? (loc.door === 1 ? Math.PI / 2 : -Math.PI / 2) : 0;
   s.pitch = 0;
   if (!s.visited.includes(p)) s.visited.push(p);

@@ -1,5 +1,5 @@
 import * as T from "three";
-import { cast, sites } from "./content.ts";
+import { cast, sites, doorPoint } from "./content.ts";
 import { residentPlace, type State } from "./sim.ts";
 import { registry, type Target } from "./targets.ts";
 
@@ -52,8 +52,10 @@ export function pick(w: Scene, nx = 0, ny = 0): Aimed | null {
     if (!s.inside) {
       const b = sites.find((x) => x.id === s.place);
       if (b) {
-        const pos = new T.Vector3(b.x + b.door * 4.78, 1.2, b.z),
-          stand = Math.hypot(s.x - (b.x + b.door * 5.7), s.z - b.z);
+        const wall = doorPoint(b, 0),
+          out = doorPoint(b, 0.9),
+          pos = new T.Vector3(wall.x, 1.2, wall.z),
+          stand = Math.hypot(s.x - out.x, s.z - out.z);
         if (stand < DOOR_REACH)
           consider({ kind: "door", id: b.id, pos }, DOOR_REACH + 1);
       }

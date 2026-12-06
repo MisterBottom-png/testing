@@ -42,6 +42,18 @@ export function painted(mode: string) {
   tx.colorSpace = T.SRGBColorSpace;
   return tx;
 }
+/** Texture scale (metres per repeat) for planar-mapped material types. */
+/** Size of a batching cell in spatial mode, in metres. */
+const cell = 48;
+const uvScale: Record<string, number> = {
+  wood: 1.45,
+  roof: 3.1,
+  plaster: 4.7,
+  stone: 2.6,
+  slate: 2.2,
+  floor: 2,
+  flags: 3.2,
+};
 export class Kit {
   group = new T.Group();
   batches = new Map<string, T.BufferGeometry[]>();
@@ -51,6 +63,7 @@ export class Kit {
   constructor(
     mats: Record<string, T.Material>,
     public spatial = false,
+    public single = false,
   ) {
     this.mats = mats;
   }
@@ -85,17 +98,22 @@ export class Kit {
       ].includes(c)
     )
       type = "wood";
+    if (type === "plain" && c === stone && this.mats.stone) type = "stone";
     if (
       type === "plain" &&
       [0xc39b70, 0xb5805f, 0xcac0a0, 0x92725e, 0xb8a886, stone].includes(c)
     )
       type = "plaster";
-    if (["wood", "plaster", "roof"].includes(type))
-      planarUV(g, type === "wood" ? 1.45 : type === "roof" ? 3.1 : 4.7);
+    if (!this.mats[type] && !this.single)
+      type = type === "stone" ? "plaster" : type === "slate" ? "roof" : "plain";
+    if (uvScale[type]) planarUV(g, uvScale[type]);
     let col = new T.Color(c);
     if (type === "roof") col.lerp(new T.Color(0xffffff), 0.7);
+    if (type === "slate") col.lerp(new T.Color(0x8c9496), 0.5);
     if (type === "wood") col.lerp(new T.Color(0xffffff), 0.59);
     if (type === "plaster") col.lerp(new T.Color(0xffffff), 0.27);
+    if (type === "stone") col.lerp(new T.Color(0xffffff), 0.35);
+    if (type === "floor") col.lerp(new T.Color(0xffffff), 0.4);
     const a = g.getAttribute("position"),
       colors = [];
     for (let i = 0; i < a.count; i++) {
@@ -110,9 +128,10 @@ export class Kit {
       );
     const flat = g.index ? g.toNonIndexed() : g;
     if (flat !== g) g.dispose();
-    const key = this.spatial
-      ? type + ":" + Math.floor(x / 32) + ":" + Math.floor(z / 32)
-      : type;
+    const kind = this.single ? "plain" : type,
+      key = this.spatial
+        ? kind + ":" + Math.floor(x / cell) + ":" + Math.floor(z / cell)
+        : kind;
     const arr = this.batches.get(key) || [];
     arr.push(flat);
     this.batches.set(key, arr);
@@ -163,7 +182,7 @@ export class Kit {
     for (const [t, arr] of this.batches) {
       const m = new T.Mesh(mergeGeometries(arr), this.mats[t.split(":")[0]]);
       arr.forEach((g) => g.dispose());
-      m.castShadow = t !== "ground";
+      m.castShadow = t !== "ground" && t !== "sign";
       m.receiveShadow = true;
       this.group.add(m);
     }
