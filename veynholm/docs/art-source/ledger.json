@@ -94,8 +94,41 @@
       "model": "openai/gpt-image-2.6-sunburst",
       "aspect": "3:2",
       "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:51:41.388Z",
+      "cost": 0.047443,
+      "size": "1536x1024"
+    },
+    "resident-8": {
+      "id": "resident-8",
+      "hash": "cce9791982ef095c",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:52:03.703Z",
+      "cost": 0.047443,
+      "size": "1536x1024"
+    },
+    "resident-9": {
+      "id": "resident-9",
+      "hash": "16973006f7cdc4d8",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:52:27.154Z",
+      "cost": 0.047448,
+      "size": "1536x1024"
+    },
+    "resident-10": {
+      "id": "resident-10",
+      "hash": "ad1ae33b40c116f0",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
       "status": "sent",
-      "at": "2026-12-06T19:51:41.388Z"
+      "at": "2026-12-06T19:52:53.363Z"
     }
   },
   "calls": [
@@ -230,6 +263,54 @@
         "public/art/resident-5.webp"
       ],
       "at": "2026-12-06T19:51:41.329Z"
+    },
+    {
+      "id": "resident-6",
+      "hash": "6785415b53c4ee42",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047443,
+      "tokens": {
+        "in": 1775,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:52:03.637Z"
+    },
+    {
+      "id": "resident-8",
+      "hash": "cce9791982ef095c",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047443,
+      "tokens": {
+        "in": 1775,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:52:27.090Z"
+    },
+    {
+      "id": "resident-9",
+      "hash": "16973006f7cdc4d8",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047448,
+      "tokens": {
+        "in": 1776,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:52:53.300Z"
     }
   ]
 }

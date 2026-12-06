@@ -447,3 +447,114 @@ export function paintFace(
     );
   }
 }
+
+/* ------------------------------------------------ Painted face textures */
+
+/**
+ * Where a face texture (public/art/faces/face-N.webp, a flat front view from
+ * hairline to chin) sits on the face canvas. The image's eyes are expected at
+ * EYE_Y of its height and its mouth at MOUTH_Y; the rectangle is placed so
+ * those land on the canvas eye line (colatitude 90) and mouth line (121.5).
+ */
+export const ART = { EYE_Y: 0.44, MOUTH_Y: 0.75, HALF_LON: 58 };
+const artImages = new Map<number, HTMLImageElement | null>();
+const artWaiting = new Map<number, (() => void)[]>();
+/** The face texture for a resident once loaded, or null. Calls ready() when it arrives. */
+export function faceArt(id: number, ready: () => void): HTMLImageElement | null {
+  if (typeof Image === "undefined") return null;
+  const have = artImages.get(id);
+  if (have !== undefined) return have;
+  const list = artWaiting.get(id);
+  if (list) {
+    list.push(ready);
+    return null;
+  }
+  artWaiting.set(id, [ready]);
+  const img = new Image();
+  img.onload = () => {
+    artImages.set(id, img);
+    for (const f of artWaiting.get(id) ?? []) f();
+    artWaiting.delete(id);
+  };
+  img.onerror = () => {
+    artImages.set(id, null);
+    artWaiting.delete(id);
+  };
+  img.src = "/art/faces/face-" + id + ".webp";
+  return null;
+}
+const masked = new Map<string, HTMLCanvasElement>();
+/** Paints the face texture over the centre of the painted face, with soft edges. */
+export function paintFaceArt(
+  ctx: CanvasRenderingContext2D,
+  look: Look,
+  img: HTMLImageElement,
+  id: number,
+  eyes: Eyes,
+  mouth: Mouth,
+) {
+  const W = ctx.canvas.width,
+    H = ctx.canvas.height,
+    X = (lon: number) => (0.5 + lon / (2 * FACE_LON)) * W,
+    Y = (colat: number) => ((colat - FACE_TOP) / (FACE_BOTTOM - FACE_TOP)) * H,
+    per = (121.5 - 90) / (ART.MOUTH_Y - ART.EYE_Y),
+    top = 90 - ART.EYE_Y * per,
+    bottom = top + per,
+    x0 = X(-ART.HALF_LON),
+    w = X(ART.HALF_LON) - x0,
+    y0 = Y(top),
+    h = Y(bottom) - y0,
+    key = id + ":" + W;
+  let soft = masked.get(key);
+  if (!soft) {
+    soft = document.createElement("canvas");
+    soft.width = Math.ceil(w);
+    soft.height = Math.ceil(h);
+    const c = soft.getContext("2d")!;
+    c.drawImage(img, 0, 0, soft.width, soft.height);
+    // Fade the edges into the painted head (hair, ears, jaw) around it.
+    c.globalCompositeOperation = "destination-in";
+    c.save();
+    c.translate(soft.width / 2, soft.height * 0.5);
+    c.scale(1, soft.height / soft.width);
+    const g = c.createRadialGradient(0, 0, soft.width * 0.3, 0, 0, soft.width * 0.5);
+    g.addColorStop(0, "rgba(0,0,0,1)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = g;
+    c.fillRect(-soft.width, -soft.width, soft.width * 2, soft.width * 2);
+    c.restore();
+    masked.set(key, soft);
+  }
+  ctx.drawImage(soft, x0, y0, w, h);
+  // Blinks and speech on top of the texture, at its eye and mouth lines.
+  const px = W / (2 * FACE_LON),
+    py = H / (FACE_BOTTOM - FACE_TOP),
+    lid = hex(shade(look.skin, -0.1)),
+    lash = hex(mixc(look.hair, 0x241a16, 0.6)),
+    gap = look.face.gap + 5,
+    ew = 10 * look.face.eye,
+    eh = 4.4 * look.face.eye;
+  if (eyes)
+    for (const s of [-1, 1]) {
+      const ex = s * gap,
+        cover = eyes === 2 ? 1 : 0.55;
+      ctx.fillStyle = lid;
+      ctx.beginPath();
+      ctx.ellipse(X(ex), Y(90 - eh * (1 - cover)), (ew + 1) * px, eh * cover * 1.3 * py, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = lash;
+      ctx.lineWidth = 1.5 * px;
+      ctx.beginPath();
+      ctx.moveTo(X(ex - ew), Y(90 + (eyes === 2 ? 0 : -eh * 0.3)));
+      ctx.quadraticCurveTo(X(ex), Y(90 + eh * (eyes === 2 ? 0.7 : 0.1)), X(ex + ew), Y(90 + (eyes === 2 ? 0 : -eh * 0.3)));
+      ctx.stroke();
+    }
+  if (mouth) {
+    const open = mouth === 1 ? 2.4 : 4.6,
+      mw = 14 * look.face.mouth * (mouth === 1 ? 0.8 : 0.55);
+    ctx.fillStyle = "#3a1d1a";
+    ctx.beginPath();
+    ctx.ellipse(X(0), Y(121.5 + open * 0.35), mw * px, open * py, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}

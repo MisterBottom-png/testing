@@ -9,6 +9,8 @@ import * as T from "three";
 import { looks, cloth, type Look, type Prop, type Work } from "./looks.ts";
 import {
   paintFace,
+  faceArt,
+  paintFaceArt,
   FACE_W,
   FACE_H,
   FACE_LON,
@@ -1868,6 +1870,8 @@ class FaceCanvas {
   }
   paint() {
     paintFace(this.ctx, this.look, this.id, this.eyes, this.mouth);
+    const art = faceArt(this.id, () => this.paint());
+    if (art) paintFaceArt(this.ctx, this.look, art, this.id, this.eyes, this.mouth);
     this.tex.needsUpdate = true;
   }
   set(eyes: Eyes, mouth: Mouth) {
