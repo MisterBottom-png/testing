@@ -194,8 +194,10 @@ export function paintFace(
     );
 
   // Hair painted on the scalp (geometry adds volume on top of it).
+  // The painted hair sits under the 3D hair, so it takes the darker
+  // underside tone; where it peeks out it reads as shadow, not a flat patch.
   const hair = look.hair,
-    hairC = hex(hair),
+    hairC = hex(shade(hair, -0.3)),
     covered = ["hood", "coif", "kerchief"].includes(look.headwear),
     hidden = look.headwear === "hood" || look.headwear === "coif";
   if (hidden) {
@@ -484,7 +486,8 @@ export function faceArt(id: number, ready: () => void): HTMLImageElement | null 
   return null;
 }
 const masked = new Map<string, HTMLCanvasElement>(),
-  topColour = new Map<number, string>();
+  topColour = new Map<number, string>(),
+  cheekColour = new Map<number, number[]>();
 /** Paints the face texture over the centre of the painted face, with soft edges. */
 export function paintFaceArt(
   ctx: CanvasRenderingContext2D,
@@ -538,13 +541,50 @@ export function paintFaceArt(
     pc.drawImage(img, 0, 0, img.width, img.height * 0.04, 0, 0, 1, 1);
     const [r, gg, bb] = pc.getImageData(0, 0, 1, 1).data;
     topColour.set(id, `rgb(${r},${gg},${bb})`);
+    // The cheek colour, to tint the painted head around the texture.
+    pc.clearRect(0, 0, 1, 1);
+    pc.drawImage(img, img.width * 0.06, img.height * 0.45, img.width * 0.08, img.height * 0.2, 0, 0, 1, 1);
+    const [cr, cg, cb] = pc.getImageData(0, 0, 1, 1).data;
+    cheekColour.set(id, [cr, cg, cb]);
   }
-  const scalp = topColour.get(id);
+  // Around the texture the painted skin takes its cheek colour, so its faded
+  // edge never leaves a pale ring between the face and the hair.
+  const cheek = cheekColour.get(id);
+  if (cheek) {
+    const cx = x0 + w / 2,
+      cy = y0 + h * 0.55,
+      rx = w * 0.85,
+      ry = h * 0.75;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(1, ry / rx);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+    const rgb = cheek.join(",");
+    g.addColorStop(0, `rgba(${rgb},1)`);
+    g.addColorStop(0.62, `rgba(${rgb},0.95)`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(-rx, -rx, 2 * rx, 2 * rx);
+    ctx.restore();
+  }
+  // Where hair shows, the scalp above the texture is hair-coloured and the
+  // texture's top edge fades into it, so the 3D hairline meets no hard line.
+  const hairShows =
+    ["bare", "cap", "hat"].includes(look.headwear) && look.hairStyle !== "bald",
+    hairTone = hex(shade(look.hair, -0.12)),
+    scalp = hairShows ? hairTone : topColour.get(id);
   if (scalp && y0 > 0) {
     ctx.fillStyle = scalp;
     ctx.fillRect(x0 + w * 0.06, 0, w * 0.88, y0 + 1);
   }
   ctx.drawImage(soft, x0, y0, w, h);
+  if (hairShows) {
+    const fade = ctx.createLinearGradient(0, y0, 0, y0 + h * 0.13);
+    fade.addColorStop(0, hairTone);
+    fade.addColorStop(1, hairTone + "00");
+    ctx.fillStyle = fade;
+    ctx.fillRect(x0 + w * 0.06, y0, w * 0.88, h * 0.13);
+  }
   // Blinks and speech on top of the texture, at its eye and mouth lines.
   const px = W / (2 * FACE_LON),
     py = H / (FACE_BOTTOM - FACE_TOP),

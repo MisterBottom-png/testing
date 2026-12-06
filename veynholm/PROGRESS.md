@@ -48,6 +48,17 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 - Touch: taps now act on what is under the finger (a ray through the tap point), and a tap counts a person only when it lands on them. `tests/touch.mjs` plays the opening with taps and the stick only (Leena, gate hand, walk, mortuary door, curtain, tally), never the "Look around" panel or the map.
 - Doors are aimed at eye level, so standing close to a door no longer hides it from the aim (this broke streets after the town merge).
 
+## Hair (Phase 2b follow-up, done)
+
+- Hair is now its own mesh with a painted strand texture per resident (src/hair.ts): strands, lighter streaks, darker roots and underside, soft see-through tips. Colour comes from the look's hair colour. Built in code, no paid calls.
+- Shaped shells instead of a smooth dome: fuller crown and back, thin temples, ragged lower edge. Per style: close crop, short curls for men (ears show), fuller curls for women, braids of twisted pieces with a tie, coiled bun, side locks and fringes, a thin ragged fringe for bald heads.
+- Face picture blends into the hair at the top and into a sampled cheek tone at the sides (no pale ring, no hard hairline).
+- Looks fixed to match sheets: Nils brown curls, Henrik white beard, Runa curls under her kerchief, Els back braid under a kerchief. Look fields hairFront and braidBack are build data only; no saved-state change.
+- Triangles (near, with hair): 1,958 to 2,490 across all 32 residents (target 2,500). Saved by trimming torso, skirt, hood and coif drape, cap shell, arm sides, keys, and legs under long skirts.
+- Screenshots: docs/screenshots/fixplan/hair/ (cast.jpg, heads-near-*.jpg, heads-far-5.jpg, face-close-5.jpg, turnarounds-vs-sheets-*.jpg, gate-leena.jpg, dialogue-leena.jpg, market.jpg).
+- Tests: npm test 69/69, browser.mjs and touch.mjs pass.
+- Still rough: the back of bald heads shows some tone banding; hood and kerchief cloth are still simple shapes.
+
 ## In progress
 - Server branch merged on `merge-server` (b59e8fd): paid-player allow-list, daily cap, live small talk (wired into dialogue for greet/work/weather/hour/people/place when live play is on; authored line after 2.5 s or on any failure) and decision points (Eda's answer to a conditional offer now goes through `decide()`; offline it is the same authored rule). 69 unit tests pass. Being brought into fix-plan after the browser run.
 - Do not start the server with `npm start` while `.env` holds the OpenRouter key: it would load the key for live calls. Use `node server/index.mjs` for tests.

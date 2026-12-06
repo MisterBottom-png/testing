@@ -6,6 +6,15 @@
  * hips, chest, head, upper/fore arm left and right, thigh/shin left and right.
  */
 import * as T from "three";
+import {
+  hairShell,
+  styleShape,
+  hairCurtain,
+  sideLock,
+  bunGeometry,
+  braidPieces,
+  hairTexture,
+} from "./hair.ts";
 import { looks, cloth, type Look, type Prop, type Work } from "./looks.ts";
 import {
   paintFace,
@@ -70,6 +79,8 @@ class Builder {
   si: number[] = [];
   sw: number[] = [];
   private seed: number;
+  /** Hair goes into its own mesh with the painted strand texture. */
+  hair?: Builder;
   constructor(
     seed: number,
     public dust = false,
@@ -84,9 +95,10 @@ class Builder {
     geo: T.BufferGeometry,
     colour: number,
     w: Weights,
-    opts: { m?: T.Matrix4; dust?: boolean; flat?: number; folds?: number } = {},
+    opts: { m?: T.Matrix4; dust?: boolean; flat?: number; folds?: number; uv?: boolean } = {},
   ) {
     if (opts.m) geo.applyMatrix4(opts.m);
+    const ownUv = opts.uv ? geo.getAttribute("uv") : undefined;
     const p = geo.getAttribute("position"),
       n = geo.getAttribute("normal"),
       base = this.pos.length / 3,
@@ -96,7 +108,8 @@ class Builder {
       v.fromBufferAttribute(p, i);
       this.pos.push(v.x, v.y, v.z);
       // Cylindrical UV for the shared brush-stroke cloth texture.
-      this.uvs.push(Math.atan2(v.x, v.z) * 0.32, v.y * 1.25);
+      if (ownUv) this.uvs.push(ownUv.getX(i), ownUv.getY(i));
+      else this.uvs.push(Math.atan2(v.x, v.z) * 0.32, v.y * 1.25);
       this.nor.push(n.getX(i), n.getY(i), n.getZ(i));
       // Painterly modelling: darker low down, lighter on the shoulders,
       // plus a slight per-vertex brush variation.
@@ -230,7 +243,7 @@ function ring(
 }
 
 /** Head mesh with nose, brow and jaw shaped into one surface, UV for the face canvas. */
-function headGeometry(look: Look, fine: boolean) {
+export function headGeometry(look: Look, fine: boolean) {
   const lons = fine
       ? [-180, -120, -78, -50, -32, -19, -8, 0, 8, 19, 32, 50, 78, 120, 180]
       : [-180, -120, -70, -35, -12, 0, 12, 35, 70, 120, 180],
@@ -337,8 +350,10 @@ const wood = 0x7a5636,
   hemp = 0xa58b5e,
   linenWhite = 0xe6dccb;
 
-function buildBody(look: Look, id: number, fine: boolean) {
-  const b = new Builder(id * 131 + (fine ? 7 : 3), false),
+export function buildBody(look: Look, id: number, fine: boolean) {
+  const b = new Builder(id * 131 + (fine ? 7 : 3), false);
+  b.hair = new Builder(id * 17 + 5, false);
+  const
     // Garments drawn around the chest scale to its width (0.19 m reference).
     w = torsoSections(look, 0.008)[5][3] / 0.19,
     seg = fine ? 10 : 7,
@@ -371,7 +386,7 @@ function buildBody(look: Look, id: number, fine: boolean) {
       [(1 - a) * (1 - arm), a * (1 - arm), arm],
     ];
   };
-  b.add(loft(torsoSections(look, 0.008), fine ? 14 : 8, { round: 2.3, capTop: true }), inner, torsoW);
+  b.add(loft(torsoSections(look, 0.008), fine ? 12 : 8, { round: 2.3, capTop: true }), inner, torsoW);
   // Skirt (coat tails, tunic skirt or dress) moves with the thighs below the waist.
   // Skirts follow the thighs (more at the front); long skirts also follow
   // the shin on their side low down, so they drape over the knees when sitting.
@@ -408,7 +423,7 @@ function buildBody(look: Look, id: number, fine: boolean) {
   const folds = (a: number, t: number) =>
     1 + t * (0.055 * Math.sin(a * 9 + 0.6) + 0.025 * Math.sin(a * 4 + 1.3));
   const skirtC = g === "dress" ? (look.skirt ?? inner) : inner;
-  b.add(loft(skirtRows, fine ? 20 : 10, { round: 2.1, wobble: folds }), skirtC, skirtW, {
+  b.add(loft(skirtRows, fine ? 16 : 10, { round: 2.1, wobble: folds }), skirtC, skirtW, {
     folds: 0.12,
   });
   if (fine) {
@@ -571,7 +586,7 @@ function buildBody(look: Look, id: number, fine: boolean) {
     byHeight(CHEST, HEAD, 1.43, 1.5),
   );
   // Arms: sleeve to the elbow, forearm (sleeve or bare when rolled), mitten hand.
-  const armSeg = fine ? 8 : 5,
+  const armSeg = fine ? 7 : 5,
     blobSeg = fine ? 6 : 4;
   for (const s of [1, -1]) {
     const up = s > 0 ? UL : UR,
@@ -652,7 +667,8 @@ function buildBody(look: Look, id: number, fine: boolean) {
           [1 - a, a],
         ];
       };
-    b.add(loft(legSections(look, s, 0.006), lim, { round: 2.1 }), look.legs, legW);
+    // Under a long skirt the legs barely show, so they take fewer sides.
+    b.add(loft(legSections(look, s, 0.006), skirtLong ? 5 : lim, { round: 2.1 }), look.legs, legW);
     // Boot shaft and foot.
     b.add(
       loft(
@@ -661,7 +677,7 @@ function buildBody(look: Look, id: number, fine: boolean) {
           [x, 0.12, -0.004, 0.042, 0.045],
           [x, 0.05, 0.0, 0.045, 0.05],
         ],
-        lim + 1,
+        skirtLong ? 6 : lim + 1,
         { capTop: false },
       ),
       boot,
@@ -675,7 +691,7 @@ function buildBody(look: Look, id: number, fine: boolean) {
       { flat: 0.8 },
     );
   }
-  hairAndHeadwear(b, look, fine);
+  hairAndHeadwear(b, look, fine, id);
   props(b, look, fine, sx);
   return b;
 }
@@ -703,7 +719,7 @@ function cutShell(
   colMax: number,
   fine: boolean,
 ) {
-  const nl = fine ? 14 : 9,
+  const nl = fine ? 12 : 9,
     nc = fine ? 8 : 5,
     pos: number[] = [],
     idx: number[] = [];
@@ -736,13 +752,13 @@ function cutShell(
 }
 type V3 = T.Vector3;
 
-function hairAndHeadwear(b: Builder, look: Look, fine: boolean) {
+function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
   const hw = look.headwear,
     hairC = look.hair,
     hatC = look.hat,
     head = rigid(HEAD),
     hc = V(0, HEAD_Y, 0),
-    seg = fine ? 16 : 8;
+    seg = fine ? 12 : 8;
   const shell = (
     scale: number,
     thetaLen: number,
@@ -755,7 +771,7 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean) {
     const g = new T.SphereGeometry(
       HR * scale,
       seg,
-      fine ? 9 : 5,
+      fine ? 7 : 5,
       phiGap ? Math.PI / 2 + phiGap : 0,
       phiGap ? Math.PI * 2 - 2 * phiGap : Math.PI * 2,
       0,
@@ -766,13 +782,17 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean) {
     g.translate(0, HEAD_Y + lift, back);
     b.add(g, colour, head, { flat: 0.95 });
   };
-  const ears = hw === "bare" || hw === "cap" || hw === "hat";
+  // Ears show only where the hair is short; curls and long hair cover them.
+  const ears =
+    (hw === "bare" || hw === "cap" || hw === "hat") &&
+    (["short", "crop", "bald"].includes(look.hairStyle) ||
+      (look.hairStyle === "curly" && look.sex === "m"));
   if (ears)
     for (const s of [-1, 1])
       b.add(
         blob(
           V(s * HR * HS.x * 0.97, HEAD_Y - 0.008, -0.008),
-          V(0.016, 0.03, 0.022),
+          V(0.012, 0.025, 0.017),
           5,
           4,
         ),
@@ -780,98 +800,130 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean) {
         head,
         { flat: 0.95 },
       );
-  // Hair volume.
-  const showHair = hw === "bare" || hw === "cap" || hw === "hat";
-  if (showHair && look.hairStyle !== "bald") {
-    shell(1.07, Math.PI * 0.6, -0.85, hairC, 0, 0.004, -0.004);
-    if (look.hairStyle === "curly") {
-      // One lumpy shell reads as curls without dozens of separate balls.
-      const g = new T.SphereGeometry(
-        HR * 1.12,
-        fine ? 16 : 8,
-        fine ? 10 : 5,
-        0,
-        Math.PI * 2,
-        0,
-        Math.PI * 0.7,
-      );
-      const p = g.getAttribute("position"),
-        v = new T.Vector3();
-      for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i);
-        const n = v.clone().normalize(),
-          bump =
-            0.5 +
-            0.5 *
-              Math.sin(n.x * 13 + 1.3) *
-              Math.sin(n.y * 11 + 0.4) *
-              Math.sin(n.z * 12 + 2.1);
-        v.multiplyScalar(0.92 + 0.3 * bump);
-        p.setXYZ(i, v.x, v.y, v.z);
-      }
-      g.computeVertexNormals();
-      g.scale(HS.x * 1.06, HS.y, HS.z);
-      g.rotateX(-0.95);
-      g.translate(0, HEAD_Y + 0.008, -0.012);
-      b.add(g, hairC, head, { flat: 0.95 });
-    }
-    if (look.hairStyle === "long")
-      b.add(
-        lathe(
-          [
-            [HR * 1.02, HEAD_Y + 0.02],
-            [HR * 1.08, HEAD_Y - 0.08],
-            [HR * 1.05, HEAD_Y - 0.17],
-          ],
-          fine ? 8 : 4,
-          1,
-          0.95,
-          Math.PI * 0.62,
-          Math.PI * 0.76,
-        ),
-        hairC,
+  // Hair: its own mesh with a painted strand texture (src/hair.ts).
+  const hb = b.hair ?? b,
+    st = look.hairStyle,
+    curly = st === "curly",
+    covered = hw === "coif" || hw === "hood" || hw === "kerchief",
+    topped = hw === "cap" || hw === "hat",
+    seed = (look.hair % 97) + id * 0.37,
+    hairO = { uv: true, flat: 0.95 },
+    size = V(HR * HS.x, HR * HS.y, HR * HS.z),
+    white = 0xffffff;
+  if (!covered && st !== "bald") {
+    const shape = styleShape(st, seed, {
+      fine,
+      curly,
+      long: st === "long",
+      fringe: look.hairFront === "fringe",
+      // Men's curls are cut short, above the collar.
+      close: curly && look.sex === "m",
+    });
+    hb.add(
+      hairShell({
+        centre: hc,
+        size,
+        edge: shape.edge,
+        radius: shape.radius,
+        // Under a cap only the band below it shows.
+        start: topped ? 46 : 0,
+        lonSeg: fine ? 16 : 8,
+        rows: fine ? (topped ? 3 : 6) : topped ? 1 : 3,
+      }),
+      white,
+      head,
+      hairO,
+    );
+    if (st === "long")
+      hb.add(
+        hairCurtain(hc, size, shape.edge, fine),
+        white,
         byHeight(CHEST, HEAD, 1.44, 1.5),
-        { flat: 0.9 },
+        hairO,
       );
+    if (look.hairFront === "locks")
+      for (const s of [-1, 1])
+        hb.add(sideLock(hc, size, s, 34, fine), white, head, hairO);
   }
-  if (look.hairStyle === "bald")
-    b.add(
-      ring(
-        V(0, HEAD_Y - 0.005, -0.01),
-        HR * 1.0,
-        0.024,
-        new T.Euler(Math.PI / 2 + 0.1, 0, 0),
-        fine ? 12 : 6,
-        Math.PI,
-      ),
-      hairC,
-      head,
-      { m: new T.Matrix4().makeRotationY(Math.PI) },
-    );
-  // A bun stays under a coif or hood; only bare or capped heads show it.
-  if (look.hairStyle === "bun" && hw !== "coif" && hw !== "hood")
-    b.add(
-      blob(V(0, HEAD_Y + 0.06, -0.12), V(0.05, 0.045, 0.045), 7, 5),
-      hairC,
-      head,
-      { flat: 0.9 },
-    );
-  if (look.hairStyle === "braid") {
-    // Braid over the right shoulder, down the front.
-    for (let k = 0; k < (fine ? 7 : 3); k++) {
-      const t = k / (fine ? 6 : 2);
-      b.add(
-        blob(
-          V(-0.1 - t * 0.04, 1.52 - t * 0.33, 0.04 + t * 0.12),
-          V(0.03, 0.045, 0.03),
-          6,
-          4,
-        ),
-        hairC,
-        k < 1 ? head : rigid(CHEST),
-        { flat: 0.95 },
+  // Curls peeking out at the temples under a kerchief.
+  if (curly && hw === "kerchief")
+    for (const span of [
+      [48, 112],
+      [-112, -48],
+    ] as [number, number][])
+      hb.add(
+        hairShell({
+          centre: hc,
+          size,
+          edge: (lon) => 104 + 6 * Math.abs(Math.sin(lon * 0.2)),
+          radius: (lon, colat) =>
+            1.08 + 0.05 * Math.abs(Math.sin(lon * 0.12) * Math.sin(colat * 0.15)),
+          start: 66,
+          span,
+          lonSeg: fine ? 4 : 2,
+          rows: fine ? 2 : 1,
+          repeat: 2,
+        }),
+        white,
+        head,
+        hairO,
       );
-    }
+  if (st === "bald")
+    // A fringe of hair round the back and sides.
+    hb.add(
+      hairShell({
+        centre: hc,
+        size,
+        // Lower at the back, ragged, and sunk into the scalp at its top so
+        // no hard band shows.
+        edge: (lon) =>
+          100 + 10 * Math.max(0, -Math.cos((lon * Math.PI) / 180)) + 4 * Math.sin(lon * 0.37),
+        radius: (lon, colat) =>
+          0.99 +
+          0.05 * smooth((colat - 78) / 14) +
+          0.03 * Math.max(0, -Math.cos((lon * Math.PI) / 180)),
+        start: 76,
+        span: [42, 318],
+        lonSeg: fine ? 12 : 6,
+        rows: fine ? 2 : 1,
+        repeat: 3,
+      }),
+      white,
+      head,
+      hairO,
+    );
+  // A coiled bun; hidden under a coif, hood or kerchief.
+  if (st === "bun" && !covered)
+    for (const g of bunGeometry(
+      hw === "cap"
+        ? V(0, HEAD_Y - 0.035, -0.125)
+        : V(0, HEAD_Y + 0.035, -0.13),
+      0.03,
+      fine,
+      new T.Euler(hw === "cap" ? 0.2 : -0.35, 0, 0),
+    ))
+      hb.add(g, white, head, hairO);
+  if (st === "braid") {
+    // Braid over the right shoulder, or down the back.
+    const { pieces, tie } = look.braidBack
+      ? braidPieces(
+          V(0, HEAD_Y - 0.085, -0.125),
+          V(0.005, 1.17, -0.175),
+          V(0, 1.43, -0.19),
+          fine ? 7 : 3,
+          0.036,
+        )
+      : braidPieces(
+          V(-0.085, HEAD_Y - 0.1, -0.03),
+          V(-0.135, 1.19, 0.15),
+          V(-0.14, 1.43, 0.05),
+          fine ? 7 : 3,
+          0.034,
+        );
+    pieces.forEach((g, k) =>
+      hb.add(g, white, k < 1 ? head : rigid(CHEST), hairO),
+    );
+    b.add(tie, look.second, rigid(CHEST), { flat: 0.8 });
   }
   // Beard volume.
   if (look.face.beard === "full")
@@ -917,7 +969,7 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean) {
           0.105,
           0.026,
           new T.Euler(-0.12, 0, 0),
-          14,
+          10,
           Math.PI * 2,
           V(0.95, 1.25, 1),
         ),
@@ -925,7 +977,7 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean) {
         head,
         { flat: 0.88 },
       );
-    b.add(loft(drape(look, 1.2, 0.03, 0.11), fine ? 16 : 8, { wobble: (a, t) => 1 + 0.04 * t * Math.sin(a * 7) }), hatC, byHeight(CHEST, HEAD, 1.45, 1.52), { folds: 0.1 });
+    b.add(loft(drape(look, 1.2, 0.03, 0.11), fine ? 12 : 8, { wobble: (a, t) => 1 + 0.04 * t * Math.sin(a * 7) }), hatC, byHeight(CHEST, HEAD, 1.45, 1.52), { folds: 0.1 });
   }
   if (hw === "coif") {
     b.add(
@@ -939,7 +991,7 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean) {
       head,
       { flat: 0.95 },
     );
-    b.add(loft(drape(look, 1.3, 0.018, 0.085), fine ? 16 : 8, { wobble: (a, t) => 1 + 0.035 * t * Math.sin(a * 6 + 1) }), hatC, byHeight(CHEST, HEAD, 1.44, 1.52), { folds: 0.08 });
+    b.add(loft(drape(look, 1.3, 0.018, 0.085), fine ? 12 : 8, { wobble: (a, t) => 1 + 0.035 * t * Math.sin(a * 6 + 1) }), hatC, byHeight(CHEST, HEAD, 1.44, 1.52), { folds: 0.08 });
   }
   if (hw === "kerchief") {
     shell(1.11, Math.PI * 0.55, -0.75, hatC, 0, 0.006, -0.006);
@@ -1495,7 +1547,7 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
         hips,
         { flat: 1.1 },
       );
-      for (let k = 0; k < (fine ? 5 : 2); k++)
+      for (let k = 0; k < (fine ? 3 : 2); k++)
         b.add(
           box(
             V(-0.2 - 0.05 + k * 0.025, 0.76, 0.1 + k * 0.012),
@@ -1595,7 +1647,7 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
         wood,
         inR,
       );
-      for (let k = 0; k < (fine ? 4 : 2); k++) {
+      for (let k = 0; k < (fine ? 3 : 2); k++) {
         const x = -0.1 + k * (0.2 / ((fine ? 4 : 2) - 1)),
           len = 0.26 + (k % 2) * 0.05;
         b.add(
@@ -1734,7 +1786,7 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
         inL,
         { flat: 0.95 },
       );
-      for (let k = 0; k < (fine ? 5 : 2); k++)
+      for (let k = 0; k < (fine ? 3 : 2); k++)
         b.add(
           l(
             blob(
@@ -2132,6 +2184,9 @@ export class Figure {
   look: Look;
   material: T.MeshStandardMaterial;
   headMaterial: T.MeshStandardMaterial;
+  hairMaterial: T.MeshStandardMaterial;
+  hair?: T.SkinnedMesh;
+  hairFar?: T.SkinnedMesh;
   /** Near-LOD triangle count (body + head). */
   triangles: number;
   cur = blank();
@@ -2197,7 +2252,23 @@ export class Figure {
     });
     this.body = new T.SkinnedMesh(near.build(), this.material);
     this.far = new T.SkinnedMesh(farB.build(), this.material);
-    for (const m of [this.body, this.far]) {
+    // Hair: painted strands with soft, see-through tips.
+    this.hairMaterial = new T.MeshStandardMaterial({
+      vertexColors: true,
+      map: hairTexture(look.hair, look.hairStyle === "curly", id),
+      alphaTest: 0.42,
+      side: T.DoubleSide,
+      roughness: 0.78,
+    });
+    const meshes = [this.body, this.far];
+    if (near.hair?.triangles) {
+      this.hair = new T.SkinnedMesh(near.hair.build(), this.hairMaterial);
+      this.hairFar = new T.SkinnedMesh(farB.hair!.build(), this.hairMaterial);
+      this.triangles += near.hair.triangles;
+      meshes.push(this.hair, this.hairFar);
+      this.hairFar.visible = false;
+    }
+    for (const m of meshes) {
       m.bind(skeleton);
       m.castShadow = true;
       m.frustumCulled = true;
@@ -2205,6 +2276,7 @@ export class Figure {
       this.g.add(m);
     }
     this.far.visible = false;
+    if (this.hairFar) this.hairFar.visible = false;
     this.face = new FaceCanvas(look, id);
     this.headMaterial = new T.MeshStandardMaterial({
       map: this.face.tex,
@@ -2222,11 +2294,13 @@ export class Figure {
     this.lod = far;
     this.body.visible = !far;
     this.far.visible = far;
+    if (this.hair) this.hair.visible = !far;
+    if (this.hairFar) this.hairFar.visible = far;
     this.head.geometry = far ? this.headCoarse : this.headFine;
   }
   setAimed(on: boolean) {
     this.aimed = on;
-    for (const m of [this.material, this.headMaterial]) {
+    for (const m of [this.material, this.headMaterial, this.hairMaterial]) {
       m.emissive.set(on ? 0x5a4126 : 0x000000);
       m.emissiveIntensity = on ? 0.55 : 1;
     }

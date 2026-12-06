@@ -137,6 +137,23 @@ if (mode === "sheet" || mode === "silhouette") {
   camera.fov = 14;
   camera.position.set(0, 0.92, 9.6);
   camera.lookAt(0, 0.92, 0);
+} else if (mode === "heads") {
+  // Close views of the head from the front, side and back (hair review).
+  // far=1 shows the distant version.
+  const id = ids[0] ?? 0;
+  scene.background = new T.Color(0x9a9694);
+  ground.visible = false;
+  let y = 1.6;
+  [0, Math.PI / 2, Math.PI].forEach((r, i) => {
+    const f = add(id, (i - 1) * 0.42, 0, "idle");
+    f.g.rotation.y = r;
+    if (q.get("far")) f.setLod(true);
+    f.g.updateMatrixWorld(true);
+    y = f.bones[2].getWorldPosition(new T.Vector3()).y + 0.15 * f.g.scale.y;
+  });
+  camera.fov = 9;
+  camera.position.set(0, y + 0.02, 5);
+  camera.lookAt(0, y - 0.03, 0);
 } else if (mode === "face") {
   const f = add(ids[0] ?? 0, 0, 0, "talk");
   f.face.sharpen();

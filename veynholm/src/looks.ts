@@ -112,6 +112,10 @@ export type Look = {
   skin: number;
   hair: number;
   hairStyle: HairStyle;
+  /** Build data only: a fringe over the forehead or locks before the ears. */
+  hairFront?: "fringe" | "locks";
+  /** Build data only: the braid hangs down the back instead of over the shoulder. */
+  braidBack?: boolean;
   headwear: Headwear;
   hat: number;
   garment: Garment;
@@ -477,7 +481,7 @@ export const looks: Look[] = [
     sex: "m",
     age: 2,
     skin: skin[3],
-    hair: hair.ashen,
+    hair: hair.brown,
     hairStyle: "short",
     headwear: "cap",
     hat: c.umber,
@@ -538,9 +542,10 @@ export const looks: Look[] = [
     age: 0,
     skin: skin[0],
     hair: hair.brown,
-    hairStyle: "long",
-    headwear: "bare",
-    hat: c.river,
+    hairStyle: "braid",
+    braidBack: true,
+    headwear: "kerchief",
+    hat: c.linen,
     garment: "dress",
     main: c.river,
     second: c.leather,
@@ -809,8 +814,8 @@ export const looks: Look[] = [
     sex: "f",
     age: 1,
     skin: skin[2],
-    hair: hair.black,
-    hairStyle: "braid",
+    hair: hair.brown,
+    hairStyle: "curly",
     headwear: "kerchief",
     hat: c.tile,
     garment: "dress",
@@ -887,8 +892,8 @@ export const looks: Look[] = [
     sex: "m",
     age: 0,
     skin: skin[0],
-    hair: hair.blond,
-    hairStyle: "crop",
+    hair: hair.brown,
+    hairStyle: "curly",
     headwear: "bare",
     hat: c.sage,
     garment: "tunic",
@@ -1115,6 +1120,7 @@ export const looks: Look[] = [
       cheeks: 0.25,
       mouth: 0.9,
       smile: 0.15,
+      beard: "full",
       iris: eyes.grey,
     }),
   }),
