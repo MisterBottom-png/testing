@@ -1705,6 +1705,7 @@ async function start(v: State) {
       world.state = s;
       world.sync(true);
     }
+    if (s.seq === 0 && innerHeight > innerWidth) s.pitch = 0.2;
     if (world) world.paused = false;
     prefs();
     persist();

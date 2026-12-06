@@ -254,6 +254,15 @@ export class World {
     this.renderer.setSize(w, h, false);
     this.camera.far = this.quality === 0 ? 135 : 280;
     this.camera.aspect = w / h;
+    // Portrait phones get about 80 degrees across; landscape and desktop keep 64 vertical.
+    this.camera.fov =
+      w < h
+        ? Math.min(
+            110,
+            (2 * Math.atan(Math.tan((40 * Math.PI) / 180) / (w / h)) * 180) /
+              Math.PI,
+          )
+        : 64;
     this.camera.updateProjectionMatrix();
   }
   makeTown() {
