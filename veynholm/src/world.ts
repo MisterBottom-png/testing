@@ -18,7 +18,17 @@ import {
   roomHalf,
 } from "./buildings.ts";
 import { person } from "./figures.ts";
-import { cast, sites, site, town, type Site } from "./content.ts";
+import {
+  cast,
+  sites,
+  site,
+  town,
+  foot,
+  doorPoint,
+  type Site,
+} from "./content.ts";
+import { townMats, glow } from "./art.ts";
+import { millWheelPos } from "./places.ts";
 import { views } from "./reconstruction.ts";
 import { hour, residentPlace, journey, type State } from "./sim.ts";
 export class World {
@@ -235,6 +245,8 @@ export class World {
     this.camera.updateProjectionMatrix();
   }
   makeTown() {
+    townMats(this.mats);
+    (globalThis as { veyWorld?: World }).veyWorld = this;
     const k = new Kit(this.mats, true);
     this.exterior.add(k.group);
     buildTown(k, this.exterior, this.floorTex);
@@ -336,7 +348,22 @@ export class World {
       }
     }
     this.wheel.add(wk.done());
-    this.wheel.position.set(-41.4, 2.6, -7.2);
+    const mill = sites.find((p) => p.id === "mill")!,
+      wp = millWheelPos(mill);
+    this.wheel.position.set(wp.x, wp.y, wp.z);
+    // sunlight on the mill wall, cut by the turning wheel
+    const cut = glow(6.6, 5.8, 0xffd9a0, 0.42, "spokes", {
+      angle: () => this.wheel.rotation.x,
+      spokes: 20,
+      sun: true,
+    });
+    cut.position.set(
+      mill.x + mill.door * (foot("mill").d / 2 + 0.03),
+      wp.y + 0.4,
+      wp.z + 0.3,
+    );
+    cut.rotation.y = (mill.door * Math.PI) / 2;
+    this.exterior.add(cut);
     this.exterior.add(this.wheel);
     k.done();
   }
@@ -344,16 +371,21 @@ export class World {
     if (this.roomAssets) {
       this.room.remove(this.roomAssets);
       this.roomAssets.traverse((o) => {
-        if (o instanceof T.Mesh) o.geometry.dispose();
+        if (o instanceof T.Mesh) {
+          o.geometry.dispose();
+          // aimable objects and animated cloth carry their own material
+          const m = o.material as T.Material;
+          if (
+            !Object.values(this.mats).includes(m) &&
+            m !== this.windowMaterial
+          )
+            m.dispose();
+        }
       });
     }
-    const k = furnishRoom(s, this.mats);
+    const { k, win } = furnishRoom(s, this.mats);
     const outsideCamera = new T.PerspectiveCamera(67, 1.25, 0.1, 180);
-    outsideCamera.position.set(
-      s.x,
-      2.4,
-      s.z - (s.id === "cathedral" ? 10 : 6.7),
-    );
+    outsideCamera.position.set(s.x, 2.4, s.z - foot(s.id).w / 2 - 1.4);
     outsideCamera.lookAt(s.x - 0.9, 3.8, outsideCamera.position.z - 21);
     const previous = this.renderer.getRenderTarget(),
       outsideVisible = this.exterior.visible,
@@ -368,10 +400,10 @@ export class World {
     this.sky.g.visible = skyVisible;
     this.room.visible = true;
     const window = new T.Mesh(
-      new T.PlaneGeometry(2.05, 1.88),
+      new T.PlaneGeometry(win.w, win.h),
       this.windowMaterial,
     );
-    window.position.set(0, 2.4, -4.731);
+    window.position.set(win.x, win.y, win.z ?? -4.731);
     this.roomAssets = k.done();
     this.roomAssets.add(window);
     this.room.add(this.roomAssets);
@@ -382,11 +414,12 @@ export class World {
     const key = s.flags.tunnel ? "tunnel" : s.inside ? s.place : "outside";
     if (key !== this.last || force) {
       if (s.inside && !s.flags.tunnel) {
-        const loc = sites.find((p) => p.id === s.place)!;
+        const loc = sites.find((p) => p.id === s.place)!,
+          r = roomHalf(loc);
         this.makeRoom(loc);
-        if (Math.abs(s.x - loc.x) > 4.4 || Math.abs(s.z - loc.z) > 4.4) {
+        if (Math.abs(s.x - loc.x) > r.x || Math.abs(s.z - loc.z) > r.z) {
           s.x = loc.x;
-          s.z = loc.z + 3.4;
+          s.z = loc.z + r.z - 0.6;
           s.yaw = 0;
           s.pitch = 0;
         }
@@ -656,8 +689,11 @@ export class World {
     let best = "market",
       dist = Infinity;
     for (const p of town) {
-      const x = p.x + ("door" in p ? (p.door as number) * 5.5 : 0),
-        d = Math.hypot(this.state.x - x, this.state.z - p.z);
+      const q = doorPoint(
+          p as { id: string; x: number; z: number; door?: number },
+          1,
+        ),
+        d = Math.hypot(this.state.x - q.x, this.state.z - q.z);
       if (d < dist) {
         dist = d;
         best = p.id;
@@ -667,9 +703,8 @@ export class World {
   }
   doorRange() {
     const p = sites.find((x) => x.id === this.state.place);
-    return (
-      !!p &&
-      Math.hypot(this.state.x - (p.x + p.door * 5.7), this.state.z - p.z) < 4.6
-    );
+    if (!p) return false;
+    const q = doorPoint(p, 1.2);
+    return Math.hypot(this.state.x - q.x, this.state.z - q.z) < 4.6;
   }
 }

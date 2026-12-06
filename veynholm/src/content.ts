@@ -408,3 +408,137 @@ export const cast = castRows.map(([name, role, line, home], id) => ({
 
 export const secondLine =
   "Leave the red stitch in. My girl knows my work by the wrong side.|Оставь красный стежок. Дочка узнает мою работу с изнанки.|Jäta punane piste alles. Mu tütar tunneb mu tööd pahemalt poolt.";
+
+/**
+ * Building footprints as plain data (no rendering). Local frame of a site:
+ * `u` runs out of the door wall towards the street (world x times door),
+ * `v` runs along the street (world z). `w` is the front width along v,
+ * `d` the depth along u, `h` the eave height, `dz` shifts the door along
+ * the front, `out` is a porch or arcade the door stands behind, and
+ * `extra` lists further solid blocks [u0, u1, v0, v1].
+ */
+export type Foot = {
+  w: number;
+  d: number;
+  h: number;
+  dz?: number;
+  out?: number;
+  extra?: [number, number, number, number][];
+};
+export const feet: Record<string, Foot> = {
+  mortuary: { w: 10, d: 8, h: 3.3, out: 1.9 },
+  mill: { w: 14, d: 9, h: 6.6, dz: 2.6 },
+  hall: { w: 16, d: 10, h: 7.6, out: 2.6 },
+  inn: { w: 14, d: 9, h: 6.2, extra: [[4.5, 7.4, -7, -2.2]] },
+  cathedral: { w: 21, d: 10, h: 12.5, dz: 2 },
+  lodgings: { w: 9, d: 8, h: 6.6 },
+  apothecary: { w: 8, d: 8, h: 6.2, dz: 1.2 },
+  bath: { w: 13, d: 10, h: 4.1, dz: -2 },
+  cooper: { w: 7, d: 7, h: 4.6, dz: -0.8 },
+  bakery: { w: 9, d: 8, h: 4.8, dz: 1.6 },
+  weaver: { w: 11, d: 7, h: 7.8, dz: 1.5 },
+  house: { w: 7, d: 9, h: 5.6 },
+  scribe: { w: 8, d: 7, h: 6.9, dz: -1.6 },
+  guild: { w: 12, d: 10, h: 6.2, out: 1.2 },
+  widow: { w: 6, d: 9, h: 6.4 },
+  ferry: { w: 8, d: 7, h: 5.2, out: 1.6 },
+  carver: { w: 8, d: 7, h: 4.9, dz: -1.5 },
+  keeper: { w: 9, d: 9, h: 6.4, dz: 0.5 },
+};
+const plainFoot: Foot = { w: 10, d: 9, h: 6 };
+export const foot = (id: string) => feet[id] ?? plainFoot;
+/** Street-side point in front of a site's door, `k` metres beyond the porch. */
+export function doorPoint(
+  p: { id: string; x: number; z: number; door?: number },
+  k = 1.3,
+) {
+  if (p.door === undefined) return { x: p.x, z: p.z };
+  const f = foot(p.id);
+  return {
+    x: p.x + p.door * (f.d / 2 + (f.out ?? 0) + k),
+    z: p.z + (f.dz ?? 0),
+  };
+}
+/** Solid world rectangles [x0, z0, x1, z1] of a site, for collision. */
+export function solids(p: { id: string; x: number; z: number; door: number }) {
+  const f = foot(p.id),
+    rect = (u0: number, u1: number, v0: number, v1: number) => {
+      const a = p.x + p.door * u0,
+        b = p.x + p.door * u1;
+      return [Math.min(a, b), p.z + v0, Math.max(a, b), p.z + v1];
+    };
+  return [
+    rect(-f.d / 2, f.d / 2, -f.w / 2, f.w / 2),
+    ...(f.extra ?? []).map((e) => rect(...e)),
+  ];
+}
+/** Interior half extents and ceiling height; rooms differ from house to house. */
+export const rooms: Record<string, { x: number; z: number; h: number }> = {
+  mortuary: { x: 3.9, z: 4.4, h: 3.1 },
+  mill: { x: 5.6, z: 5.2, h: 5.2 },
+  hall: { x: 7, z: 5.6, h: 6.4 },
+  inn: { x: 6, z: 4.6, h: 3.5 },
+  cathedral: { x: 4.8, z: 9.5, h: 10 },
+  lodgings: { x: 4, z: 3.6, h: 3 },
+  apothecary: { x: 3.4, z: 3.6, h: 3.3 },
+  bath: { x: 5.4, z: 4.4, h: 3 },
+  cooper: { x: 4.6, z: 4, h: 3.8 },
+  bakery: { x: 4, z: 4, h: 3.2 },
+  weaver: { x: 3.5, z: 4.8, h: 4.3 },
+  house: { x: 3.4, z: 3.2, h: 2.8 },
+  scribe: { x: 3, z: 3.6, h: 2.7 },
+  guild: { x: 5.4, z: 4.6, h: 4.6 },
+  widow: { x: 3, z: 4, h: 2.8 },
+  ferry: { x: 3.4, z: 3, h: 2.6 },
+  carver: { x: 5, z: 4.2, h: 3.8 },
+  keeper: { x: 3.5, z: 3.2, h: 3.2 },
+};
+export const roomOf = (id: string) => rooms[id] ?? { x: 4.45, z: 4.45, h: 4.4 };
+/**
+ * Screened spots inside rooms, relative to the site centre: a curtained
+ * chamber, inn booths, bath stalls. Someone standing in one is out of
+ * earshot of the rest of the room.
+ */
+export const screens: Record<string, [number, number, number, number][]> = {
+  mortuary: [[-3.9, -4.4, 3.9, -1.3]],
+  inn: [
+    [-6, -4.6, -3.4, -1.4],
+    [-6, 1.2, -3.4, 4.6],
+  ],
+  bath: [[1.6, -4.4, 5.4, -0.6]],
+};
+export function screened(p: {
+  place: string;
+  inside: boolean;
+  x: number;
+  z: number;
+}) {
+  const b = sites.find((q) => q.id === p.place);
+  if (!p.inside || !b) return false;
+  const x = p.x - b.x,
+    z = p.z - b.z;
+  return (screens[p.place] ?? []).some(
+    ([x0, z0, x1, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1,
+  );
+}
+/** True when an outdoor point is blocked by walls, river or buildings. */
+export function blocked(x: number, z: number) {
+  // the gate passage runs through the wall to a short apron outside
+  if (z > 72) return !(Math.abs(x) < 1.75 && z < 86);
+  if (Math.abs(x) > 64 || z < -85) return true;
+  if (x > -40 && x < -30 && [-3, 44, -58].every((b) => Math.abs(z - b) > 2.35))
+    return true;
+  return sites.some((s) =>
+    solids(s).some(
+      ([x0, z0, x1, z1]) =>
+        x > x0 - 0.4 && x < x1 + 0.4 && z > z0 - 0.4 && z < z1 + 0.4,
+    ),
+  );
+}
+const shaped = new Set(["mortuary", "mill", "hall", "inn", "keeper"]);
+/** Walkable half extents of an interior around its site centre. */
+export function walkHalf(id: string) {
+  if (!shaped.has(id)) return { x: 4.45, z: 4.45 };
+  const r = roomOf(id);
+  return { x: r.x - 0.4, z: r.z - 0.4 };
+}

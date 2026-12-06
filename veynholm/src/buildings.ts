@@ -1,6 +1,21 @@
 import * as T from "three";
 import { contactShadow } from "./environment.ts";
-import { sites, type Site } from "./content.ts";
+import {
+  sites,
+  foot,
+  roomOf,
+  blocked,
+  walkHalf,
+  type Site,
+} from "./content.ts";
+import { unregisterInside } from "./targets.ts";
+import {
+  openingOutside,
+  southGate,
+  routeHands,
+  familyGraves,
+} from "./places.ts";
+import { openingRoom, type Win } from "./rooms.ts";
 import {
   Kit,
   rnd,
@@ -19,10 +34,13 @@ import {
 } from "./kit.ts";
 void brick;
 export function building(k: Kit, s: Site, i: number) {
+  if (s.id !== "outer" && openingOutside(k, s)) return;
   const { x, z, door } = s,
-    w = 9,
-    d = s.id === "cathedral" ? 18 : 10 + (i % 3),
-    h = s.id === "cathedral" ? 13 : 5.7 + (i % 3),
+    f = foot(s.id),
+    outer = s.id === "outer",
+    w = outer ? 9 : f.d,
+    d = outer ? 10 + (i % 3) : f.w,
+    h = outer ? 5.7 + (i % 3) : s.id === "cathedral" ? 13 : f.h,
     r = s.id === "cathedral" ? 6 : 4.2 + (i % 3) * 0.55,
     c = s.colour;
   k.box(x, 0.45, z, w + 0.25, 0.9, d + 0.2, stone);
@@ -51,7 +69,7 @@ export function building(k: Kit, s: Site, i: number) {
     }
     k.box(x, h + 1.4, zz, 0.98, 1.15, 0.22, 0x394444);
   }
-  const dx = x + door * 4.78;
+  const dx = x + door * (w / 2 + 0.28);
   k.box(dx, 1.4, z, 0.22, 2.8, 1.65, 0x41392f);
   for (let j = 0; j < 5; j++)
     k.box(
@@ -242,12 +260,9 @@ export function buildTown(k: Kit, group: T.Group, floorTex: T.Texture) {
     for (let j = 0; j < 5; j++)
       k.box(x - 5 + j * 2.4, 6.45, -90, 1.3, 1, 2.6, stone);
   }
-  for (const sx of [-1, 1]) {
-    k.cyl(sx * 6, 5, 75, 3, 3.7, 10, stone, 10);
-    k.cyl(sx * 6, 12.5, 75, 0.05, 4, 5.5, slate, 10);
-    k.box(sx * 35, 3.5, 76, 54, 7, 2.6, stone);
-  }
-  k.box(0, 8.2, 75, 10, 2.8, 3.4, stone);
+  southGate(k, group);
+  routeHands(group);
+  familyGraves(group);
   k.box(-35, -0.02, 0, 9, 0.07, 198, 0x315d62);
   for (let i = 0; i < 330; i++)
     k.box(
@@ -362,9 +377,21 @@ export function buildTown(k: Kit, group: T.Group, floorTex: T.Texture) {
   }
 }
 /** Interior furnishing for one site. Returns the kit to be finished by the caller. */
-export function furnishRoom(s: Site, mats: Record<string, T.Material>) {
-  const k = new Kit(mats),
-    w = 5,
+export function furnishRoom(
+  s: Site,
+  mats: Record<string, T.Material>,
+): { k: Kit; win: Win } {
+  const k = new Kit(mats);
+  unregisterInside();
+  const made = openingRoom(s, k);
+  if (made) return { k, win: { ...made, z: -roomOf(s.id).z + 0.015 } };
+  return {
+    k: furnishPlain(s, k),
+    win: { x: 0, y: 2.4, w: 2.05, h: 1.88, z: -4.731 },
+  };
+}
+function furnishPlain(s: Site, k: Kit) {
+  const w = 5,
     d = 5;
   for (let i = 0; i < 15; i++)
     k.box(-4.75 + i * 0.68, -0.08, 0, 0.66, 0.15, 10, 0x896a4b);
@@ -550,18 +577,8 @@ export function furnishRoom(s: Site, mats: Record<string, T.Material>) {
   return k;
 }
 /** True when an outdoor point is blocked by architecture. */
-export function blockedOutside(x: number, z: number) {
-  if (Math.abs(x) > 64 || z > 72 || z < -85) return true;
-  if (x > -40 && x < -30 && [-3, 44, -58].every((b) => Math.abs(z - b) > 2.35))
-    return true;
-  return sites.some(
-    (s) =>
-      Math.abs(s.x - x) < 4.98 &&
-      Math.abs(s.z - z) <
-        (s.id === "cathedral" ? 9.5 : 5.6 + (sites.indexOf(s) % 3) / 2),
-  );
-}
+export const blockedOutside = blocked;
 /** Walkable half-extent of an interior around its site centre. */
-export function roomHalf(_s: Site) {
-  return { x: 4.45, z: 4.45 };
+export function roomHalf(s: Site) {
+  return walkHalf(s.id);
 }
