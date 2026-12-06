@@ -106,9 +106,14 @@ export class Sound {
       gain.disconnect();
     };
   }
-  step(wood: boolean) {
-    this.note(wood ? 87 : 61, 0.12, this.effects * 0.12, "triangle");
-    this.noise(0.13, wood ? 480 : 1700, 0.21);
+  /** A footstep; the surface changes its pitch and grit. */
+  step(surface: "wood" | "cobbles" | "flags" | "gravel" | boolean) {
+    const k =
+      surface === true ? "wood" : surface === false ? "cobbles" : surface;
+    const tone = { wood: 87, cobbles: 61, flags: 70, gravel: 55 }[k],
+      grit = { wood: 480, cobbles: 1700, flags: 1250, gravel: 3200 }[k];
+    this.note(tone, 0.12, this.effects * (k === "gravel" ? 0.06 : 0.12), "triangle");
+    this.noise(k === "gravel" ? 0.2 : 0.13, grit, k === "gravel" ? 0.26 : 0.21);
   }
   door() {
     this.note(132, 0.34, this.effects * 0.037, "sawtooth");
@@ -168,6 +173,14 @@ export class Sound {
       this.phrase();
     if (rain && n % 2 === 0)
       this.noise(0.07, indoor ? 960 : 2300, 0.043, Math.sin(n * 0.7) * 0.7);
+    // Rain on what is overhead or near: a dull drum on the roof indoors,
+    // a soft thud on the market awnings, a bright tick on roof tiles.
+    if (rain && n % 3 === 1) {
+      if (indoor) this.noise(0.16, 420, 0.05, Math.sin(n) * 0.3);
+      else if (Math.abs(x) < 12 && z > -19 && z < 11)
+        this.noise(0.12, 640, 0.06, Math.sin(n * 1.3) * 0.5);
+      else this.noise(0.04, 3600, 0.035, Math.cos(n * 0.9) * 0.8);
+    }
     if (!indoor && n % 49 === 0) this.noise(0.42, 460, 0.07, -0.4);
     if (indoor && n % 21 === 0) this.noise(0.09, 1600, 0.08, 0.25);
     if (n % 240 === 0) this.note(196, 3, 0.12 * this.effects, "sine", -0.15);

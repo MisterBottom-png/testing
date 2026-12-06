@@ -21,7 +21,7 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 - 1.4 Small bugs: quotes added once (language-correct marks); word question hidden until the tally is turned; map squares numbered to match the list, mill/cathedral/inn/hall have their own shapes; "What keeps you busy?" answers with the resident's own line.
 - 1.5 Speed readout: Settings → "Show speed", off by default; frames per second and 95th-percentile frame time over 10 s; "Copy result" copies screen size, pixel ratio and graphics setting.
 
-- Phase 2 Characters (merged from a parallel branch): one face style painted in code for all 32 residents (no photo faces on 3D heads), bodies with headwear, garments and a trade prop, blinking and mouth shapes, poses (idle, walk, talk, listen, sit, hand over, carry, work), named standing points per place. Near-view figures are ~1,650–2,160 triangles, a little over the ~1,500 target. Residents step aside if they would stand inside the camera.
+- Phase 2 Characters (merged from a parallel branch): one face style painted in code for all 32 residents (no photo faces on 3D heads), bodies with headwear, garments and a trade prop, blinking and mouth shapes, poses (idle, walk, talk, listen, sit, hand over, carry, work), named standing points per place. Near-view figures were ~1,650–2,160 triangles at the time (the old per-resident targets are withdrawn; see docs/PERFORMANCE.md). Residents step aside if they would stand inside the camera.
 - Phase 3.1–3.2 Aim and tap: the action button names what the centre dot points at ("Talk to Leena", "Open the door · Mortuary", an object's action); tap or E does it, through the same actions as "Look around". The aimed thing is lit a little; no icons.
 - Phase 3.4 Walking matters: the map walks you only to places already reached on foot; Accessibility → "Travel to any place from the map" lifts this. The controls line hides once you have walked a few steps. Journal hints stay on request in three steps and can be switched off.
 - Phase 4a (merged from a parallel branch): a sheet per resident (`src/people.ts`), questions built from it minus what was asked, "Ask about a journal entry" (pick, preview who hears, confirm), two overheard street scenes for the everyday word, `localIntent` understands names, places, records and "not", and offers choices when unsure.
@@ -47,7 +47,7 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 ## Phase 2b and touch (done)
 - Bodies: smooth lofted torso, arms and legs from per-resident body numbers (`src/anatomy.ts`, `looks.ts` `body`), hanging skirts with folds, belts, aprons with bibs, drapes for hoods and wimples, shoulder caps, mitt hands, second hand under carried things. Painted face textures on the heads.
 - All 32 residents rendered front/side/back and checked against their sheets. Fixed headwear (flat caps and berets instead of tall hats for Sander, Jaan, Pärt, Ada, Toivo; kerchief for Mina) and colours (Tomas, Otto, Sander, Karel, Mina, Toivo, Henrik). Buns stay under caps and hoods.
-- Not done: cloth painting from the sheets (seams, patches); men's breeches and light hose (sheets) are still one long leg colour. Near figures are 2,200–2,900 triangles, above the 2,500 target; handled with the Phase 8 budgets.
+- Not done: cloth painting from the sheets (seams, patches); men's breeches and light hose (sheets) are still one long leg colour. Near figures were 2,200–2,900 triangles at the time (old targets withdrawn; budgets now per level of detail, docs/PERFORMANCE.md).
 - Touch: taps now act on what is under the finger (a ray through the tap point), and a tap counts a person only when it lands on them. `tests/touch.mjs` plays the opening with taps and the stick only (Leena, gate hand, walk, mortuary door, curtain, tally), never the "Look around" panel or the map.
 - Doors are aimed at eye level, so standing close to a door no longer hides it from the aim (this broke streets after the town merge).
 
@@ -57,10 +57,26 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 - Shaped shells instead of a smooth dome: fuller crown and back, thin temples, ragged lower edge. Per style: close crop, short curls for men (ears show), fuller curls for women, braids of twisted pieces with a tie, coiled bun, side locks and fringes, a thin ragged fringe for bald heads.
 - Face picture blends into the hair at the top and into a sampled cheek tone at the sides (no pale ring, no hard hairline).
 - Looks fixed to match sheets: Nils brown curls, Henrik white beard, Runa curls under her kerchief, Els back braid under a kerchief. Look fields hairFront and braidBack are build data only; no saved-state change.
-- Triangles (near, with hair): 1,958 to 2,490 across all 32 residents (target 2,500). Saved by trimming torso, skirt, hood and coif drape, cap shell, arm sides, keys, and legs under long skirts.
+- Triangles (near, with hair): 1,958 to 2,490 across all 32 residents at the time. (The owner later withdrew the 2,500 and 1,500 limits; budgets are now per level of detail, see docs/PERFORMANCE.md.)
 - Screenshots: docs/screenshots/fixplan/hair/ (cast.jpg, heads-near-*.jpg, heads-far-5.jpg, face-close-5.jpg, turnarounds-vs-sheets-*.jpg (heads), turn-vs-sheets-*.jpg (full body, mode=turn), gate-leena.jpg, dialogue-leena.jpg, market.jpg).
 - Tests: npm test 69/69, browser.mjs and touch.mjs pass.
 - Still rough: the back of bald heads shows some tone banding; hood and kerchief cloth are still simple shapes.
+
+## Phase 7 (living town, done except 7.3)
+- Written days for residents 6–30 (`src/routines.ts`): bread at dawn, noon market, evenings at the inn, the lamp house or the cathedral steps. Rain keeps people off the market, the bridge and the churchyard unless a step is marked wet, and fills the inn from 19:00. No place ever holds more than 12 people (tested).
+- The market cart and the dog move along paths instead of jumping. The market bench, the rain tub, the inn's stones board and every room window are things you can aim at and use (EN/RU/ET).
+- Passing lines: walking past a resident sometimes gives a one-line caption (never repeated in a visit). Footsteps sound different on wood, flags, gravel and cobbles. Rain sounds different on roofs, awnings and tiles. Sound captions follow what is playing.
+- Tests: npm test (routines), browser, streets, touch, alternate-routes, market-watch (611 s, no paid calls) pass.
+- Not done: 7.3 side-case street steps.
+
+## Levels of detail and character rebuild (owner's new instruction)
+- The 2,500 and 1,500 triangle limits are removed. The main goal is a steady 30 FPS on a Galaxy S25. Budgets per level: LOD0 25,000, LOD1 12,000, LOD2 4,000, LOD3 800 (`src/lod.ts`, `docs/PERFORMANCE.md`).
+- Four levels per resident (`buildBody(look, id, lod)`). LOD0 adds smooth body curves, deep cloth folds, fingers, a finer head with nose, lips, cheeks and chin in the shape, and layered clothes. LOD3 drops parts under 7 cm. The picker uses projected size, distance and importance, keeps the conversation partner at LOD0, caps LOD0/LOD1 and uses hysteresis.
+- Readout (Settings → Show speed, or `?perf`): FPS, median/p95/p99 frame time, draw calls, triangles, visible residents, LOD split.
+- Character viewer `scripts/cast/` (`?mode=view`): orbit, zoom, pause, scrub, pose, face, LOD, paint/clay/silhouette/wireframe, live counts, capture.
+- Crowd benchmark `scripts/bench-market.mjs` (emulated, SwiftShader): see docs/PERFORMANCE.md.
+- Reference sheets saved in `docs/art-source/rebuild/` (sheet-a/b/c, plus target-<id> and before-<id> crops). Mapping: A Tomas 2, Anu 3, Leena 5; B Otto 8, Els 10, Alma 14; C Runa 20, Nils 23, Henrik 31.
+- Anu (benchmark, in progress): shorter and broader with a bigger head and short neck; bell skirt over an ochre under-skirt; puffed sleeves over rolled linen cuffs; scoop neck with a frill; apron with a large back bow; drawstring purse; jug hugged to the belly with both hands on it; kerchief with creases, a rolled front edge, a knot and broad hanging ends; body skin matched to the face.
 
 ## In progress
 - Server branch merged on `merge-server` (b59e8fd): paid-player allow-list, daily cap, live small talk (wired into dialogue for greet/work/weather/hour/people/place when live play is on; authored line after 2.5 s or on any failure) and decision points (Eda's answer to a conditional offer now goes through `decide()`; offline it is the same authored rule). 69 unit tests pass. Being brought into fix-plan after the browser run.
@@ -74,4 +90,4 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 ## Next step
 1. Bring `merge-server` into fix-plan, rebuild, restart the server with `node server/index.mjs`, run browser, streets, touch, alternate-routes, journal-cases and spending-hour.
 2. 4.5.1–2 voice plan (owner commands only; no paid calls here).
-3. Phases 7, 8 (adaptive resolution, presets, shadow box, budgets incl. figure triangles), 9 (PLAYTEST.md, all tests, screenshots, VERIFICATION); final report.
+3. Phases 7, 8 (adaptive resolution, presets, shadow box; figure budgets are now the four LOD levels in docs/PERFORMANCE.md), 9 (PLAYTEST.md, all tests, screenshots, VERIFICATION); final report.

@@ -29,7 +29,8 @@ import {
   type Mouth,
 } from "./faces.ts";
 import type { Pose } from "./stands.ts";
-import { loft, joints, torsoSections, armSections, legSections, type Section } from "./anatomy.ts";
+import { loft, refine, thin as thinRows, joints, torsoSections, armSections, legSections, type Section } from "./anatomy.ts";
+import type { Lod } from "./lod.ts";
 
 const HIPS = 0,
   CHEST = 1,
@@ -81,11 +82,12 @@ class Builder {
   private seed: number;
   /** Hair goes into its own mesh with the painted strand texture. */
   hair?: Builder;
-  constructor(
-    seed: number,
-    public dust = false,
-  ) {
+  dust: boolean;
+  /** Detail level being built (0 finest .. 3 coarsest). */
+  lod: Lod = 1;
+  constructor(seed: number, dust = false) {
     this.seed = seed;
+    this.dust = dust;
   }
   rnd() {
     this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
@@ -98,6 +100,16 @@ class Builder {
     opts: { m?: T.Matrix4; dust?: boolean; flat?: number; folds?: number; uv?: boolean } = {},
   ) {
     if (opts.m) geo.applyMatrix4(opts.m);
+    // The farthest level leaves out anything smaller than a hand: it would
+    // cover less than a pixel.
+    if (this.lod === 3) {
+      geo.computeBoundingBox();
+      const size = geo.boundingBox!.getSize(new T.Vector3());
+      if (Math.max(size.x, size.y, size.z) < 0.07) {
+        geo.dispose();
+        return;
+      }
+    }
     const ownUv = opts.uv ? geo.getAttribute("uv") : undefined;
     const p = geo.getAttribute("position"),
       n = geo.getAttribute("normal"),
@@ -181,6 +193,57 @@ function tube(a: T.Vector3, b: T.Vector3, r1: number, r2: number, seg: number) {
   );
   return g;
 }
+/**
+ * A cloth strip through the points, `w` wide across `across` (default: the
+ * figure's left-right), with `sub` steps between points. Ends slightly
+ * wider, as cut cloth falls.
+ */
+function ribbon(
+  pts: T.Vector3[],
+  w: number,
+  sub = 4,
+  across = V(0, 0, 1),
+  folds = 0,
+  depth = 0,
+) {
+  const curve = new T.CatmullRomCurve3(pts),
+    n = (pts.length - 1) * Math.max(1, sub),
+    m = folds ? folds * 4 : 1,
+    pos: number[] = [],
+    idx: number[] = [],
+    tan = new T.Vector3(),
+    side = new T.Vector3(),
+    nor = new T.Vector3();
+  for (let i = 0; i <= n; i++) {
+    const t = i / n,
+      p = curve.getPoint(t);
+    curve.getTangent(t, tan);
+    side.crossVectors(tan, across).normalize();
+    nor.crossVectors(side, tan).normalize();
+    const half = (w * (0.9 + 0.15 * t)) / 2;
+    for (let k = 0; k <= m; k++) {
+      const u = k / m,
+        // Folds deepen as the cloth falls away from where it is held.
+        d = folds ? depth * Math.sin(u * folds * Math.PI * 2 + t * 1.3) * (0.3 + 0.7 * t) : 0;
+      pos.push(
+        p.x + side.x * half * (2 * u - 1) + nor.x * d,
+        p.y + side.y * half * (2 * u - 1) + nor.y * d,
+        p.z + side.z * half * (2 * u - 1) + nor.z * d,
+      );
+    }
+    if (i < n)
+      for (let k = 0; k < m; k++) {
+        const a = i * (m + 1) + k,
+          b = a + m + 1;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
 function blob(
   c: T.Vector3,
   r: T.Vector3,
@@ -243,14 +306,30 @@ function ring(
 }
 
 /** Head mesh with nose, brow and jaw shaped into one surface, UV for the face canvas. */
-export function headGeometry(look: Look, fine: boolean) {
-  const lons = fine
+export function headGeometry(look: Look, level: Lod | boolean) {
+  const lod: Lod = level === true ? 1 : level === false ? 2 : level,
+    fine = lod <= 1,
+    hero = lod === 0;
+  let lons = fine
       ? [-180, -120, -78, -50, -32, -19, -8, 0, 8, 19, 32, 50, 78, 120, 180]
-      : [-180, -120, -70, -35, -12, 0, 12, 35, 70, 120, 180],
+      : lod === 3
+        ? [-180, -110, -50, -15, 0, 15, 50, 110, 180]
+        : [-180, -120, -70, -35, -12, 0, 12, 35, 70, 120, 180],
     cols = fine
       ? [0, 24, 46, 64, 78, 89, 99, 107, 115, 123, 133, 146, 162, 180]
-      : [0, 30, 60, 85, 105, 125, 150, 180];
+      : lod === 3
+        ? [0, 45, 85, 110, 145, 180]
+        : [0, 30, 60, 85, 105, 125, 150, 180];
+  // The close-up head: three times the lattice, so the nose, cheeks, lips and
+  // chin below are carried by real shape rather than paint alone.
+  if (hero) {
+    const dense = (a: number[], k: number) =>
+      a.flatMap((v, i) => (i ? Array.from({ length: k }, (_, j) => a[i - 1] + ((v - a[i - 1]) * (j + 1)) / k) : [v]));
+    lons = dense(lons, 3);
+    cols = dense(cols, 3);
+  }
   const fc = look.face,
+    aged = clamp01((look.age - 1) / 2),
     pos: number[] = [],
     uv: number[] = [],
     idx: number[] = [];
@@ -268,6 +347,27 @@ export function headGeometry(look: Look, fine: boolean) {
         0.03 * g2(al - fc.gap - 3, 9) * g2(colat - 90, 7) +
         fc.round * 0.06 * g2(al - 32, 15) * g2(colat - 112, 13) +
         0.06 * g2(lon, 15) * g2(colat - 150, 11);
+      if (hero) {
+        const e = fc.gap;
+        r +=
+          // Cheekbones and soft cheeks.
+          (0.02 + 0.035 * fc.cheeks) * g2(al - 38, 14) * g2(colat - 108, 11) +
+          // Nose wings beside the tip, and the bridge between the eyes.
+          0.022 * g2(al - 8, 4) * g2(colat - 106, 4) +
+          0.012 * g2(lon, 5) * g2(colat - 92, 6) -
+          // Deeper eye sockets under the brow, lids just above the eye line.
+          0.018 * g2(al - e, 7) * g2(colat - 94, 4) +
+          0.01 * g2(al - e, 8) * g2(colat - 90, 2.5) -
+          // Lines from the nose to the mouth corners, deeper with age.
+          (0.006 + 0.012 * aged) * g2(al - 17 - 3 * fc.round, 3) * g2(colat - 117, 7) +
+          // Lips, the mouth line between them and the chin below.
+          0.022 * g2(lon, 13) * g2(colat - 122, 3.5) -
+          0.012 * g2(lon, 12) * g2(colat - 125.5, 1.4) +
+          0.016 * g2(lon, 14) * g2(colat - 137, 6) -
+          0.008 * g2(lon, 10) * g2(colat - 131, 2.5) +
+          // Fuller faces carry a soft second chin.
+          0.03 * fc.round * g2(lon, 32) * g2(colat - 152, 8);
+      }
       const jaw =
         1 - (0.17 - fc.round * 0.07) * smooth((colat - 100) / 60) * g2(lon, 90);
       const back =
@@ -309,12 +409,15 @@ const HOLD: Record<string, Hold> = {
   raise: [-0.65, -0.95, 0.05, 0.2],
   /** The free arm supporting something carried in front by the other. */
   cradle: [-0.22, -1.25, 0.02, 0.55],
+  /** A jug hugged to the belly: one palm under it (left), one steadying its front. */
+  hug: [-0.7, -0.55, 0.05, 1.6],
+  steady: [-0.35, -0.8, 0.5, 1.2],
 };
 /** Which hand holds what: [left hold, right hold] (undefined = free). */
 const holds: Partial<Record<Prop, [string?, string?]>> = {
   linen: ["front", "cradle"],
   ledger: ["front", "cradle"],
-  jug: [undefined, "down"],
+  jug: ["hug", "steady"],
   lantern: [undefined, "lamp"],
   mortar: ["front", "front"],
   bucket: [undefined, "down"],
@@ -350,14 +453,28 @@ const wood = 0x7a5636,
   hemp = 0xa58b5e,
   linenWhite = 0xe6dccb;
 
-export function buildBody(look: Look, id: number, fine: boolean) {
+/**
+ * One resident's body at a level of detail. Level 1 is the everyday near
+ * figure and level 2 the distant one; level 0 is the close-up, with smooth
+ * curves, deep cloth folds, fingers and layered clothes; level 3 is the
+ * far-away silhouette. Hair is built into `b.hair`.
+ */
+export function buildBody(look: Look, id: number, level: Lod | boolean) {
+  const lod: Lod = level === true ? 1 : level === false ? 2 : level,
+    fine = lod <= 1,
+    hero = lod === 0,
+    tiny = lod === 3,
+    /** Pick a count by level: close-up, near, far, farthest. */
+    q = (h: number, f: number, c: number, t: number) => [h, f, c, t][lod];
   const b = new Builder(id * 131 + (fine ? 7 : 3), false);
+  b.lod = lod;
   b.hair = new Builder(id * 17 + 5, false);
+  b.hair.lod = lod;
   const
     // Garments drawn around the chest scale to its width (0.19 m reference).
     w = torsoSections(look, 0.008)[5][3] / 0.19,
-    seg = fine ? 10 : 7,
-    lim = fine ? 7 : 5,
+    seg = q(16, 10, 7, 5),
+    lim = q(12, 7, 5, 4),
     J = joints(look),
     sx = J.sx,
     female = look.sex === "f",
@@ -371,9 +488,9 @@ export function buildBody(look: Look, id: number, fine: boolean) {
         : g === "tunic"
           ? 0.6
           : g === "dress" || (g === "cloak" && female && !look.short)
-            ? 0.12
+            ? (look.hem ?? 0.12)
             : 0.6,
-    skirtLong = hem < 0.2,
+    skirtLong = hem < 0.25,
     skirtR = skirtLong ? 0.3 : g === "coat" ? 0.27 : 0.215;
   // Torso: one smooth body from the hips to the neck. The shoulders share
   // their weight with the upper arms so they move together.
@@ -386,7 +503,18 @@ export function buildBody(look: Look, id: number, fine: boolean) {
       [(1 - a) * (1 - arm), a * (1 - arm), arm],
     ];
   };
-  b.add(loft(torsoSections(look, 0.008), fine ? 12 : 8, { round: 2.3, capTop: true }), inner, torsoW);
+  const torso = torsoSections(look, 0.008);
+  b.add(
+    loft(hero ? refine(torso, 3) : tiny ? thinRows(torso) : torso, q(32, 12, 8, 5), {
+      // Rounder for heavy builds; leaner bodies keep squarer shoulders.
+      round: 2.3 - 0.15 * Math.min(1, Math.max(0, look.body?.mass ?? 0)),
+      capTop: true,
+      // Close up, a knitted bodice gathers softly at the waist.
+      wobble: hero ? (a, t) => 1 + 0.008 * Math.sin(a * 22) * (1 - t) ** 2 : undefined,
+    }),
+    inner,
+    torsoW,
+  );
   // Skirt (coat tails, tunic skirt or dress) moves with the thighs below the waist.
   // Skirts follow the thighs (more at the front); long skirts also follow
   // the shin on their side low down, so they drape over the knees when sitting.
@@ -413,28 +541,65 @@ export function buildBody(look: Look, id: number, fine: boolean) {
     hipW = T0[1][3],
     hipD = T0[1][4],
     flare = (skirtLong ? 0.12 : g === "coat" ? 0.06 : 0.045) * (1 + 0.25 * Math.max(0, look.body?.mass ?? 0)),
-    skirtRows: [number, number, number, number, number][] = [];
-  for (let i = 0; i <= 5; i++) {
-    const t = i / 5,
+    skirtRows: [number, number, number, number, number][] = [],
+    rowsN = q(16, 5, 5, 2);
+  for (let i = 0; i <= rowsN; i++) {
+    const t = i / rowsN,
       y = waistY + 0.02 + (hem - waistY - 0.02) * t,
-      k = t ** 1.35;
+      // Long skirts swing out over the hips and then fall (a bell); short
+      // ones flare evenly.
+      k = skirtLong ? 0.3 * t ** 1.35 + 0.7 * (1 - (1 - t) ** 2.2) : t ** 1.35;
     skirtRows.push([0, y, 0.006 * t, hipW + 0.004 + flare * k, hipD + 0.006 + flare * 0.8 * k]);
   }
-  const folds = (a: number, t: number) =>
-    1 + t * (0.055 * Math.sin(a * 9 + 0.6) + 0.025 * Math.sin(a * 4 + 1.3));
-  const skirtC = g === "dress" ? (look.skirt ?? inner) : inner;
-  b.add(loft(skirtRows, fine ? 16 : 10, { round: 2.1, wobble: folds }), skirtC, skirtW, {
-    folds: 0.12,
+  // A long skirt's waistband sits tucked under the bodice, so no ledge shows.
+  if (skirtLong) {
+    const [, , wz, wx, wd] = T0[2];
+    skirtRows.unshift([0, waistY + 0.07, wz * 0.6, wx * 0.97, wd * 0.97]);
+  }
+  // Close up the folds are real: irregular pleats that open towards the hem,
+  // gathered tight under the waistband.
+  const folds = hero
+    ? (a: number, t: number) =>
+        1 +
+        t ** 0.85 *
+          (0.05 * Math.sin(a * 11 + 0.6 + 0.5 * Math.sin(a * 3)) +
+            0.025 * Math.sin(a * 5 + 1.3) +
+            0.012 * Math.sin(a * 23 + t * 3)) +
+        0.012 * (1 - t) ** 4 * Math.sin(a * 30)
+    : (a: number, t: number) =>
+        1 + t * (0.055 * Math.sin(a * 9 + 0.6) + 0.025 * Math.sin(a * 4 + 1.3));
+  const skirtC = g === "dress" ? (look.skirt ?? inner) : inner,
+    hemRow = skirtRows[skirtRows.length - 1];
+  b.add(loft(skirtRows, q(72, 16, 10, 7), { round: 2.1, wobble: folds }), skirtC, skirtW, {
+    folds: hero ? 0.06 : 0.12,
   });
+  // An under-skirt in a second colour, its gathered frill just below the hem.
+  if (look.petticoat !== undefined && !tiny) {
+    const [, hy, hz, hx, hd] = hemRow;
+    b.add(
+      loft(
+        [
+          [0, hy + 0.04, hz, hx * 0.96, hd * 0.96],
+          [0, hy - 0.01, hz, hx * 1.0, hd * 1.0],
+          [0, hy - 0.035, hz, hx * 1.03, hd * 1.03],
+        ],
+        q(96, 28, 12, 0),
+        { wobble: (a, t) => folds(a, 1) * (1 + 0.025 * t * Math.sin(a * 34)) },
+      ),
+      look.petticoat,
+      skirtW,
+      { folds: 0.05 },
+    );
+  }
   if (fine) {
-    const [, hy, hz, hx, hd] = skirtRows[5];
+    const [, hy, hz, hx, hd] = hemRow;
     b.add(
       loft(
         [
           [0, hy + 0.001, hz, hx * 0.99, hd * 0.99],
           [0, hy + 0.05, hz, hx * 0.75, hd * 0.75],
         ],
-        20,
+        q(72, 20, 0, 0),
         { wobble: (a) => folds(a, 1) },
       ),
       skirtC,
@@ -443,6 +608,7 @@ export function buildBody(look: Look, id: number, fine: boolean) {
     );
   }
   // Belt.
+  if (!tiny)
   b.add(
     ring(V(0, waistY + 0.015, 0), 0.155, 0.013, new T.Euler(Math.PI / 2, 0, 0), seg),
     look.garment === "dress" ? look.second : cloth.leather,
@@ -493,14 +659,57 @@ export function buildBody(look: Look, id: number, fine: boolean) {
         .filter(([, y]) => y >= bottom - 0.001)
         .map(([x, y, z, rx, rz]) => [x, y, z, rx + 0.01, rz + 0.012] as Section);
     if (panel[panel.length - 1][1] > bottom + 0.01) {
-      const [x, , z, rx, rz] = skirtRows.find(([, y]) => y < bottom) ?? skirtRows[5];
+      const [x, , z, rx, rz] = skirtRows.find(([, y]) => y < bottom) ?? hemRow;
       panel.push([x, bottom, z, rx + 0.01, rz + 0.012]);
     }
-    b.add(loft(panel, fine ? 8 : 4, { ...front, wobble: (a, t) => folds(a, t * 0.6) }), look.apron, skirtW, {
+    b.add(loft(panel, q(28, 8, 4, 3), { ...front, wobble: (a, t) => folds(a, t * 0.6) }), look.apron, skirtW, {
       folds: 0.08,
     });
+    // Close up: a turned hem along the apron's foot.
+    if (hero) {
+      const last = panel[panel.length - 1];
+      b.add(
+        loft(
+          [
+            [last[0], last[1] + 0.035, last[2], last[3] + 0.004, last[4] + 0.005],
+            [last[0], last[1] + 0.001, last[2], last[3] + 0.004, last[4] + 0.005],
+          ],
+          28,
+          { ...front, wobble: (a) => folds(a, 0.6) },
+        ),
+        look.apron,
+        skirtW,
+        { flat: 0.82 },
+      );
+    }
     const bib = torsoSections(look, 0.016).filter(([, y]) => y >= 0.98 && y <= bibTop + 0.001);
-    b.add(loft(bib, fine ? 6 : 3, { phiStart: -0.62, phiLen: 1.24 }), look.apron, torsoW);
+    b.add(loft(hero ? refine(bib, 2) : bib, q(12, 6, 3, 2), { phiStart: -0.62, phiLen: 1.24 }), look.apron, torsoW);
+    // Strings tied in a bow at the small of the back.
+    if (look.bow && !tiny) {
+      const bz = -(hipD + 0.02),
+        by = waistY + 0.015,
+        ribbonSeg = q(8, 4, 2, 0);
+      b.add(blob(V(0, by, bz - 0.012), V(0.032, 0.028, 0.02), q(10, 6, 4, 4), q(6, 4, 3, 3)), look.apron, rigid(HIPS));
+      if (lod <= 2)
+        for (const s of [-1, 1]) {
+          // Loops.
+          b.add(
+            ring(V(s * 0.065, by + 0.012, bz - 0.016), 0.06, 0.016, new T.Euler(0, 0, s * 0.3), q(16, 8, 5, 0), Math.PI * 2, V(1, 0.62, 0.4)),
+            look.apron,
+            rigid(HIPS),
+          );
+          // Tails falling over the skirt.
+          b.add(
+            ribbon(
+              [V(s * 0.012, by - 0.01, bz - 0.016), V(s * 0.03, by - 0.13, bz - 0.04), V(s * 0.04, by - 0.3, bz - 0.06), V(s * 0.05, by - 0.46, bz - 0.075)],
+              0.06,
+              ribbonSeg,
+            ),
+            look.apron,
+            skirtW,
+          );
+        }
+    }
     if (fine)
       for (const s of [-1, 1])
         b.add(
@@ -508,6 +717,26 @@ export function buildBody(look: Look, id: number, fine: boolean) {
           look.apron,
           rigid(CHEST),
         );
+  }
+  // A laced bodice: a cord crossing up the front between eyelet edges.
+  if (look.lacing !== undefined && lod <= 1) {
+    const rows = torsoSections(look, 0.012).filter(([, y]) => y >= 1.04 && y <= 1.33),
+      front = (y: number) => {
+        const r = rows.reduce((best, x) => (Math.abs(x[1] - y) < Math.abs(best[1] - y) ? x : best));
+        return r[2] + r[4];
+      },
+      n = hero ? 6 : 4,
+      w = 0.024;
+    for (let i = 0; i < n; i++) {
+      const y0 = 1.06 + (i * 0.24) / n,
+        y1 = 1.06 + ((i + 1) * 0.24) / n;
+      for (const s of [-1, 1])
+        b.add(
+          tube(V(s * w, y0, front(y0) + 0.004), V(-s * w, y1, front(y1) + 0.004), 0.0035, 0.0035, hero ? 5 : 3),
+          look.lacing,
+          torsoW,
+        );
+    }
   }
   // Cloak: back cape and mantle, or a gathered cowl.
   if (g === "cloak") {
@@ -519,7 +748,7 @@ export function buildBody(look: Look, id: number, fine: boolean) {
           [0.27, 1.0],
           [0.3, 0.62],
         ],
-        fine ? 10 : 6,
+        q(24, 10, 6, 5),
         w,
         0.85,
         Math.PI * 0.55,
@@ -541,7 +770,7 @@ export function buildBody(look: Look, id: number, fine: boolean) {
             [0.235, 1.25],
             [0.18, 1.23],
           ],
-          fine ? 14 : 8,
+          q(28, 14, 8, 6),
           w,
           0.85,
         ),
@@ -557,7 +786,7 @@ export function buildBody(look: Look, id: number, fine: boolean) {
             [0.25, 1.3],
             [0.27, 1.16],
           ],
-          fine ? 14 : 8,
+          q(28, 14, 8, 6),
           w,
           0.82,
         ),
@@ -582,12 +811,33 @@ export function buildBody(look: Look, id: number, fine: boolean) {
       ],
       lim + 1,
     ),
-    look.skin,
+    skinTone(look),
     byHeight(CHEST, HEAD, 1.43, 1.5),
   );
+  // A frilled shift showing at the neckline.
+  // A scoop neck: bare skin above a frilled linen edge across the front.
+  if (look.neckline !== undefined && lod <= 2) {
+    const front = { phiStart: -1.15, phiLen: 2.3 },
+      skinRows = torsoSections(look, 0.011).filter(([, y]) => y >= 1.36),
+      edge = torsoSections(look, 0.016).filter(([, y]) => y >= 1.33 && y <= 1.41);
+    b.add(loft(hero ? refine(skinRows, 2) : skinRows, q(20, 10, 6, 0), front), skinTone(look), torsoW, { flat: 0.92 });
+    b.add(
+      loft(
+        [
+          [0, 1.385, edge[edge.length - 1][2] + 0.004, edge[edge.length - 1][3] + 0.004, edge[edge.length - 1][4] + 0.01],
+          [0, 1.36, edge[0][2] + 0.006, edge[0][3] + 0.01, edge[0][4] + 0.016],
+        ],
+        q(56, 20, 8, 0),
+        { ...front, wobble: (a, t) => 1 + 0.06 * t * Math.sin(a * 30) },
+      ),
+      look.neckline,
+      torsoW,
+      { flat: 0.98 },
+    );
+  }
   // Arms: sleeve to the elbow, forearm (sleeve or bare when rolled), mitten hand.
-  const armSeg = fine ? 7 : 5,
-    blobSeg = fine ? 6 : 4;
+  const armSeg = q(14, 7, 5, 4),
+    blobSeg = q(10, 6, 4, 4);
   for (const s of [1, -1]) {
     const up = s > 0 ? UL : UR,
       fo = s > 0 ? FL : FR,
@@ -600,25 +850,52 @@ export function buildBody(look: Look, id: number, fine: boolean) {
         ];
       },
       secs = armSections(look, s, 0.012, look.rolled ? 0 : 0.006),
-      fore = look.rolled ? look.skin : sleeve;
+      fore = look.rolled ? skinTone(look) : sleeve;
     // Rounded shoulder cap over the joint.
+    if (!tiny)
+      b.add(
+        blob(
+          V(s * (J.sx - 0.006), J.shoulderY - 0.035, -0.004),
+          V(0.062, 0.06, 0.064),
+          q(12, 6, 6, 0),
+          q(8, 4, 4, 0),
+        ),
+        sleeve,
+        armW,
+      );
+    // Puffed sleeves swell between shoulder and elbow and gather in fine
+    // pleats; close up the pleats are shaped, further off only the swell.
+    const upper = secs.slice(0, 5),
+      puffed = look.puff
+        ? (a: number, t: number) =>
+            1 + 0.24 * Math.sin(Math.PI * t) ** 1.6 + (hero ? 0.03 * Math.sin(a * 14 + t * 2) * Math.sin(Math.PI * t) : 0)
+        : undefined;
+    b.add(loft(hero ? refine(upper, 3) : upper, armSeg, { round: look.puff ? 2 : 2.1, wobble: puffed }), sleeve, armW);
+    const foreSecs = look.rolled ? armSections(look, s, 0).slice(4) : secs.slice(4);
     b.add(
-      blob(V(s * (J.sx - 0.006), J.shoulderY - 0.035, -0.004), V(0.062, 0.06, 0.064), 6, 4),
-      sleeve,
-      armW,
-    );
-    b.add(loft(secs.slice(0, 5), armSeg, { round: 2.1 }), sleeve, armW);
-    b.add(
-      loft(
-        look.rolled ? armSections(look, s, 0).slice(4) : secs.slice(4),
-        armSeg,
-        { round: 2.1, capBottom: true },
-      ),
+      loft(hero ? refine(foreSecs, 2) : foreSecs, armSeg, { round: 2.1, capBottom: true }),
       fore,
       armW,
     );
     const ex = secs[6][0];
-    if (look.rolled)
+    if (look.rolled && look.undersleeve !== undefined && !tiny)
+      // A full linen cuff rolled up below the elbow.
+      b.add(
+        loft(
+          [
+            [ex + s * 0.004, J.elbowY - 0.0, 0.01, 0.05, 0.05],
+            [ex + s * 0.004, J.elbowY - 0.04, 0.012, 0.062, 0.06],
+            [ex + s * 0.003, J.elbowY - 0.085, 0.014, 0.055, 0.053],
+            [ex + s * 0.002, J.elbowY - 0.11, 0.015, 0.04, 0.038],
+          ],
+          q(28, 10, 6, 0),
+          { round: 2.1, wobble: (a, t) => 1 + 0.06 * Math.sin(a * 12 + t * 2) * Math.sin(Math.PI * t) },
+        ),
+        look.undersleeve,
+        armW,
+        { flat: 0.95 },
+      );
+    else if (look.rolled && !tiny)
       b.add(
         ring(V(ex, 1.07, 0.01), 0.048, 0.015, new T.Euler(Math.PI / 2, 0, 0), lim),
         sleeve,
@@ -636,13 +913,16 @@ export function buildBody(look: Look, id: number, fine: boolean) {
         look.second,
         rigid(fo),
       );
-    // Mitten hand (palm towards the thigh) and thumb.
-    b.add(
-      blob(V(ex - s * 0.004, J.wristY - 0.062, 0.022), V(0.022, 0.06, 0.04), blobSeg, 5),
-      look.skin,
-      rigid(fo),
-    );
-    if (fine)
+    // Close up: a palm, four jointed fingers and a thumb. Otherwise a
+    // mitten hand (palm towards the thigh) and thumb.
+    if (hero) hand(b, look, V(ex - s * 0.004, J.wristY, 0.022), s, rigid(fo));
+    else
+      b.add(
+        blob(V(ex - s * 0.004, J.wristY - 0.062, 0.022), V(0.022, 0.06, 0.04), blobSeg, q(0, 5, 5, 3)),
+        skinTone(look),
+        rigid(fo),
+      );
+    if (lod === 1)
       b.add(
         blob(
           V(ex - s * 0.012, J.wristY - 0.04, 0.05),
@@ -651,7 +931,7 @@ export function buildBody(look: Look, id: number, fine: boolean) {
           3,
           new T.Euler(0.4, 0, s * 0.3),
         ),
-        look.skin,
+        skinTone(look),
         rigid(fo),
       );
   }
@@ -668,7 +948,49 @@ export function buildBody(look: Look, id: number, fine: boolean) {
         ];
       };
     // Under a long skirt the legs barely show, so they take fewer sides.
-    b.add(loft(legSections(look, s, 0.006), skirtLong ? 5 : lim, { round: 2.1 }), look.legs, legW);
+    const legs = legSections(look, s, 0.006);
+    b.add(
+      loft(
+        hero && !skirtLong ? refine(legs, 2) : tiny ? thinRows(legs) : legs,
+        skirtLong ? (tiny ? 4 : 5) : hero ? 14 : lim,
+        { round: 2.1 },
+      ),
+      look.legs,
+      legW,
+    );
+    // Full breeches gathered below the knee, over the leg.
+    if (look.breeches && !tiny) {
+      const top = legs.filter(([, y]) => y >= J.kneeY - 0.09),
+        n = top.length;
+      b.add(
+        loft(hero ? refine(top, 2) : top, hero ? 16 : lim + 1, {
+          round: 2,
+          wobble: (a, t) =>
+            1 + 0.32 * Math.sin(Math.PI * Math.min(1, (1 - t) * 1.05 + 0.15)) * smooth((1 - t) * 3) * (n ? 1 : 1) +
+            (hero ? 0.025 * Math.sin(a * 9 + t * 3) : 0),
+        }),
+        look.legs,
+        legW,
+        { folds: 0.08 },
+      );
+    }
+    // Cloth wrapped round the shin from the boot to under the knee.
+    if (look.wraps !== undefined && lod <= 2) {
+      const shin: Section[] = legs
+        .filter(([, y]) => y <= J.kneeY - 0.04 && y >= 0.14)
+        .map(([xx, y, z, rx, rz]) => [xx, y, z, rx + 0.012, rz + 0.012]);
+      const wraps = hero ? refine(shin, 5) : fine ? refine(shin, 2) : shin;
+      b.add(
+        loft(wraps, q(14, 7, 5, 4), {
+          round: 2,
+          // The overlapping turns of the wrap.
+          wobble: fine ? (a, t) => 1 + 0.06 * Math.abs(Math.sin(t * Math.PI * (hero ? 7 : 4) + a * 0.16)) : undefined,
+        }),
+        look.wraps,
+        legW,
+        { flat: 0.9 },
+      );
+    }
     // Boot shaft and foot.
     b.add(
       loft(
@@ -677,7 +999,7 @@ export function buildBody(look: Look, id: number, fine: boolean) {
           [x, 0.12, -0.004, 0.042, 0.045],
           [x, 0.05, 0.0, 0.045, 0.05],
         ],
-        skirtLong ? 6 : lim + 1,
+        skirtLong ? (tiny ? 4 : hero ? 12 : 6) : lim + 1,
         { capTop: false },
       ),
       boot,
@@ -685,15 +1007,122 @@ export function buildBody(look: Look, id: number, fine: boolean) {
       { flat: 0.82 },
     );
     b.add(
-      blob(V(x, 0.045, 0.05), V(0.05, 0.048, 0.125), blobSeg + 2, 5),
+      blob(V(x, 0.045, 0.05), V(0.05 + 0.008 * Math.max(0, look.body?.mass ?? 0), 0.048, 0.125), blobSeg + 2, q(9, 5, 5, 3)),
       boot,
       rigid(sh),
       { flat: 0.8 },
     );
+    // A turned-down cuff at the top of a tall boot.
+    if (look.cuffs && lod <= 2)
+      b.add(
+        loft(
+          [
+            [x, 0.27, -0.004, 0.056, 0.058],
+            [x, 0.215, -0.004, 0.058, 0.06],
+          ],
+          q(14, 8, 6, 0),
+          { wobble: hero ? (a) => 1 + 0.04 * Math.sin(a * 5) : undefined },
+        ),
+        boot,
+        rigid(sh),
+        { flat: 0.9 },
+      );
+    // Close up: a stitched sole under the shoe.
+    if (hero)
+      b.add(
+        blob(V(x, 0.012, 0.05), V(0.054, 0.014, 0.13), 14, 4),
+        darkWood,
+        rigid(sh),
+        { flat: 0.7 },
+      );
+  }
+  // A drawstring purse at the hip.
+  if (look.pouch !== undefined && !tiny) {
+    const py = waistY - 0.17,
+      row = skirtRows.reduce((best, r) => (Math.abs(r[1] - py) < Math.abs(best[1] - py) ? r : best)),
+      side = 0.62,
+      px = Math.sin(side) * (row[3] + 0.04),
+      pz = Math.cos(side) * (row[4] + 0.045),
+      n = q(16, 8, 5, 0);
+    b.add(
+      lathe(
+        [
+          [0.0, -0.1],
+          [0.055, -0.093],
+          [0.075, -0.05],
+          [0.066, 0.0],
+          [0.03, 0.038],
+          [0.038, 0.055],
+        ],
+        n,
+        1,
+        0.62,
+      ).translate(px, py, pz),
+      look.pouch,
+      skirtW,
+      { flat: 0.85 },
+    );
+    if (fine) {
+      b.add(tube(V(px - 0.01, py + 0.04, pz), V(hipW * 0.7, waistY + 0.01, hipD * 0.75), 0.004, 0.004, 4), look.pouch, rigid(HIPS));
+      // Drawstring ends with knots.
+      if (hero)
+        for (const k of [-1, 1]) {
+          b.add(tube(V(px, py + 0.038, pz + 0.02), V(px + k * 0.012, py - 0.02, pz + 0.04), 0.0025, 0.0025, 4), look.pouch, skirtW);
+          b.add(blob(V(px + k * 0.012, py - 0.022, pz + 0.04), V(0.006, 0.006, 0.006), 6, 4), look.pouch, skirtW);
+        }
+    }
   }
   hairAndHeadwear(b, look, fine, id);
   props(b, look, fine, sx);
   return b;
+}
+
+/**
+ * A close-up hand hanging from the wrist at `w`: a palm facing the thigh,
+ * four fingers in two joints that curl gently in, and a thumb in front.
+ */
+function hand(b: Builder, look: Look, w: T.Vector3, s: number, wt: Weights) {
+  const skin = skinTone(look),
+    k = 1 + 0.12 * Math.max(0, look.body?.mass ?? 0);
+  // Palm and back of the hand, a little wider at the knuckles.
+  b.add(
+    lathe(
+      [
+        [0.0, 0.0],
+        [0.016, -0.004],
+        [0.021, -0.03],
+        [0.022, -0.06],
+        [0.018, -0.075],
+        [0.0, -0.08],
+      ],
+      12,
+      0.62 * k,
+      1.05 * k,
+    ).translate(w.x, w.y - 0.005, w.z),
+    skin,
+    wt,
+  );
+  const base = w.y - 0.072;
+  for (let f = 0; f < 4; f++) {
+    const z = w.z + (-0.016 + f * 0.011) * k,
+      len = [0.034, 0.04, 0.038, 0.03][f],
+      r = 0.0062 * k * (f === 3 ? 0.85 : 1),
+      a = V(w.x, base, z),
+      m = V(w.x - s * 0.004, base - len * 0.55, z + 0.002),
+      e = V(w.x - s * 0.011, base - len, z + 0.004);
+    b.add(tube(a, m, r, r * 0.95, 6), skin, wt);
+    b.add(tube(m, e, r * 0.95, r * 0.82, 6), skin, wt);
+    b.add(blob(e, V(r * 0.82, r * 0.9, r * 0.82), 6, 4), skin, wt);
+    // Knuckle.
+    b.add(blob(a, V(r * 1.05, r * 1.05, r * 1.05), 6, 4), skin, wt);
+  }
+  // Thumb from the heel of the palm, forward and in.
+  const t0 = V(w.x - s * 0.006, w.y - 0.03, w.z + 0.024 * k),
+    t1 = V(w.x - s * 0.012, w.y - 0.055, w.z + 0.036 * k),
+    t2 = V(w.x - s * 0.016, w.y - 0.075, w.z + 0.04 * k);
+  b.add(tube(t0, t1, 0.009 * k, 0.0075 * k, 6), skin, wt);
+  b.add(tube(t1, t2, 0.0075 * k, 0.0065 * k, 6), skin, wt);
+  b.add(blob(t2, V(0.0065 * k, 0.0068 * k, 0.0065 * k), 6, 4), skin, wt);
 }
 
 /**
@@ -717,10 +1146,10 @@ function cutShell(
   scale: V3,
   hole: (lon: number, colat: number) => boolean,
   colMax: number,
-  fine: boolean,
+  lod: Lod,
 ) {
-  const nl = fine ? 12 : 9,
-    nc = fine ? 8 : 5,
+  const nl = [24, 12, 9, 7][lod],
+    nc = [14, 8, 5, 4][lod],
     pos: number[] = [],
     idx: number[] = [];
   for (let j = 0; j <= nc; j++)
@@ -758,7 +1187,10 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
     hatC = look.hat,
     head = rigid(HEAD),
     hc = V(0, HEAD_Y, 0),
-    seg = fine ? 12 : 8;
+    lod = b.lod,
+    hero = lod === 0,
+    q = (h: number, f: number, c: number, t: number) => [h, f, c, t][lod],
+    seg = q(28, 12, 8, 6);
   const shell = (
     scale: number,
     thetaLen: number,
@@ -771,12 +1203,43 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
     const g = new T.SphereGeometry(
       HR * scale,
       seg,
-      fine ? 7 : 5,
+      q(14, 7, 5, 4),
       phiGap ? Math.PI / 2 + phiGap : 0,
       phiGap ? Math.PI * 2 - 2 * phiGap : Math.PI * 2,
       0,
       thetaLen,
     );
+    // A kerchief is pulled tight to a knot at the back: creases run from
+    // the brow and temples towards the knot, deepest near it.
+    if (hw === "kerchief" && lod <= 1) {
+      const p = g.getAttribute("position"),
+        d = V(0, 0.45, -1).normalize(),
+        e1 = V(1, 0, 0),
+        e2 = new T.Vector3().crossVectors(d, e1),
+        v = new T.Vector3();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i);
+        const r = v.length(),
+          u = v.clone().normalize(),
+          phi = Math.atan2(u.dot(e2), u.dot(e1)),
+          near = clamp01((u.dot(d) + 0.5) / 1.4),
+          crease = (Math.abs(Math.sin(phi * 3.5 + 0.7)) ** 0.4 - 0.7) * (hero ? 0.16 : 0.1) * near;
+        v.multiplyScalar((r * (1 + crease)) / r);
+        p.setXYZ(i, v.x, v.y, v.z);
+      }
+      g.computeVertexNormals();
+    } else if (hero && hw !== "hat") {
+      const p = g.getAttribute("position");
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i),
+          y = p.getY(i),
+          z = p.getZ(i),
+          a = Math.atan2(x, z),
+          k = 1 + 0.018 * Math.sin(a * 9 + y * 40) * (1 - Math.abs(y) / (HR * scale));
+        p.setXYZ(i, x * k, y, z * k);
+      }
+      g.computeVertexNormals();
+    }
     g.scale(HS.x, HS.y, HS.z);
     g.rotateX(tilt);
     g.translate(0, HEAD_Y + lift, back);
@@ -796,7 +1259,7 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
           5,
           4,
         ),
-        look.skin,
+        skinTone(look),
         head,
         { flat: 0.95 },
       );
@@ -827,8 +1290,8 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
         radius: shape.radius,
         // Under a cap only the band below it shows.
         start: topped ? 46 : 0,
-        lonSeg: fine ? 16 : 8,
-        rows: fine ? (topped ? 3 : 6) : topped ? 1 : 3,
+        lonSeg: q(28, 16, 8, 6),
+        rows: topped ? q(4, 3, 1, 1) : q(10, 6, 3, 2),
       }),
       white,
       head,
@@ -845,8 +1308,36 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
       for (const s of [-1, 1])
         hb.add(sideLock(hc, size, s, 34, fine), white, head, hairO);
   }
-  // Curls peeking out at the temples under a kerchief.
-  if (curly && hw === "kerchief")
+  // Close and near: separate small coiled curls escaping at the temples,
+  // before the ears and along the brow under the kerchief's edge.
+  if (curly && hw === "kerchief" && lod <= 1) {
+    const n = hero ? 34 : 14,
+      rnd = (k: number) => {
+        const x = Math.sin(k * 127.1 + id * 3.7) * 43758.5453;
+        return x - Math.floor(x);
+      };
+    for (let i = 0; i < n; i++) {
+      const side = i % 2 ? 1 : -1,
+        brow = i % 5 === 0,
+        lon = side * (brow ? 24 + 22 * rnd(i) : 58 + 52 * rnd(i)),
+        colat = brow ? 64 + 8 * rnd(i + 9) : 84 + 36 * rnd(i + 9),
+        th = (colat * Math.PI) / 180,
+        ph = (lon * Math.PI) / 180,
+        k = 1.06 + 0.04 * rnd(i + 17),
+        c = V(
+          Math.sin(th) * Math.sin(ph) * HR * HS.x * k,
+          Math.cos(th) * HR * HS.y * k + HEAD_Y,
+          Math.sin(th) * Math.cos(ph) * HR * HS.z * k,
+        ),
+        r = 0.009 + 0.008 * rnd(i + 31),
+        g = new T.TorusGeometry(r, r * 0.42, hero ? 5 : 3, hero ? 9 : 6, Math.PI * (1.4 + 0.5 * rnd(i + 5)));
+      g.rotateX(rnd(i + 41) * Math.PI);
+      g.rotateY(rnd(i + 43) * Math.PI);
+      g.rotateZ(rnd(i + 47) * Math.PI);
+      g.translate(c.x, c.y, c.z);
+      hb.add(g, white, head, hairO);
+    }
+  } else if (curly && hw === "kerchief")
     for (const span of [
       [48, 112],
       [-112, -48],
@@ -860,8 +1351,8 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
             1.08 + 0.05 * Math.abs(Math.sin(lon * 0.12) * Math.sin(colat * 0.15)),
           start: 66,
           span,
-          lonSeg: fine ? 4 : 2,
-          rows: fine ? 2 : 1,
+          lonSeg: q(8, 4, 2, 2),
+          rows: q(3, 2, 1, 1),
           repeat: 2,
         }),
         white,
@@ -884,8 +1375,8 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
           0.03 * Math.max(0, -Math.cos((lon * Math.PI) / 180)),
         start: 76,
         span: [42, 318],
-        lonSeg: fine ? 12 : 6,
-        rows: fine ? 2 : 1,
+        lonSeg: q(21, 12, 6, 4),
+        rows: q(4, 2, 1, 3),
         repeat: 3,
       }),
       white,
@@ -910,14 +1401,14 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
           V(0, HEAD_Y - 0.085, -0.125),
           V(0.005, 1.17, -0.175),
           V(0, 1.43, -0.19),
-          fine ? 7 : 3,
+          q(12, 7, 3, 2),
           0.036,
         )
       : braidPieces(
           V(-0.085, HEAD_Y - 0.1, -0.03),
           V(-0.135, 1.19, 0.15),
           V(-0.14, 1.43, 0.05),
-          fine ? 7 : 3,
+          q(12, 7, 3, 2),
           0.034,
         );
     pieces.forEach((g, k) =>
@@ -931,8 +1422,8 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
       blob(
         V(0, HEAD_Y - 0.11, 0.045),
         V(0.08, 0.07, 0.06),
-        fine ? 9 : 5,
-        fine ? 6 : 4,
+        q(16, 9, 5, 3),
+        q(10, 6, 4, 3),
       ),
       hairC,
       head,
@@ -945,7 +1436,7 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
         V(HS.x * 1.42, HS.y * 1.26, HS.z * 1.3),
         (lon, colat) => Math.abs(lon) < 50 && colat > 48,
         150,
-        fine,
+        lod,
       ),
       hatC,
       head,
@@ -977,7 +1468,7 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
         head,
         { flat: 0.88 },
       );
-    b.add(loft(drape(look, 1.2, 0.03, 0.11), fine ? 12 : 8, { wobble: (a, t) => 1 + 0.04 * t * Math.sin(a * 7) }), hatC, byHeight(CHEST, HEAD, 1.45, 1.52), { folds: 0.1 });
+    b.add(loft(lod === 3 ? thinRows(drape(look, 1.2, 0.03, 0.11)) : drape(look, 1.2, 0.03, 0.11), q(21, 12, 8, 5), { wobble: (a, t) => 1 + 0.04 * t * Math.sin(a * 7) }), hatC, byHeight(CHEST, HEAD, 1.45, 1.52), { folds: 0.1 });
   }
   if (hw === "coif") {
     b.add(
@@ -985,21 +1476,84 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
         V(HS.x * 1.1, HS.y * 1.07, HS.z * 1.08),
         (lon, colat) => Math.abs(lon) < 48 && colat > 52 && colat < 150,
         165,
-        fine,
+        lod,
       ),
       hatC,
       head,
       { flat: 0.95 },
     );
-    b.add(loft(drape(look, 1.3, 0.018, 0.085), fine ? 12 : 8, { wobble: (a, t) => 1 + 0.035 * t * Math.sin(a * 6 + 1) }), hatC, byHeight(CHEST, HEAD, 1.44, 1.52), { folds: 0.08 });
+    b.add(loft(drape(look, 1.3, 0.018, 0.085), q(21, 12, 8, 5), { wobble: (a, t) => 1 + 0.035 * t * Math.sin(a * 6 + 1) }), hatC, byHeight(CHEST, HEAD, 1.44, 1.52), { folds: 0.08 });
   }
-  if (hw === "kerchief") {
+  if (hw === "kerchief" && lod <= 1) {
+    // The cloth wrapped full over the crown and down behind the ears, a
+    // bulky knot high at the back of the head, and its loose ends falling
+    // in broad folds onto the upper back.
+    const k = 0.006,
+      thetaLen = Math.PI * 0.6,
+      tilt = -0.7;
+    shell(1.15, thetaLen, tilt, hatC, 0, k, -0.012);
+    // The folded front edge rolled over the brow, from ear to ear.
+    {
+      const r = HR * 1.17,
+        pts: T.Vector3[] = [];
+      for (let i = 0; i <= 12; i++) {
+        const phi = Math.PI * (0.08 + (0.84 * i) / 12),
+          th = thetaLen - 0.04;
+        pts.push(
+          V(-r * Math.cos(phi) * Math.sin(th) * HS.x, r * Math.cos(th) * HS.y, r * Math.sin(phi) * Math.sin(th) * HS.z)
+            .applyAxisAngle(V(1, 0, 0), tilt)
+            .add(V(0, HEAD_Y + k, -0.012)),
+        );
+      }
+      b.add(
+        new T.TubeGeometry(new T.CatmullRomCurve3(pts), q(28, 14, 8, 6), 0.016, q(8, 5, 4, 3)),
+        hatC,
+        head,
+        { flat: 0.88 },
+      );
+    }
+    // Gathered bulk over the nape, under the knot.
+    b.add(blob(V(0, HEAD_Y - 0.02, -0.105), V(0.1, 0.085, 0.07), q(16, 10, 6, 4), q(10, 6, 4, 3)), hatC, head, { flat: 0.92 });
+    // The knot: two lobes and a twist.
+    for (const s of [-1, 1])
+      b.add(
+        blob(V(s * 0.035, HEAD_Y + 0.035, -0.15), V(0.05, 0.038, 0.034), q(14, 8, 6, 4), q(8, 6, 4, 3), new T.Euler(0.4, 0, s * 0.6)),
+        hatC,
+        head,
+        { flat: 0.95 },
+      );
+    b.add(blob(V(0, HEAD_Y + 0.02, -0.165), V(0.03, 0.03, 0.026), q(10, 6, 4, 4), q(6, 4, 3, 3)), hatC, head, { flat: 0.85 });
+    // Loose ends: one broad falling panel and a narrower tail beside it.
+    for (const [x, len, wd, f] of [
+      [-0.03, 0.26, 0.2, 1],
+      [0.07, 0.19, 0.12, 1],
+    ] as const)
+      b.add(
+        ribbon(
+          [
+            V(x, HEAD_Y + 0.0, -0.16),
+            V(x * 1.2, HEAD_Y - len * 0.4, -0.19),
+            V(x * 1.4 + 0.01, HEAD_Y - len * 0.75, -0.215),
+            V(x * 1.6, HEAD_Y - len, -0.225),
+          ],
+          wd,
+          q(10, 4, 2, 2),
+          V(0, 0, 1),
+          hero ? f : 0,
+          0.03,
+        ),
+        hatC,
+        byHeight(CHEST, HEAD, 1.44, 1.52),
+        { folds: 0.18 },
+      );
+  } else if (hw === "kerchief") {
     shell(1.11, Math.PI * 0.55, -0.75, hatC, 0, 0.006, -0.006);
     b.add(
       blob(V(0, HEAD_Y - 0.06, -0.12), V(0.05, 0.04, 0.035), 6, 4),
       hatC,
       head,
     );
+    if (lod < 3)
     for (const s of [-1, 1])
       b.add(
         box(
@@ -1035,7 +1589,7 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
           V(0, HEAD_Y + 0.11, -0.01),
           0.128,
           0.12,
-          fine ? 12 : 6,
+          q(21, 12, 6, 4),
         ),
         hatC,
         head,
@@ -1064,7 +1618,7 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
         V(0, y0 + 0.016, -0.01),
         brim,
         brim * 0.97,
-        fine ? 16 : 8,
+        q(28, 16, 8, 5),
       ),
       hatC,
       head,
@@ -1076,7 +1630,7 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
         V(0, y0 + crown, -0.015),
         0.118,
         tallHat ? 0.1 : 0.098,
-        fine ? 12 : 6,
+        q(21, 12, 6, 4),
       ),
       hatC,
       head,
@@ -1107,6 +1661,15 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean, id = 0) {
   }
 }
 
+/**
+ * Skin on the body (neck, arms, hands, ears): a little warmer and deeper
+ * than the base tone, as the painted face carries its own shading and
+ * cheek colour; this keeps face, neck and hands one skin.
+ */
+function skinTone(look: Look) {
+  return new T.Color(look.skin).lerp(new T.Color(0xa8644c), 0.2).multiplyScalar(0.92).getHex();
+}
+
 /** Hand frame helper: place geometry authored around the hand of a held arm. */
 function handFrame(sx: number, side: 1 | -1, hold: Hold) {
   const elbow = V(side * (sx + 0.008), 1.11, 0),
@@ -1131,7 +1694,9 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
     inR = rigid(FR),
     chest = rigid(CHEST),
     hips = rigid(HIPS),
-    lim = fine ? 8 : 5;
+    hero = b.lod === 0,
+    q = (h: number, f: number, c: number, t: number) => [h, f, c, t][b.lod],
+    lim = q(16, 8, 5, 4);
   const at = (m: T.Matrix4 | null) => (g: T.BufferGeometry) => {
     if (m) g.applyMatrix4(m);
     return g;
@@ -1205,26 +1770,54 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
         { flat: 1 },
       );
       break;
-    case "jug":
+    case "jug": {
+      // A big earthenware jug nestled against the belly: it hangs from the
+      // chest (one stable anchor) and both hands are posed onto it (HOLD.hug,
+      // HOLD.steady), the left palm under it, the right over its front.
+      const jug = (g: T.BufferGeometry) => g.translate(-0.02, 1.06, 0.37);
       b.add(
-        r(
+        jug(
           lathe(
-            [
-              [0.0, -0.3],
-              [0.07, -0.29],
-              [0.085, -0.2],
-              [0.06, -0.1],
-              [0.045, -0.06],
-              [0.05, -0.03],
-            ],
-            lim,
+            hero
+              ? [
+                  [0.0, -0.11],
+                  [0.06, -0.108],
+                  [0.085, -0.08],
+                  [0.1, -0.02],
+                  [0.098, 0.04],
+                  [0.08, 0.1],
+                  [0.052, 0.14],
+                  [0.042, 0.165],
+                  [0.047, 0.18],
+                  [0.05, 0.19],
+                  [0.044, 0.192],
+                ]
+              : [
+                  [0.0, -0.11],
+                  [0.085, -0.09],
+                  [0.1, 0.0],
+                  [0.075, 0.1],
+                  [0.045, 0.16],
+                  [0.05, 0.19],
+                ],
+            lim + (hero ? 8 : 0),
           ),
         ),
         0x8f5d3b,
-        inR,
+        chest,
         { flat: 0.9 },
       );
+      if (b.lod <= 1)
+        b.add(
+          jug(ring(V(0.09, 0.1, 0), 0.05, 0.011, new T.Euler(0, 0, -0.3), hero ? 14 : 6, Math.PI * 1.25, V(0.8, 1.1, 1))),
+          0x84543a,
+          chest,
+          { flat: 0.85 },
+        );
+      // The dark mouth inside the lip.
+      if (hero) b.add(jug(blob(V(0, 0.188, 0), V(0.036, 0.004, 0.036), 12, 3)), 0x2a1c14, chest, { flat: 1 });
       break;
+    }
     case "lantern":
       b.add(
         r(ring(V(0, -0.03, 0), 0.03, 0.006, new T.Euler(0, 0, 0), 6)),
@@ -1338,7 +1931,7 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
             0.24,
             0.014,
             new T.Euler(0, Math.PI / 2, 0),
-            fine ? 18 : 10,
+            q(32, 18, 10, 6),
           ),
         ),
         iron,
@@ -1401,8 +1994,8 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
             blob(
               V(-0.07 + k * 0.07, 0.11, (k % 2) * 0.03),
               V(0.06, 0.04, 0.08),
-              6,
-              4,
+              q(10, 6, 5, 4),
+              q(6, 4, 3, 3),
             ),
           ),
           0xc28d4d,
@@ -1416,7 +2009,7 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
             0.15,
             0.008,
             new T.Euler(0, Math.PI / 2, 0),
-            8,
+            q(12, 8, 6, 4),
             Math.PI,
           ),
         ),
@@ -1542,12 +2135,12 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
       break;
     case "keys":
       b.add(
-        ring(V(-0.2, 0.87, 0.09), 0.07, 0.009, new T.Euler(0, 0.6, 0), 10),
+        ring(V(-0.2, 0.87, 0.09), 0.07, 0.009, new T.Euler(0, 0.6, 0), q(14, 10, 8, 5)),
         brass,
         hips,
         { flat: 1.1 },
       );
-      for (let k = 0; k < (fine ? 3 : 2); k++)
+      for (let k = 0; k < (q(5, 3, 2, 3)); k++)
         b.add(
           box(
             V(-0.2 - 0.05 + k * 0.025, 0.76, 0.1 + k * 0.012),
@@ -1647,8 +2240,8 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
         wood,
         inR,
       );
-      for (let k = 0; k < (fine ? 3 : 2); k++) {
-        const x = -0.1 + k * (0.2 / ((fine ? 4 : 2) - 1)),
+      for (let k = 0; k < (q(5, 3, 2, 3)); k++) {
+        const x = -0.1 + k * (0.2 / ((q(7, 4, 2, 3)) - 1)),
           len = 0.26 + (k % 2) * 0.05;
         b.add(
           r(
@@ -1673,7 +2266,7 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
           0.2,
           0.035,
           new T.Euler(0.15, 0, 0.75),
-          fine ? 14 : 8,
+          q(24, 14, 8, 5),
         ),
         hemp,
         chest,
@@ -1685,7 +2278,7 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
           0.17,
           0.03,
           new T.Euler(0.15, 0.1, 0.75),
-          fine ? 14 : 8,
+          q(24, 14, 8, 5),
         ),
         0x8f7650,
         chest,
@@ -1750,7 +2343,7 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
       );
       break;
     case "staves":
-      for (let k = 0; k < (fine ? 6 : 3); k++)
+      for (let k = 0; k < (q(10, 6, 3, 3)); k++)
         b.add(
           box(
             V(-0.05 + k * 0.03, 1.25, -0.17 - (k % 2) * 0.03),
@@ -1786,7 +2379,7 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
         inL,
         { flat: 0.95 },
       );
-      for (let k = 0; k < (fine ? 3 : 2); k++)
+      for (let k = 0; k < (q(5, 3, 2, 3)); k++)
         b.add(
           l(
             blob(
@@ -1903,10 +2496,11 @@ class FaceCanvas {
   eyes: Eyes = 0;
   mouth: Mouth = 0;
   scale = 1;
-  constructor(
-    public look: Look,
-    public id: number,
-  ) {
+  look: Look;
+  id: number;
+  constructor(look: Look, id: number) {
+    this.look = look;
+    this.id = id;
     this.canvas.width = FACE_W;
     this.canvas.height = FACE_H;
     this.ctx = this.canvas.getContext("2d")!;
@@ -2175,20 +2769,20 @@ function arm(
 export class Figure {
   g = new T.Group();
   bones: T.Bone[] = [];
-  body: T.SkinnedMesh;
-  far: T.SkinnedMesh;
+  /** Body, hair and head shape per level of detail (0 finest .. 3 coarsest). */
+  levels: ({ body: T.SkinnedMesh; hair?: T.SkinnedMesh; head: T.BufferGeometry; triangles: number } | undefined)[] = [];
+  /** The level shown now. */
+  level: Lod = 1;
+  /** Seconds since the level last changed (for the hold in lod.ts). */
+  held = 0;
   head: T.Mesh;
-  headFine: T.BufferGeometry;
-  headCoarse: T.BufferGeometry;
   face: FaceCanvas;
   look: Look;
   material: T.MeshStandardMaterial;
   headMaterial: T.MeshStandardMaterial;
   hairMaterial: T.MeshStandardMaterial;
-  hair?: T.SkinnedMesh;
-  hairFar?: T.SkinnedMesh;
-  /** Near-LOD triangle count (body + head). */
-  triangles: number;
+  private skeleton: T.Skeleton;
+  private shadows = true;
   cur = blank();
   /** Runtime state used by the world. */
   yaw = 0;
@@ -2206,16 +2800,12 @@ export class Figure {
     pose: Pose;
     seat?: number;
   } | null = null;
-  lod = false;
   aimed = false;
-  constructor(public id: number) {
+  id: number;
+  constructor(id: number) {
+    this.id = id;
     const look = (this.look = looks[id % looks.length]);
     this.nextBlink = 1 + ((id * 0.37) % 3);
-    const near = buildBody(look, id, true),
-      farB = buildBody(look, id, false);
-    this.headFine = headGeometry(look, true);
-    this.headCoarse = headGeometry(look, false);
-    this.triangles = near.triangles + this.headFine.index!.count / 3;
     // Bones in bind pose.
     const J = joints(look),
       sx = J.sx,
@@ -2243,15 +2833,18 @@ export class Figure {
     this.bones[CHEST].rotation.order = "YXZ";
     this.g.add(this.bones[HIPS]);
     this.g.updateMatrixWorld(true);
-    const skeleton = new T.Skeleton(this.bones);
+    this.skeleton = new T.Skeleton(this.bones);
+    // Head size is set after binding, so the head, hair and headwear all
+    // grow together from the neck.
+    this.bones[HEAD].scale.setScalar(look.headScale ?? 1);
+    // A short neck: the head settles down into the shoulders.
+    this.bones[HEAD].position.y -= look.neckDrop ?? 0;
     this.material = new T.MeshStandardMaterial({
       vertexColors: true,
       map: clothTexture(),
       roughness: 0.9,
       side: T.DoubleSide,
     });
-    this.body = new T.SkinnedMesh(near.build(), this.material);
-    this.far = new T.SkinnedMesh(farB.build(), this.material);
     // Hair: painted strands with soft, see-through tips.
     this.hairMaterial = new T.MeshStandardMaterial({
       vertexColors: true,
@@ -2260,43 +2853,83 @@ export class Figure {
       side: T.DoubleSide,
       roughness: 0.78,
     });
-    const meshes = [this.body, this.far];
-    if (near.hair?.triangles) {
-      this.hair = new T.SkinnedMesh(near.hair.build(), this.hairMaterial);
-      this.hairFar = new T.SkinnedMesh(farB.hair!.build(), this.hairMaterial);
-      this.triangles += near.hair.triangles;
-      meshes.push(this.hair, this.hairFar);
-      this.hairFar.visible = false;
-    }
-    for (const m of meshes) {
-      m.bind(skeleton);
-      m.castShadow = true;
-      m.frustumCulled = true;
-      m.boundingSphere = new T.Sphere(V(0, 0.9, 0), 1.6);
-      this.g.add(m);
-    }
-    this.far.visible = false;
-    if (this.hairFar) this.hairFar.visible = false;
+    // Levels 1-3 now; the close-up (0) only when someone first comes close.
+    for (const l of [1, 2, 3] as Lod[]) this.ensure(l);
+    this.levels[1]!.body.visible = true;
+    if (this.levels[1]!.hair) this.levels[1]!.hair.visible = true;
     this.face = new FaceCanvas(look, id);
     this.headMaterial = new T.MeshStandardMaterial({
       map: this.face.tex,
       roughness: 0.85,
     });
-    this.head = new T.Mesh(this.headFine, this.headMaterial);
+    this.head = new T.Mesh(this.levels[1]!.head, this.headMaterial);
     this.head.castShadow = true;
     // Head mesh is authored in figure space; parent it to the head bone.
     this.head.position.set(0, -NECK_Y, 0);
     this.bones[HEAD].add(this.head);
     this.g.scale.setScalar(look.tall * 0.98);
   }
-  setLod(far: boolean) {
-    if (far === this.lod) return;
-    this.lod = far;
-    this.body.visible = !far;
-    this.far.visible = far;
-    if (this.hair) this.hair.visible = !far;
-    if (this.hairFar) this.hairFar.visible = far;
-    this.head.geometry = far ? this.headCoarse : this.headFine;
+  /** Build one level's meshes (hidden) if it does not exist yet. */
+  private ensure(l: Lod) {
+    const have = this.levels[l];
+    if (have) return have;
+    const built = buildBody(this.look, this.id, l),
+      head = headGeometry(this.look, l),
+      body = new T.SkinnedMesh(built.build(), this.material),
+      meshes: T.SkinnedMesh[] = [body];
+    let hair: T.SkinnedMesh | undefined;
+    if (built.hair?.triangles) {
+      hair = new T.SkinnedMesh(built.hair.build(), this.hairMaterial);
+      meshes.push(hair);
+    }
+    for (const m of meshes) {
+      // Bind to the pose the skeleton was made in (identity bind matrix).
+      // Without a matrix, bind() would recompute the bone inverses from the
+      // current pose: wrong for a level built later, mid-animation, and it
+      // would undo the head size set after the skeleton was made.
+      m.bind(this.skeleton, new T.Matrix4());
+      m.castShadow = this.shadows;
+      m.frustumCulled = true;
+      m.boundingSphere = new T.Sphere(V(0, 0.9, 0), 1.6);
+      m.visible = false;
+      this.g.add(m);
+    }
+    const level = {
+      body,
+      hair,
+      head,
+      triangles: built.triangles + (built.hair?.triangles ?? 0) + head.index!.count / 3,
+    };
+    this.levels[l] = level;
+    return level;
+  }
+  /** Triangles of the level shown now (body, head and hair). */
+  get triangles() {
+    return this.levels[this.level]!.triangles;
+  }
+  /** Triangles at a level, building it if needed. */
+  trianglesAt(l: Lod) {
+    return this.ensure(l).triangles;
+  }
+  /** Show one level of detail; true/false keep the old near/far meaning. */
+  setLod(l: Lod | boolean) {
+    const want: Lod = l === true ? 2 : l === false ? 1 : l;
+    if (want === this.level) return;
+    const from = this.levels[this.level]!,
+      to = this.ensure(want);
+    from.body.visible = false;
+    if (from.hair) from.hair.visible = false;
+    to.body.visible = true;
+    if (to.hair) to.hair.visible = true;
+    this.head.geometry = to.head;
+    this.level = want;
+    this.held = 0;
+  }
+  /** Whether the body casts shadows (off while walking). */
+  setShadows(on: boolean) {
+    this.shadows = on;
+    for (const v of this.levels) if (v) v.body.castShadow = on;
+    this.head.castShadow = on;
   }
   setAimed(on: boolean) {
     this.aimed = on;

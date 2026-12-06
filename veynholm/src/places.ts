@@ -67,6 +67,10 @@ export const N = {
   shelf: "Public shelf|Общая полка|Avalik riiul",
   counter: "Public counter|Общая стойка|Avalik lett",
   graves: "Two family graves|Две семейные могилы|Kaks perekonnahauda",
+  bench: "Bench under the arcade|Скамья под аркадой|Pink kaaristu all",
+  tub: "Rain tub|Кадка для дождя|Vihmatünn",
+  stones: "Stones table|Стол для камешков|Kivimängu laud",
+  window: "Misted window|Запотевшее окно|Udune aken",
 };
 /** Nearest named place to a point, using the same door points as walking. */
 export function placeAt(x: number, z: number) {

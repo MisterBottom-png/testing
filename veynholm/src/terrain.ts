@@ -928,7 +928,9 @@ function decals(group: T.Group, rainy: () => boolean) {
         polygonOffsetFactor: -2,
         polygonOffsetUnits: -2,
         roughness: name === "puddle" ? 0.2 : 0.9,
-        opacity: name === "ruts" ? 0.5 : 1,
+        opacity: name === "ruts" ? 0.5 : name === "puddle" ? 0.55 : 1,
+        // Rain stains read as darker wet stone, not a pale patch.
+        color: name === "puddle" ? 0x4a5358 : 0xffffff,
       }),
     );
     mesh.renderOrder = 1;

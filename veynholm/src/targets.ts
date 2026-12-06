@@ -67,6 +67,11 @@ export const objectActions: Record<string, string[]> = {
     "look:counter",
   ],
   "cemetery:graves": ["read:burial", "look:graves"],
+  // Small pleasures: the same actions as the panel, on the things themselves.
+  "market:bench": ["sit", "stand", "room", "look:bench"],
+  "market:tub": ["beat", "pole", "look:tub"],
+  "inn:stones": ["stones", "look:stones"],
+  "room:window": ["trace", "look:window"],
 };
 export const registry: Target[] = [];
 export function register(t: Target) {
@@ -80,6 +85,13 @@ export function unregisterInside() {
 }
 /** Plain description lines for "look:" actions. They never change saved state. */
 export const looks: Record<string, Text> = {
+  bench:
+    "Worn smooth where people wait out the rain.|Отполирована теми, кто пережидает дождь.|Kulunud siledaks seal, kus inimesed vihma ootavad.",
+  tub: "Rain drums into it from the awning.|Сюда барабанит дождь с навеса.|Varjualuselt trummeldab vihm sinna sisse.",
+  stones:
+    "A grid scratched into the board, black and white stones.|На доске процарапана сетка, чёрные и белые камешки.|Lauale kraabitud ruudustik, mustad ja valged kivid.",
+  window:
+    "Breath and warmth have misted the glass.|Стекло запотело от дыхания и тепла.|Hingus ja soojus on klaasi uduseks teinud.",
   hand: "A small hand painted on the wall, finger pointing along the street.|Маленькая нарисованная на стене рука указывает вдоль улицы.|Seinale maalitud väike käsi osutab mööda tänavat.",
   curtain:
     "A heavy linen curtain. It keeps the cold room out of sight.|Тяжёлая льняная занавесь. За ней не видно холодной комнаты.|Raske linane eesriie. See varjab külma ruumi.",

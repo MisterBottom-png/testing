@@ -1290,6 +1290,7 @@ input:not([type="range"], [type="checkbox"]) {
   background: rgb(0 0 0 / 0.6);
   color: #fff;
   font: 600 12px/1.4 ui-monospace, monospace;
+  white-space: pre;
   pointer-events: none;
 }
 .interact .aimlabel {
@@ -1321,4 +1322,10 @@ input:not([type="range"], [type="checkbox"]) {
 .paper h3 {
   padding-bottom: 22px;
   background: url(/art/journal/book-ornament.webp) left bottom / 150px 37px no-repeat;
+}
+
+/* A line said in passing sits below the sound captions. */
+.caption.passline {
+  top: 132px;
+  font-style: normal;
 }

@@ -199,3 +199,42 @@ export function legSections(look: Look, s: number, pad = 0): Section[] {
     ];
   return rows.map(([xx, y, z, rx, rz]) => [xx, y, z, rx * m + pad, rz * m + pad]);
 }
+
+/**
+ * Smooth in-between sections (Catmull-Rom through the given ones), so a
+ * close-up silhouette curves instead of bending at each row. `k` sections per
+ * gap; k = 1 returns the input.
+ */
+export function refine(sections: Section[], k: number): Section[] {
+  if (k <= 1 || sections.length < 2) return sections;
+  const out: Section[] = [],
+    n = sections.length,
+    at = (i: number) => sections[Math.max(0, Math.min(n - 1, i))];
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = at(i - 1),
+      p1 = at(i),
+      p2 = at(i + 1),
+      p3 = at(i + 2);
+    for (let j = 0; j < k; j++) {
+      const t = j / k,
+        t2 = t * t,
+        t3 = t2 * t;
+      out.push(
+        p1.map((_, c) =>
+          0.5 *
+          (2 * p1[c] +
+            (-p0[c] + p2[c]) * t +
+            (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 +
+            (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t3),
+        ) as Section,
+      );
+    }
+  }
+  out.push(sections[n - 1]);
+  return out;
+}
+
+/** Every other section, keeping both ends: the far silhouette. */
+export function thin(sections: Section[]): Section[] {
+  return sections.filter((_, i) => i % 2 === 0 || i === sections.length - 1);
+}

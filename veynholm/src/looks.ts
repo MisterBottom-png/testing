@@ -141,6 +141,32 @@ export type Look = {
   cowl?: boolean;
   /** Dust or flour speckles on the garment. */
   dust?: boolean;
+  /** Build data only: a gathered under-skirt showing below the hem. */
+  petticoat?: number;
+  /** Build data only: puffed, gathered upper sleeves. */
+  puff?: boolean;
+  /** Build data only: a gathered linen cuff rolled below the elbow. */
+  undersleeve?: number;
+  /** Build data only: a frilled shift neckline at the collar. */
+  neckline?: number;
+  /** Build data only: apron strings tied in a bow at the back. */
+  bow?: boolean;
+  /** Build data only: a drawstring purse hanging at the hip. */
+  pouch?: number;
+  /** Build data only: head size against the body (1 = standard). */
+  headScale?: number;
+  /** Build data only: how far a short neck lowers the head (metres). */
+  neckDrop?: number;
+  /** Build data only: full breeches gathered below the knee. */
+  breeches?: boolean;
+  /** Build data only: cloth wrapped round the shins (colour). */
+  wraps?: number;
+  /** Build data only: tall boots with turned-down cuffs. */
+  cuffs?: boolean;
+  /** Build data only: a cord laced up the bodice front (colour). */
+  lacing?: number;
+  /** Build data only: hem height of a long skirt in metres (default 0.12). */
+  hem?: number;
   prop: Prop;
   work: Work;
   face: Face;
@@ -314,6 +340,8 @@ export const looks: Look[] = [
     cowl: true,
     legs: c.ink,
     prop: "ledger",
+    // Sheet A1: tall boots with turned cuffs.
+    cuffs: true,
     work: "write",
     tall: 1.04,
     wide: 0.94,
@@ -338,7 +366,7 @@ export const looks: Look[] = [
     hair: hair.white,
     hairStyle: "curly",
     headwear: "kerchief",
-    hat: c.mustard,
+    hat: mix(palette.ochre, 0x7a5a20, 0.48),
     garment: "dress",
     main: c.umber,
     second: c.linen,
@@ -346,7 +374,21 @@ export const looks: Look[] = [
     legs: c.umber,
     prop: "jug",
     work: "wipe",
-    tall: 0.95,
+    // Her sheet: puffed sleeves over rolled linen cuffs, a frilled shift at
+    // the neck, an ochre under-skirt below the teal, a bow at the back and a
+    // leather purse at the hip.
+    rolled: true,
+    puff: true,
+    undersleeve: c.linen,
+    neckline: c.linen,
+    petticoat: c.mustard,
+    bow: true,
+    pouch: cloth.leather,
+    // Short and broad, with a big kindly head and the skirt off the ground.
+    headScale: 1.13,
+    neckDrop: 0.03,
+    hem: 0.19,
+    tall: 0.9,
     wide: 1.18,
     face: f({
       gap: 19,
@@ -407,6 +449,11 @@ export const looks: Look[] = [
     cowl: true,
     legs: c.umber,
     prop: "satchel",
+    // Sheet A3: rolled linen sleeves, ankle wraps, travel boots.
+    rolled: true,
+    undersleeve: c.linen,
+    wraps: c.oat,
+    cuffs: true,
     work: "carry",
     face: f({
       gap: 18,
@@ -492,6 +539,10 @@ export const looks: Look[] = [
     rolled: true,
     legs: c.umber,
     prop: "hoop",
+    // Sheet B1: rolled linen cuffs, full breeches gathered below the knee, calf wraps.
+    undersleeve: c.linen,
+    breeches: true,
+    wraps: c.linen,
     work: "hammer",
     tall: 0.97,
     wide: 1.18,
@@ -552,6 +603,13 @@ export const looks: Look[] = [
     apron: c.sage,
     legs: c.river,
     prop: "shuttle",
+    // Sheet B2: laced bodice, frilled neck, rolled cuffs, back bow, purse.
+    rolled: true,
+    undersleeve: c.linen,
+    neckline: c.linen,
+    lacing: c.leather,
+    bow: true,
+    pouch: c.leather,
     work: "weave",
     tall: 0.98,
     wide: 0.9,
@@ -657,6 +715,11 @@ export const looks: Look[] = [
     apron: c.oat,
     legs: c.wine,
     prop: "tape",
+    // Sheet B3: laced bodice, pale sleeves, ochre edge under the skirt.
+    sleeve: c.linen,
+    neckline: c.linen,
+    lacing: c.leather,
+    petticoat: c.mustard,
     work: "sew",
     tall: 0.96,
     wide: 0.95,
@@ -824,6 +887,13 @@ export const looks: Look[] = [
     apron: c.teal,
     legs: c.oat,
     prop: "bolt",
+    // Sheet C1: full blouse sleeves, ochre under-skirt, back bow, purse.
+    puff: true,
+    rolled: true,
+    undersleeve: c.linen,
+    petticoat: c.mustard,
+    bow: true,
+    pouch: c.leather,
     work: "show",
     face: f({
       gap: 18,
@@ -901,6 +971,14 @@ export const looks: Look[] = [
     second: c.leather,
     legs: c.umber,
     prop: "rope",
+    // Sheet C2: laced neck, rolled cuffs, breeches, pale wraps, boots, belt purse.
+    rolled: true,
+    undersleeve: c.linen,
+    lacing: c.leather,
+    breeches: true,
+    wraps: c.linen,
+    cuffs: true,
+    pouch: c.leather,
     work: "twist",
     tall: 1.05,
     wide: 0.95,
@@ -1106,6 +1184,8 @@ export const looks: Look[] = [
     main: c.ash,
     second: c.leather,
     under: c.wine,
+    // Sheet C3: boots with cuffs.
+    cuffs: true,
     legs: c.umber,
     prop: "book",
     work: "read",

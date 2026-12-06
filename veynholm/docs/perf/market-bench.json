@@ -1,0 +1,173 @@
+{
+  "what": "Crowded rainy market: 32 residents gathered in front of the camera (6 per row from 2 m to 25 m), rain on, shadows redrawn every frame, all residents animating (walk circles, work, talk).",
+  "where": "Headless Chromium with SwiftShader software rendering in a cloud container. Emulated: frame times compare the two runs only and say nothing about the Galaxy S25 or a desktop GPU.",
+  "viewport": {
+    "width": 412,
+    "height": 915,
+    "deviceScaleFactor": 1
+  },
+  "secondsPerPhase": 10,
+  "date": "2026-12-06",
+  "results": {
+    "legacy": {
+      "coldLoadMs": 6624,
+      "crowdWarmMs": 4107,
+      "jsHeapMB": 34,
+      "phases": [
+        {
+          "phase": "still",
+          "frames": 45,
+          "fps": 4.4,
+          "frameMs": {
+            "median": 233.3,
+            "p95": 250.1,
+            "p99": 283.4,
+            "max": 283.4
+          },
+          "animateMs": 0.86,
+          "renderCallMs": 5.6,
+          "drawCalls": 194,
+          "trianglesDrawn": 133404,
+          "residentTriangles": 75564,
+          "visibleResidents": 32,
+          "residentsPerLod": [
+            0,
+            30,
+            2,
+            0
+          ],
+          "lodSwitches": 0
+        },
+        {
+          "phase": "turn",
+          "frames": 56,
+          "fps": 5.4,
+          "frameMs": {
+            "median": 183.3,
+            "p95": 233.4,
+            "p99": 266.7,
+            "max": 266.7
+          },
+          "animateMs": 0.92,
+          "renderCallMs": 4.9,
+          "drawCalls": 96,
+          "trianglesDrawn": 74997,
+          "residentTriangles": 17517,
+          "visibleResidents": 7,
+          "residentsPerLod": [
+            0,
+            7,
+            0.4,
+            0
+          ],
+          "lodSwitches": 0
+        },
+        {
+          "phase": "approach",
+          "frames": 55,
+          "fps": 5.4,
+          "frameMs": {
+            "median": 183.3,
+            "p95": 233.4,
+            "p99": 249.9,
+            "max": 249.9
+          },
+          "animateMs": 1.33,
+          "renderCallMs": 5.5,
+          "drawCalls": 127,
+          "trianglesDrawn": 94248,
+          "residentTriangles": 39347,
+          "visibleResidents": 16,
+          "residentsPerLod": [
+            0,
+            16,
+            0.4,
+            0
+          ],
+          "lodSwitches": 8
+        }
+      ],
+      "errors": []
+    },
+    "lod": {
+      "coldLoadMs": 6580,
+      "crowdWarmMs": 4109,
+      "jsHeapMB": 71,
+      "phases": [
+        {
+          "phase": "still",
+          "frames": 47,
+          "fps": 4.5,
+          "frameMs": {
+            "median": 216.7,
+            "p95": 250,
+            "p99": 250.1,
+            "max": 250.1
+          },
+          "animateMs": 1.2,
+          "renderCallMs": 5.4,
+          "drawCalls": 194,
+          "trianglesDrawn": 129882,
+          "residentTriangles": 72156,
+          "visibleResidents": 32,
+          "residentsPerLod": [
+            3,
+            3,
+            9.6,
+            16.4
+          ],
+          "lodSwitches": 7
+        },
+        {
+          "phase": "turn",
+          "frames": 54,
+          "fps": 5.2,
+          "frameMs": {
+            "median": 183.4,
+            "p95": 233.3,
+            "p99": 250.1,
+            "max": 250.1
+          },
+          "animateMs": 3.95,
+          "renderCallMs": 5,
+          "drawCalls": 97,
+          "trianglesDrawn": 80319,
+          "residentTriangles": 19988,
+          "visibleResidents": 8,
+          "residentsPerLod": [
+            0.9,
+            1.1,
+            2.8,
+            2.9
+          ],
+          "lodSwitches": 194
+        },
+        {
+          "phase": "approach",
+          "frames": 56,
+          "fps": 5.4,
+          "frameMs": {
+            "median": 183.3,
+            "p95": 283.4,
+            "p99": 300,
+            "max": 300
+          },
+          "animateMs": 1.69,
+          "renderCallMs": 5.9,
+          "drawCalls": 127,
+          "trianglesDrawn": 90904,
+          "residentTriangles": 35301,
+          "visibleResidents": 16,
+          "residentsPerLod": [
+            1.1,
+            2.8,
+            6.5,
+            6.1
+          ],
+          "lodSwitches": 196
+        }
+      ],
+      "errors": []
+    }
+  }
+}

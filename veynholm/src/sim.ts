@@ -10,6 +10,7 @@ import {
 } from "./internal/theories.ts";
 import { patterns, dilemmas } from "./internal/patterns.ts";
 import { scenes, sceneFlag, sceneLive, sceneDuty } from "./scenes.ts";
+import { routinePlace } from "./routines.ts";
 export const version = 5;
 export type Fact = {
   id: string;
@@ -167,12 +168,9 @@ function duty(s: State, id: number) {
   if (id === 19 || id === 20) return h >= 1095 ? "inn" : "market";
   if (id === 2 && s.flags.fees === "public") return "lodgings";
   if (id === 1 && h > 1140) return "inn";
-  if (id >= 6 && ![19, 20, 31].includes(id)) {
-    if (h >= 390 && h < 430 && id % 3 === 0) return "bakery";
-    if (h >= 680 && h < 710 && id % 3 === 1) return "market";
-    if (h >= 1155 && h < 1215 && id % 3 === 2) return "inn";
-    if (h >= 1215 && h < 1260 && id % 4 === 0) return "house";
-  }
+  // Everyone else follows a written day (routines.ts), with a rain variant.
+  const routine = routinePlace(id, h, s.weather === "rain");
+  if (routine) return routine;
   return cast[id].home;
 }
 function doorstep(p: string) {

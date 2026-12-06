@@ -42,6 +42,7 @@ import {
   answer as sheetAnswer,
   askedKeys,
   listenersOf,
+  passing,
   type Suggestion,
 } from "./talk.ts";
 import { sceneAt } from "./scenes.ts";
@@ -478,8 +479,45 @@ let objectTarget = "";
 /** Choices offered after unclear typed text; null means the usual questions. */
 let choices: Suggestion[] | null = null;
 /** The controls line hides for good once the player has walked a few steps. */
+/** What the player walks on, for the footstep sound (bounds as in terrain.ts). */
+function surfaceUnderfoot() {
+  if (s.inside || s.place === "bridge") return "wood" as const;
+  if (s.x > -11.5 && s.x < 11 && s.z > -19 && s.z < 11) return "flags" as const;
+  if (s.z < -84.2 || s.z > 72) return "gravel" as const;
+  return "cobbles" as const;
+}
 let movedOnce = false,
-  stepsTaken = 0;
+  stepsTaken = 0,
+  // Passing lines already heard on this visit to a place.
+  passVisit = "",
+  passUsed: string[] = [];
+/**
+ * Now and then someone you walk close by says a short line. Lines rotate by
+ * speaker and time and never repeat within a visit; often nobody speaks.
+ */
+function passBy() {
+  if (!world || s.inside || s.dialogue >= 0 || stepsTaken % 7) return;
+  const visit = s.place + "/" + day(s);
+  if (visit !== passVisit) {
+    passVisit = visit;
+    passUsed = [];
+  }
+  const eye = world.camera.position;
+  const near = residents(s)
+    .map((c) => ({ c, d: world!.actors[c.id]?.g.position.distanceTo(eye) ?? 99 }))
+    .filter((x) => x.d < 2.8)
+    .sort((a, b) => a.d - b.d)[0];
+  if (!near || Math.random() < 0.45) return;
+  const p = passing(near.c.id, s, passUsed);
+  if (!p) return;
+  passUsed.push(p.key);
+  const el = document.createElement("div");
+  el.className = "caption passline";
+  el.textContent = near.c.name + ": " + tr(p.line, settings.lang);
+  document.querySelector(".hud .passline")?.remove();
+  document.querySelector(".hud")?.append(el);
+  window.setTimeout(() => el.remove(), 3400);
+}
 function hud() {
   const hint =
     s.visited.length < 3 && !movedOnce
@@ -2035,8 +2073,10 @@ async function start(v: State) {
         world.onPlace = paintHud;
         glow = new Glow(world.scene);
         world.onStep = () => {
-          sound.step(s.inside || s.place === "bridge");
-          if (!movedOnce && ++stepsTaken > 6) {
+          sound.step(surfaceUnderfoot());
+          stepsTaken++;
+          passBy();
+          if (!movedOnce && stepsTaken > 6) {
             movedOnce = true;
             document.querySelector(".hud .walkhint")?.remove();
           }
@@ -3165,33 +3205,75 @@ window.addEventListener("popstate", () => {
 });
 /** Frame times of the last ten seconds, for the speed readout. */
 const frameTimes: [number, number][] = [];
+/** ?perf in the address shows the readout without changing settings. */
+const perfParam = new URLSearchParams(location.search).has("perf");
 let speedShown = 0;
 function speed() {
   const end = frameTimes.length ? frameTimes[frameTimes.length - 1][0] : 0,
     span = end - (frameTimes[0]?.[0] ?? end),
     ms = frameTimes.map((f) => f[1]).sort((a, b) => a - b),
-    p95 = ms[Math.floor(ms.length * 0.95)] || 0,
+    at = (q: number) => ms[Math.min(ms.length - 1, Math.floor(ms.length * q))] || 0,
+    p95 = at(0.95),
     fps = span > 0 ? ((frameTimes.length - 1) * 1000) / span : 0;
-  return { fps, p95, seconds: span / 1000 };
+  return { fps, p95, median: at(0.5), p99: at(0.99), max: ms[ms.length - 1] || 0, seconds: span / 1000 };
+}
+/** Draw calls, triangles and residents per level of detail, from the world. */
+function sceneStats() {
+  return world && game ? world.stats() : null;
 }
 function speedLine() {
-  const v = speed();
-  return (
+  const v = speed(),
+    ms = tr("ms|мс|ms", settings.lang),
+    st = sceneStats();
+  let line =
     Math.round(v.fps) +
     " " +
     tr("fps|к/с|k/s", settings.lang) +
-    " · p95 " +
-    v.p95.toFixed(1) +
+    " · " +
+    tr("frame|кадр|kaader", settings.lang) +
     " " +
-    tr("ms|мс|ms", settings.lang)
-  );
+    v.median.toFixed(1) +
+    " / p95 " +
+    v.p95.toFixed(1) +
+    " / p99 " +
+    v.p99.toFixed(1) +
+    " " +
+    ms;
+  if (st)
+    line +=
+      "\n" +
+      tr("draws|вызовы|joonistusi", settings.lang) +
+      " " +
+      st.calls +
+      " · " +
+      tr("triangles|треуг.|kolmnurki", settings.lang) +
+      " " +
+      Math.round(st.triangles / 1000) +
+      "k\n" +
+      tr("residents|жители|elanikke", settings.lang) +
+      " " +
+      st.visible +
+      " · LOD " +
+      st.lods.join("/");
+  return line;
 }
 function speedReport() {
   const v = speed();
   return [
     "Veynholm speed",
     "fps " + v.fps.toFixed(1),
+    "frame ms median " + v.median.toFixed(1),
     "p95 frame ms " + v.p95.toFixed(1),
+    "p99 frame ms " + v.p99.toFixed(1),
+    "max frame ms " + v.max.toFixed(1),
+    ...((st) => (st ? [
+      "draw calls " + st.calls,
+      "triangles drawn " + st.triangles,
+      "visible residents " + st.visible,
+      "residents per LOD 0/1/2/3 " + st.lods.join("/"),
+      "resident triangles " + st.figureTris,
+      "render pixel ratio " + st.pixelRatio.toFixed(2),
+    ] : []))(sceneStats()),
     "sample s " + v.seconds.toFixed(1),
     "screen " + innerWidth + "x" + innerHeight,
     "pixel ratio " + devicePixelRatio,
@@ -3203,7 +3285,7 @@ function trackSpeed(now: number, step: number) {
   frameTimes.push([now, step]);
   while (frameTimes.length && now - frameTimes[0][0] > 10000) frameTimes.shift();
   let el = document.getElementById("fps");
-  if (!settings.fps) {
+  if (!settings.fps && !perfParam) {
     if (el) el.remove();
     return;
   }
@@ -3267,12 +3349,25 @@ function frame(now: number) {
       if (settings.captions && Math.floor(s.time) % 10 === 0) {
         const el = document.createElement("div");
         el.className = "caption";
+        // Caption what is really playing (audio.ts scene()).
+        const h = hour(s),
+          rain = s.weather === "rain";
         el.textContent = tr(
-          s.place === "market"
-            ? "Fiddle under the arcade|Скрипка под аркадой|Viiul kaaristu all"
-            : s.place === "bridge"
-              ? "Wheel to the west|Колесо на западе|Ratas läänes"
-              : "Rain on tiles|Дождь по черепице|Vihm katusekividel",
+          Math.floor(s.time) % 60 === 0
+            ? "Cathedral bell|Соборный колокол|Toomkiriku kell"
+            : s.place === "market" && h > 1047 && h < 1095
+              ? "Fiddle under the arcade|Скрипка под аркадой|Viiul kaaristu all"
+              : s.place === "bridge" && h < 1095
+                ? "Wheel to the west|Колесо на западе|Ratas läänes"
+                : rain && s.inside
+                  ? "Rain on the roof|Дождь по крыше|Vihm katusel"
+                  : rain && s.place === "market"
+                    ? "Rain on the awnings|Дождь по навесам|Vihm varikatustel"
+                    : rain
+                      ? "Rain on tiles|Дождь по черепице|Vihm katusekividel"
+                      : s.inside
+                        ? "Boards creak|Скрипят доски|Lauad kriuksuvad"
+                        : "Wind in the lanes|Ветер в переулках|Tuul tänavatel",
           settings.lang,
         );
         document.querySelector(".hud")?.append(el);

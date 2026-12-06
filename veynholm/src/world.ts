@@ -29,11 +29,13 @@ import {
   type Site,
 } from "./content.ts";
 import { townMats, glow } from "./art.ts";
-import { millWheelPos } from "./places.ts";
+import { millWheelPos, target, N } from "./places.ts";
 import { buildGround } from "./terrain.ts";
 import { views } from "./reconstruction.ts";
 import { lightAt, sunVector, skyVector, type Weather } from "./light.ts";
 import { hour, residentPlace, journey, type State } from "./sim.ts";
+import { pickLods, projectedPx, type Lod, type LodInput } from "./lod.ts";
+import { routines } from "./routines.ts";
 /** Shortest signed angle. */
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export class World {
@@ -51,6 +53,14 @@ export class World {
   stool = new T.Group();
   boat = new T.Group();
   actors: Figure[] = [];
+  /** "auto": levels from lod.ts; "legacy": the old two-level rule, for comparison. */
+  lodMode: "auto" | "legacy" = "auto";
+  /** Benchmark crowd: this many residents gathered in front of the camera. */
+  bench: { n: number; x: number; z: number; yaw: number } | null = null;
+  /** Milliseconds spent this frame animating residents and rendering. */
+  timing = { animate: 0, render: 0 };
+  private frustum = new T.Frustum();
+  private projScreen = new T.Matrix4();
   /** Cast id of the resident currently speaking (-1 = nobody). */
   speaking = -1;
   private clock = 0;
@@ -341,10 +351,22 @@ export class World {
     this.awning.add(ak.done());
     this.awning.position.set(views[0].x, 0, views[0].z);
     this.exterior.add(this.awning);
-    k.box(1.4, 0.57, -7.2, 3.8, 0.18, 0.7, oak);
-    for (const a of [-1, 1])
-      k.box(1.4 + a * 1.4, 0.3, -7.2, 0.22, 0.6, 0.6, oak);
-    k.cyl(3.9, 0.35, -6.8, 0.51, 0.39, 0.66, 0x815b3b, 12);
+    // The bench and the rain tub can be aimed at and tapped (small pleasures).
+    target(
+      this.exterior,
+      { x: 0, z: 0 },
+      { id: "market:bench", place: "market", inside: false, name: N.bench, at: [1.4, 0, -7.2] },
+      (b) => {
+        b.box(0, 0.57, 0, 3.8, 0.18, 0.7, oak);
+        for (const a of [-1, 1]) b.box(a * 1.4, 0.3, 0, 0.22, 0.6, 0.6, oak);
+      },
+    );
+    target(
+      this.exterior,
+      { x: 0, z: 0 },
+      { id: "market:tub", place: "market", inside: false, name: N.tub, at: [3.9, 0, -6.8] },
+      (b) => b.cyl(0, 0.35, 0, 0.51, 0.39, 0.66, 0x815b3b, 12),
+    );
     const sk = new Kit(this.mats);
     sk.box(0, 0.7, 0, 0.72, 0.15, 0.68, 0x84603f);
     for (const a of [-1, 1])
@@ -502,6 +524,13 @@ export class World {
   }
   /** Put residents on the named standing points of the place they are at. */
   private placeActors(snap: boolean) {
+    if (this.bench) {
+      this.actors.forEach((a, i) => {
+        a.g.visible = i < this.bench!.n;
+        a.setShadows(true);
+      });
+      return;
+    }
     const s = this.state,
       h = hour(s),
       groups = new Map<string, number[]>();
@@ -511,7 +540,7 @@ export class World {
       a.g.visible = !s.flags.tunnel && (s.inside ? p === s.place : true);
       if (!a.g.visible) continue;
       const walking = !s.inside && !!journey(s, id);
-      a.body.castShadow = a.far.castShadow = a.head.castShadow = !walking;
+      a.setShadows(!walking);
       groups.set(p, [...(groups.get(p) ?? []), id]);
     }
     for (const [p, ids] of groups) {
@@ -607,7 +636,28 @@ export class World {
       pos = a.g.position;
     let mode: Drive["mode"] = st?.pose ?? "idle",
       faceYaw = st?.face ?? a.yaw;
-    if (walking) {
+    if (this.bench) {
+      // Rows fanned out in front of the camera, from arm's length to 30 m;
+      // every other resident walks a small circle, the rest work or talk.
+      const r = Math.floor(i / 6),
+        c = i % 6,
+        d = 2.2 + r * 4.5,
+        bn = this.bench,
+        ang = bn.yaw + Math.PI + (c - 2.5) * 0.2,
+        cx = bn.x + Math.sin(ang) * d,
+        cz = bn.z + Math.cos(ang) * d;
+      if (i % 2 === 0) {
+        const w = this.clock * 0.5 + i;
+        pos.set(cx + Math.cos(w) * 0.6, 0, cz + Math.sin(w) * 0.6);
+        a.phase += dt * 0.5 * 0.6 / 1.35 * Math.PI * 2;
+        faceYaw = Math.atan2(-Math.sin(w), Math.cos(w));
+        mode = "walk";
+      } else {
+        pos.set(cx, 0, cz);
+        faceYaw = Math.atan2(cam.x - cx, cam.z - cz) + (i % 3) * 0.6;
+        mode = i % 3 === 0 ? "talk" : this.motion ? "work" : "idle";
+      }
+    } else if (walking) {
       const moved = Math.hypot(walking.x - pos.x, walking.z - pos.z);
       if (moved < 2) a.phase += (moved / 1.35) * Math.PI * 2;
       pos.set(walking.x, 0, walking.z);
@@ -641,7 +691,7 @@ export class World {
     const dist = Math.hypot(cam.x - pos.x, cam.z - pos.z),
       close = dist < 4 && mode !== "walk",
       speaking = this.isSpeaking(i);
-    a.setLod(dist > 22);
+    if (this.lodMode === "legacy") a.setLod(dist > 22 ? 2 : 1);
     if (close) {
       const toPlayer = Math.atan2(cam.x - pos.x, cam.z - pos.z);
       if (mode !== "sit") {
@@ -674,6 +724,75 @@ export class World {
     a.animate(drive);
     a.faceTick(dt, speaking, dist < 9);
   }
+  /**
+   * Choose each visible resident's level of detail from its height on
+   * screen, its distance and its importance (lod.ts). The conversation
+   * partner always gets the close-up.
+   */
+  private updateLods(dt: number) {
+    const cam = this.camera,
+      dir = cam.getWorldDirection(new T.Vector3()),
+      bufH = this.renderer.getDrawingBufferSize(new T.Vector2()).y,
+      who: Figure[] = [],
+      list: LodInput[] = [],
+      partner = this.state.dialogue;
+    this.actors.forEach((a, i) => {
+      if (!a.g.visible) return;
+      a.held += dt;
+      const p = a.g.position,
+        dx = p.x - cam.position.x,
+        dz = p.z - cam.position.z,
+        depth = dx * dir.x + (p.y + 0.9 - cam.position.y) * dir.y + dz * dir.z;
+      who.push(a);
+      list.push({
+        px: depth > 0.2 ? projectedPx(1.7 * a.g.scale.y, depth, cam.fov, bufH) : 0,
+        dist: Math.hypot(dx, dz),
+        partner: partner >= 0 && partner === i,
+        aimed: a.aimed,
+        weight: routines[i] ? 1 : 1.25,
+        cur: a.level,
+        held: a.held,
+      });
+    });
+    pickLods(list).forEach((l, k) => who[k].setLod(l));
+  }
+  /** Counters for the performance readout. */
+  stats() {
+    const r = this.renderer.info.render,
+      lods = [0, 0, 0, 0],
+      sphere = new T.Sphere();
+    this.projScreen.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+    this.frustum.setFromProjectionMatrix(this.projScreen);
+    let visible = 0,
+      figureTris = 0;
+    for (const a of this.actors) {
+      if (!a.g.visible) continue;
+      sphere.center.copy(a.g.position).y += 0.9;
+      sphere.radius = 1;
+      if (!this.frustum.intersectsSphere(sphere)) continue;
+      visible++;
+      lods[a.level as Lod]++;
+      figureTris += a.triangles;
+    }
+    return {
+      calls: r.calls,
+      triangles: r.triangles,
+      visible,
+      lods,
+      figureTris,
+      pixelRatio: this.renderer.getPixelRatio(),
+      animateMs: this.timing.animate,
+      renderMs: this.timing.render,
+    };
+  }
+  /** Gather `n` residents in front of the camera for the crowd benchmark (0 ends it). */
+  benchCrowd(n: number, legacy = false) {
+    const s = this.state;
+    this.bench = n > 0 ? { n, x: s.x, z: s.z, yaw: s.yaw } : null;
+    this.lodMode = legacy ? "legacy" : "auto";
+    this.lastResident = "";
+    this.sync(true);
+  }
   look(dx: number, dy: number) {
     if (this.paused) return;
     this.state.yaw -= dx * 0.004 * this.sensitivity;
@@ -703,12 +822,24 @@ export class World {
     this.sky.g.visible = !s.inside && this.quality !== 0;
     this.sky.g.position.set(s.x, 0, s.z);
     this.sky.uniforms.time.value = s.time;
-    this.cart.position.set(h >= 1095 ? -11.6 : 4.9, 0, h >= 1095 ? 39 : -5);
-    this.cart.rotation.y = h >= 1095 ? 0.6 : 0.18;
+    // The cart and the dog move along paths over a few town minutes, so a
+    // player watching never sees them jump.
+    {
+      const c = along(CART_PATH, (h - 1095) / 7);
+      this.cart.position.set(c.x, 0, c.z);
+      this.cart.rotation.y = h < 1095 ? 0.18 : h >= 1102 ? 0.6 : c.yaw;
+    }
     this.awning.rotation.x =
       rain && h >= 1059 && h < 1095 && !s.flags.pole ? 0.12 : 0;
-    this.dog.position.set(h >= 1059 ? 4.8 : -4, 0, h >= 1059 ? -6.5 : 5.4);
-    this.dog.rotation.y = h >= 1059 ? -0.8 : 1;
+    {
+      // Bolts from the falling water, then creeps back to the tub.
+      const d =
+        h < 1061
+          ? along(DOG_BOLT, (h - 1059) / 2)
+          : along(DOG_BACK, (h - 1061) / 7);
+      this.dog.position.set(d.x, 0, d.z);
+      this.dog.rotation.y = h < 1059 ? 1 : h >= 1068 ? -0.8 : d.yaw;
+    }
     this.stool.rotation.z = Math.floor(s.time / 1440) === 0 ? -0.08 : 0;
     this.boat.visible = Math.floor(s.time / 1440) > 0;
     this.boat.position.set(
@@ -759,9 +890,15 @@ export class World {
       this.shadowDue = -1;
       this.renderer.shadowMap.needsUpdate = true;
     }
+    const t0 = performance.now();
     this.actors.forEach((a, i) => this.animateActor(a, i, dt));
+    if (this.lodMode === "auto") this.updateLods(dt);
+    if (this.bench) this.renderer.shadowMap.needsUpdate = true;
+    const t1 = performance.now();
     this.applyLight();
     this.renderer.render(this.scene, this.camera);
+    this.timing.animate = t1 - t0;
+    this.timing.render = performance.now() - t1;
   }
   /** Sun, sky, fog, exposure and lamps from the town clock and weather. */
   applyLight() {
@@ -926,7 +1063,7 @@ export class World {
     actor.g.rotation.y = actor.yaw;
     actor.headYaw = 0;
     actor.headPitch = 0;
-    actor.setLod(false);
+    actor.setLod(0);
     actor.face.sharpen();
     this.talkUntil = performance.now() / 1000 + 2.6;
     const mode = actor.stand?.pose === "sit" ? "sit" : "talk";
@@ -1035,4 +1172,38 @@ export class World {
     const q = doorPoint(p, 1.2);
     return Math.hypot(this.state.x - q.x, this.state.z - q.z) < 4.6;
   }
+}
+
+type Pt = { x: number; z: number };
+const CART_PATH: Pt[] = [
+    { x: 4.9, z: -5 },
+    { x: 2, z: 2 },
+    { x: 1.2, z: 14 },
+    { x: 0.8, z: 30 },
+    { x: -11.6, z: 39 },
+  ],
+  DOG_BOLT: Pt[] = [
+    { x: -4, z: 5.4 },
+    { x: -8.5, z: 8.8 },
+  ],
+  DOG_BACK: Pt[] = [
+    { x: -8.5, z: 8.8 },
+    { x: -2, z: 2 },
+    { x: 4.8, z: -6.5 },
+  ];
+/** A point `t` (0..1, clamped) along a path, with the heading there. */
+function along(pts: Pt[], t: number) {
+  const lens = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.z - pts[i].z)),
+    total = lens.reduce((a, b) => a + b, 0);
+  let d = Math.min(1, Math.max(0, t)) * total,
+    i = 0;
+  while (i < lens.length - 1 && d > lens[i]) d -= lens[i++];
+  const a = pts[i],
+    b = pts[i + 1],
+    f = lens[i] ? Math.min(1, d / lens[i]) : 0;
+  return {
+    x: a.x + (b.x - a.x) * f,
+    z: a.z + (b.z - a.z) * f,
+    yaw: Math.atan2(b.x - a.x, b.z - a.z),
+  };
 }

@@ -946,7 +946,12 @@ function inn(k: Kit, g: T.Group, s: Site, r: Room): Win {
   booth(k, 2.9, r);
   // the stones table: a board with a grid and two colours of stones
   table(k, 1.0, -1.2, 1.5, 1.1);
-  k.box(1.0, 1.1, -1.2, 0.8, 0.03, 0.8, 0x3b2d22);
+  target(
+    g,
+    s,
+    { id: "inn:stones", place: s.id, inside: true, name: N.stones, at: [1.0, 1.1, -1.2] },
+    (b) => b.box(0, 0, 0, 0.8, 0.03, 0.8, 0x3b2d22),
+  );
   for (let i = 0; i < 5; i++) {
     k.box(1.0, 1.12, -1.52 + i * 0.16, 0.66, 0.006, 0.012, 0xd9c7a0);
     k.box(0.68 + i * 0.16, 1.12, -1.2, 0.012, 0.006, 0.66, 0xd9c7a0);
@@ -1035,7 +1040,28 @@ export function furnishOwn(s: Site, k: Kit): Win | null {
     r = roomOf(s.id);
   const make = rooms[s.id];
   if (!make) return null;
-  return make(k, g, s, r);
+  const win = make(k, g, s, r);
+  // Every room's window can be traced on (a small pleasure). The target is
+  // an unseen pane over the glass so taps on the window find it.
+  if (win) {
+    const pane = new T.Mesh(
+      new T.PlaneGeometry(win.w, win.h),
+      new T.MeshBasicMaterial({ visible: false }),
+    );
+    target(
+      g,
+      s,
+      {
+        id: "room:window",
+        place: s.id,
+        inside: true,
+        name: N.window,
+        at: [win.x, win.y, (win.z ?? -r.z) + 0.14],
+      },
+      pane,
+    );
+  }
+  return win;
 }
 type Maker = (k: Kit, g: T.Group, s: Site, r: Room) => Win;
 const rooms: Record<string, Maker> = {
