@@ -848,7 +848,8 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean) {
       head,
       { m: new T.Matrix4().makeRotationY(Math.PI) },
     );
-  if (look.hairStyle === "bun")
+  // A bun stays under a coif or hood; only bare or capped heads show it.
+  if (look.hairStyle === "bun" && hw !== "coif" && hw !== "hood")
     b.add(
       blob(V(0, HEAD_Y + 0.06, -0.12), V(0.05, 0.045, 0.045), 7, 5),
       hairC,
