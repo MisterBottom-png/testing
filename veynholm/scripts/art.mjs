@@ -151,13 +151,13 @@ function items() {
       id: "portrait-" + id,
       group: "portraits",
       game: { size: [400, 400] },
-      refs: ["public/art/resident-0.webp", "public/art/resident-3.webp", "resident-" + id],
+      refs: ["public/art/resident-3.webp", "resident-" + id],
       prompt:
         STYLE +
         ` A head-and-shoulders portrait for a dialogue card: ${person(id)}, three-quarter view, calm ` +
         "expression, soft warm light from one side and cool light from the other, simple dark painted " +
-        "background. Match the framing and painting style of the first two reference images and the " +
-        "person in the third.",
+        "background. Match the framing and painting style of the first reference image and the " +
+        "person in the second.",
     });
   const targets = [
     ["gate", "the town gate at a quarter past five in the evening in steady rain"],
