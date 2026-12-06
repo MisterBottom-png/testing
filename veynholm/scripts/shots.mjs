@@ -24,7 +24,7 @@ for (const sc of scenes) {
   Object.assign(s.flags, sc.flags || {});
   if (sc.facts) for (const id of sc.facts) s.facts.push({ id, t: s.time, where: s.place, from: "x", witness: [] });
   if (sc.state) Object.assign(s, sc.state);
-  await page.goto(base);
+  await page.goto(base + (sc.debug ? "/?debug" : ""));
   await page.evaluate(([s, st]) => {
     localStorage.setItem("veynholm.v3.auto", JSON.stringify(s));
     localStorage.setItem("vey.settings", JSON.stringify({ muted: true, ...st }));

@@ -597,6 +597,17 @@ export class World {
         mode = "walk";
       } else pos.y = st.y;
     }
+    // Never stand inside the player's view: step aside to a polite distance.
+    {
+      const ax = pos.x - cam.x,
+        az = pos.z - cam.z,
+        gap = Math.hypot(ax, az);
+      if (gap < 0.85) {
+        const f = gap > 0.01 ? 0.85 / gap : 0;
+        pos.x = cam.x + (f ? ax * f : 0.85);
+        pos.z = cam.z + az * f;
+      }
+    }
     const dist = Math.hypot(cam.x - pos.x, cam.z - pos.z),
       close = dist < 4 && mode !== "walk",
       speaking = this.isSpeaking(i);

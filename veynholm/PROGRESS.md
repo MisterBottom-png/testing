@@ -25,7 +25,7 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 - Phase 2 Characters and Phase 6 town are being built in parallel worktrees and merged in plan order.
 
 ## Open issues
-- An empty teal bar shows above the dialogue panel in the talk view (seen in 1.4 shots). To check with Phase 2 work.
+
 - "Who do you see most days?" uses the same line pool as "What keeps you busy?" until Phase 4a gives each resident their own lines.
 
 ## Next step

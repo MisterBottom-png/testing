@@ -1251,8 +1251,7 @@ input:not([type="range"], [type="checkbox"]) {
     font-size: 19px;
   }
   .conversation .sheet .inputrow {
-    position: sticky;
-    bottom: 0;
+    /* Not sticky: a sticky row inside the scrolling sheet was painted at the top of the screen. */
     background: #1a2825;
     padding: 6px 0;
     margin: 6px 0;
