@@ -1337,8 +1337,52 @@
       "model": "openai/gpt-image-2.6-sunburst",
       "aspect": "3:1",
       "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T20:56:27.815Z",
+      "cost": 0.026488,
+      "size": "1536x512"
+    },
+    "backdrop-hills-near": {
+      "id": "backdrop-hills-near",
+      "hash": "95ec0a24c5254133",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T20:56:49.714Z",
+      "cost": 0.026483,
+      "size": "1536x512"
+    },
+    "backdrop-mist": {
+      "id": "backdrop-mist",
+      "hash": "851a775ef3992f8b",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T20:57:06.885Z",
+      "cost": 0.026483,
+      "size": "1536x512"
+    },
+    "backdrop-cathedral-mist": {
+      "id": "backdrop-cathedral-mist",
+      "hash": "1154eaa71c68d2a1",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T20:57:29.571Z",
+      "cost": 0.026523,
+      "size": "1536x512"
+    },
+    "book-paper": {
+      "id": "book-paper",
+      "hash": "bd8635faabc917fd",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
       "status": "sent",
-      "at": "2026-12-06T20:56:27.815Z"
+      "at": "2026-12-06T20:57:51.575Z"
     }
   },
   "calls": [
@@ -3344,6 +3388,70 @@
         "docs/art-source/style/style-sheet.png"
       ],
       "at": "2026-12-06T20:56:27.647Z"
+    },
+    {
+      "id": "backdrop-hills-far",
+      "hash": "e7a7c62e84a663d0",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "cost": 0.026488,
+      "tokens": {
+        "in": 1718,
+        "out": 443
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T20:56:49.370Z"
+    },
+    {
+      "id": "backdrop-hills-near",
+      "hash": "95ec0a24c5254133",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "cost": 0.026483,
+      "tokens": {
+        "in": 1717,
+        "out": 443
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T20:57:06.509Z"
+    },
+    {
+      "id": "backdrop-mist",
+      "hash": "851a775ef3992f8b",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "cost": 0.026483,
+      "tokens": {
+        "in": 1717,
+        "out": 443
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T20:57:29.196Z"
+    },
+    {
+      "id": "backdrop-cathedral-mist",
+      "hash": "1154eaa71c68d2a1",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "cost": 0.026523,
+      "tokens": {
+        "in": 1725,
+        "out": 443
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T20:57:51.245Z"
     }
   ]
 }
