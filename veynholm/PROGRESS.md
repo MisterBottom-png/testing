@@ -50,5 +50,13 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 
 ## Next step
 1. Finish the art batch within budget, look at every image, redo bad ones, wire faces and portraits (phase 2), run `node scripts/art.mjs validate` and `provenance`.
-2. Merge the town branch, wire textures/decals/signs/backdrops, write `tests/touch.mjs`.
-3. Merge the server branch and wire 4b; 4.5.1–2 voice plan; Phases 7, 8, 9; final report.
+2. **Phase 2b Human bodies** (added by the owner, after the art batch, before the town merge). No paid calls.
+   - One smooth skinned body mesh built in code, replacing the jointed tubes: real proportions (about 7.5 heads tall, shoulders about two heads wide, elbows at the waist, fingertips at mid-thigh), neck, sloped shoulders, oval cross-sections, mitt hands with a thumb.
+   - Body sliders per resident in `looks.ts`: thin–heavy, belly, shoulders, hips, stoop, age, man/woman.
+   - Fit the sliders to each resident's turnaround sheet (`docs/art-source/residents/`): render front and side with the sheet's framing, compare outlines, adjust; then check every resident by eye side by side.
+   - Clothes that hang: skirts flare from the hips with folds, belts cinch, aprons and cloaks have thickness, sleeves widen.
+   - Cloth painting guided by the sheets' front and back views (seams, patches, dirt, flour).
+   - Natural standing pose: weight on one leg, arms slightly bent and close, small sway; old residents with bent knees.
+   - Budget about 2,000–2,500 triangles near, with a simpler far version. Done when the 400×800 screenshots and a new cast sheet are reviewed next to the sheets.
+3. Merge the town branch, wire textures/decals/signs/backdrops, write `tests/touch.mjs`.
+4. Merge the server branch and wire 4b; 4.5.1–2 voice plan; Phases 7, 8, 9; final report.
