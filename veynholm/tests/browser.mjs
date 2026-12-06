@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
   args: [
@@ -23,7 +24,18 @@ page.on("request", (r) => {
 });
 const el = (k) => page.locator('[data-a="' + k + '"]').last(),
   click = async (k) => {
-    await el(k).click({ timeout: 8000 });
+    try {
+      await el(k).click({ timeout: 8000 });
+    } catch (e) {
+      if (process.env.DEBUG_HUD) {
+        const D = (process.env.DEBUG_DIR || tmpdir()) + "/";
+        console.log("DEBUG click", k, String(e.message).slice(0, 1500));
+        console.log("DEBUG log", JSON.stringify(await page.evaluate(() => [window.hudLog?.slice(-30), document.querySelectorAll(".layer").length, document.querySelector(".layer h2")?.textContent, document.activeElement?.outerHTML?.slice(0,200)])));
+        writeFileSync(D + "hudstate.json", JSON.stringify(await state()));
+        await page.screenshot({ path: D + "hudfail.png" });
+      }
+      throw e;
+    }
   },
   back = () => click("back");
 const top = async () => {
@@ -150,6 +162,17 @@ try {
   assert.equal(s.flags.finale, "endP");
   assert.equal(s.money, 8);
   assert.equal(s.flags.familyMemory, "yes");
+  if (process.env.DEBUG_HUD) {
+    writeFileSync((process.env.DEBUG_DIR || tmpdir()) + "/hudstate0.json", JSON.stringify(await state()));
+    await page.evaluate(() => {
+      const t0 = performance.now();
+      window.hudLog = [];
+      new MutationObserver((ms) => {
+        for (const m of ms)
+          window.hudLog.push([Math.round(performance.now() - t0), m.target.className || m.target.tagName, m.addedNodes.length, m.removedNodes.length, document.querySelector(".layer h2")?.textContent || ""].join(" "));
+      }).observe(document.querySelector("#app") || document.body, { childList: true, subtree: true });
+    });
+  }
   await top();
   await click("journal");
   await click("tab/theories");
