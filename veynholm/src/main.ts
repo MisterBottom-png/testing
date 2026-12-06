@@ -47,7 +47,7 @@ import {
   greetingVoice,
   answerVoice,
 } from "./voicelines.ts";
-import { objectActions, looks } from "./targets.ts";
+import { objectActions, looks, registry } from "./targets.ts";
 import { patterns, methods, dilemmas } from "./internal/patterns.ts";
 import {
   ui,
@@ -1266,7 +1266,8 @@ function dialoguePanel() {
       (c.id < 6
         ? "/art/resident-" + c.id + ".webp"
         : "/art/portraits/portrait-" + c.id + ".webp") +
-      '" alt="' +
+      // Some residents have no painted portrait yet: drop the empty frame.
+      '" onerror="this.remove()" alt="' +
       esc(personName(c.id)) +
       '">' +
       '<div class="overline">' +
@@ -1945,7 +1946,7 @@ async function start(v: State) {
         const { World } = await import("./world.ts");
         world = new World(host, s);
         if (new URLSearchParams(location.search).has("debug"))
-          (window as unknown as { veyWorld: World }).veyWorld = world;
+          Object.assign(window, { veyWorld: world, veyTargets: registry });
         world.onPlace = paintHud;
         glow = new Glow(world.scene);
         world.onStep = () => {

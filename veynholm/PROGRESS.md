@@ -37,11 +37,12 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 - Estimate for all 130 images from that cost: about $6.1 at medium. To fit ART_BUDGET_USD=5.00: face textures, decals and trade signs at low quality (shown at 256–512 px). Residents with reference images cost about $0.05 each. Generation runs in priority order and stops at the budget.
 - Wiring: dialogue cards use `/art/portraits/portrait-N.webp` for residents 6–31; face textures go into the 3D heads (phase 2); textures, decals, signs and backdrops go in after the town branch is merged (phase 6); paper, seal, ornament and map base with the journal/map work.
 - Paint-over inputs (400×800 screenshots without the interface) are in `docs/art-source/targets/input-*.png`.
+- **Batch result:** 70 images made in 70 paid calls, **$3.515** spent of $5.00. Made: style sheet, 32 resident turnarounds, 32 face textures, portraits 6–10. On portrait 11 OpenRouter refused the key ("refused or out of credit"), so the run stopped; that call was not charged. Not made (60): portraits 11–31, 5 paint-overs, 6 textures, 5 decals, trade signs, 4 backdrops, journal paper/seal/ornament/map. `validate`: 70 of 130 made, 0 with problems. `provenance` written.
+- Review notes: faces and portraits match their turnaround sheets. Several younger women (residents 6, 7, 9, 10) came out with nearly the same face in their sheets, so their portraits look alike; redo those sheets first when there is money. Dialogue cards hide a missing portrait instead of showing an empty frame.
+- Resume (owner, with fresh credit): `ART_BUDGET_USD=<new total, e.g. 8> node --env-file=.env scripts/art.mjs generate all` — the ledger skips everything already made. Then `node scripts/art.mjs validate && node scripts/art.mjs provenance`, rebuild.
 
 ## In progress
-- Art batch: residents, faces, portraits running; then paint-overs, textures, decals, signs, backdrops, journal.
-- Two finished parallel branches are not merged yet. They are kept in `docs/pending/unmerged-branches.bundle`:
-  - town (6.1–6.4 and 3.3 objects): `git fetch docs/pending/unmerged-branches.bundle worktree-agent-a3a66f7a0115e7c07:town` (path from the repo root: `veynholm/docs/pending/unmerged-branches.bundle`)
+- The server branch is not merged yet (the town branch was merged in 9c04ebb). It is kept in `docs/pending/unmerged-branches.bundle`:
   - server (4.6, 4.3, 4.4): `git fetch docs/pending/unmerged-branches.bundle worktree-agent-ade41db4c29460b3f:server`
 - Do not start the server with `npm start` while `.env` holds the OpenRouter key: it would load the key for live calls. Use `node server/index.mjs` for tests.
 

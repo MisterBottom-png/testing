@@ -70,7 +70,10 @@ try {
     await goto(b.id);
     await top();
     await page.keyboard.press("e");
-    await page.locator(".layer").waitFor();
+    await page.locator(".layer").waitFor().catch(async (e) => {
+      await page.screenshot({ path: "docs/screenshots/fixplan/streets-fail.png" });
+      throw e;
+    });
     assert.equal((await state()).inside, true);
     assert.equal((await state()).place, b.id);
     if (b.id === "inn") {

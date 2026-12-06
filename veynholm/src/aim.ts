@@ -54,7 +54,9 @@ export function pick(w: Scene, nx = 0, ny = 0): Aimed | null {
       if (b) {
         const wall = doorPoint(b, 0),
           out = doorPoint(b, 0.9),
-          pos = new T.Vector3(wall.x, 1.2, wall.z),
+          // Aim at the door where the eye meets it, so standing close to
+          // it never puts the aim point below the middle of the screen.
+          pos = new T.Vector3(wall.x, Math.min(2, Math.max(0.4, eye.y)), wall.z),
           stand = Math.hypot(s.x - out.x, s.z - out.z);
         if (stand < DOOR_REACH)
           consider({ kind: "door", id: b.id, pos }, DOOR_REACH + 1);
