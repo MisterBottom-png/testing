@@ -589,8 +589,19 @@
       "model": "openai/gpt-image-2.6-sunburst",
       "aspect": "1:1",
       "quality": "low",
+      "status": "done",
+      "at": "2026-12-06T20:07:44.968Z",
+      "cost": 0.050676,
+      "size": "1024x1024"
+    },
+    "face-21": {
+      "id": "face-21",
+      "hash": "c0c24c964571d24d",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "low",
       "status": "sent",
-      "at": "2026-12-06T20:07:44.968Z"
+      "at": "2026-12-06T20:08:05.474Z"
     }
   },
   "calls": [
@@ -1465,6 +1476,23 @@
         "docs/art-source/residents/resident-19.png"
       ],
       "at": "2026-12-06T20:07:44.877Z"
+    },
+    {
+      "id": "face-20",
+      "hash": "f0b8e8ed024adfa1",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "low",
+      "cost": 0.050676,
+      "tokens": {
+        "in": 3348,
+        "out": 824
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png",
+        "docs/art-source/residents/resident-20.png"
+      ],
+      "at": "2026-12-06T20:08:05.362Z"
     }
   ]
 }

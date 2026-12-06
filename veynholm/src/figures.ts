@@ -294,11 +294,13 @@ const HOLD: Record<string, Hold> = {
   lamp: [-0.35, -0.55, 0.1, 0],
   hip: [0.05, -1.55, 0.45, 0],
   raise: [-0.65, -0.95, 0.05, 0.2],
+  /** The free arm supporting something carried in front by the other. */
+  cradle: [-0.22, -1.25, 0.02, 0.55],
 };
 /** Which hand holds what: [left hold, right hold] (undefined = free). */
 const holds: Partial<Record<Prop, [string?, string?]>> = {
-  linen: ["front"],
-  ledger: ["front"],
+  linen: ["front", "cradle"],
+  ledger: ["front", "cradle"],
   jug: [undefined, "down"],
   lantern: [undefined, "lamp"],
   mortar: ["front", "front"],
@@ -306,10 +308,10 @@ const holds: Partial<Record<Prop, [string?, string?]>> = {
   hoop: ["down", "down"],
   peel: [undefined, "pole"],
   shuttle: [undefined, "front"],
-  loaves: ["front"],
+  loaves: ["front", "cradle"],
   board: ["front", "front"],
   scales: [undefined, "raise"],
-  tape: ["front"],
+  tape: ["front", "cradle"],
   pole: [undefined, "pole"],
   saw: [undefined, "down"],
   keys: [undefined, "tuck"],
@@ -321,7 +323,7 @@ const holds: Partial<Record<Prop, [string?, string?]>> = {
   scroll: [undefined, "front"],
   spade: [undefined, "pole"],
   laundry: ["hip"],
-  herbs: ["front"],
+  herbs: ["front", "cradle"],
   staff: [undefined, "pole"],
   bell: ["down", "down"],
   book: ["front", "pole"],
