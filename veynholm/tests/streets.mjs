@@ -69,6 +69,10 @@ try {
   for (const b of sites) {
     await goto(b.id);
     await top();
+    // Press E once the action button offers the door, as a player would.
+    await page
+      .locator(".hud .aimlabel", { hasText: "Open the door" })
+      .waitFor({ timeout: 15000 });
     await page.keyboard.press("e");
     await page.locator(".layer").waitFor().catch(async (e) => {
       await page.screenshot({ path: "docs/screenshots/fixplan/streets-fail.png" });

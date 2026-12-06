@@ -164,7 +164,10 @@ try {
   assert.ok(await walkTo(out.x, out.z, 0.6), "walked away with the stick");
   assert.ok(await walkTo(step.x, step.z, 0.5), "walked back with the stick");
   await face([wall.x, 1.4, wall.z]);
-  await tapWorld([wall.x, 1.2, wall.z]);
+  // Marta may stand in the doorway: tap the door on the side away from her.
+  const marta = await personPos(0),
+    side = Math.sign(wall.z - marta[2]) || 1;
+  await tapWorld([wall.x, 1.6, wall.z + side * 0.4]);
   if (await el("enter").count()) await tap("enter");
   await page.waitForTimeout(1200);
   assert.equal((await live()).inside, true);

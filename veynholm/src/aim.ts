@@ -22,7 +22,8 @@ const PERSON_REACH = 3.5,
   /** How far from the aim point (in screen halves) a target can be and still count. */
   SCREEN_SLACK = 0.42;
 
-const v = new T.Vector3();
+const v = new T.Vector3(),
+  ray = new T.Raycaster();
 
 /** Picks the target nearest the given screen point (centre by default). */
 export function pick(w: Scene, nx = 0, ny = 0): Aimed | null {
@@ -71,8 +72,33 @@ export function pick(w: Scene, nx = 0, ny = 0): Aimed | null {
       consider({ kind: "object", target: t, pos }, t.reach ?? OBJECT_REACH);
     }
   }
+  // What is really under the finger wins: cast a ray through the point and
+  // take the first candidate whose shape it meets. Points alone can mislead
+  // when two things overlap on screen (a curtain in front of a window).
+  const owner = new Map<T.Object3D, Aimed>();
+  for (const { a } of found) {
+    const o =
+      a.kind === "person"
+        ? w.actors[a.id]?.g
+        : a.kind === "object"
+          ? a.target.obj
+          : undefined;
+    if (o) owner.set(o, a);
+  }
+  if (owner.size) {
+    ray.setFromCamera(new T.Vector2(nx, ny), cam);
+    for (const hit of ray.intersectObjects([...owner.keys()], true)) {
+      for (let o: T.Object3D | null = hit.object; o; o = o.parent) {
+        const a = owner.get(o);
+        if (a) return a;
+      }
+    }
+  }
   found.sort((a, b) => a.score - b.score);
-  return found[0]?.a ?? null;
+  // A tap (not the centre dot) counts a person only when the finger is on
+  // them, so a tap on a door beside someone opens the door.
+  const tap = nx !== 0 || ny !== 0;
+  return found.find(({ a }) => !tap || a.kind !== "person")?.a ?? null;
 }
 
 export function same(a: Aimed | null, b: Aimed | null) {
