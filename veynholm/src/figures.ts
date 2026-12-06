@@ -20,6 +20,7 @@ import {
   type Mouth,
 } from "./faces.ts";
 import type { Pose } from "./stands.ts";
+import { loft, joints, torsoSections, armSections, legSections } from "./anatomy.ts";
 
 const HIPS = 0,
   CHEST = 1,
@@ -336,11 +337,12 @@ const wood = 0x7a5636,
 
 function buildBody(look: Look, id: number, fine: boolean) {
   const b = new Builder(id * 131 + (fine ? 7 : 3), false),
-    w = look.wide,
+    // Garments drawn around the chest scale to its width (0.19 m reference).
+    w = torsoSections(look, 0.008)[5][3] / 0.19,
     seg = fine ? 10 : 7,
     lim = fine ? 7 : 5,
-    sx = 0.19 * w + 0.035,
-    lx = 0.088 * Math.min(w, 1.08),
+    J = joints(look),
+    sx = J.sx,
     female = look.sex === "f",
     g = look.garment,
     inner = g === "cloak" ? (look.under ?? look.main) : look.main,
@@ -352,28 +354,22 @@ function buildBody(look: Look, id: number, fine: boolean) {
         : g === "tunic"
           ? 0.6
           : g === "dress" || (g === "cloak" && female && !look.short)
-            ? 0.06
+            ? 0.12
             : 0.6,
     skirtLong = hem < 0.2,
     skirtR = skirtLong ? 0.3 : g === "coat" ? 0.27 : 0.215;
-  // Torso.
-  const torso: [number, number][] = [
-    [0.0, 0.9],
-    [female ? 0.14 : 0.15, 0.93],
-    [female ? 0.15 : 0.16, 1.02],
-    [0.172, 1.14],
-    [female ? 0.19 : 0.185, 1.25],
-    [0.19, 1.33],
-    [0.175, 1.39],
-    [0.13, 1.435],
-    [0.06, 1.46],
-    [0.0, 1.465],
-  ];
-  b.add(
-    lathe(torso, seg, w, female ? 0.74 : 0.7),
-    inner,
-    byHeight(HIPS, CHEST, 0.98, 1.12),
-  );
+  // Torso: one smooth body from the hips to the neck. The shoulders share
+  // their weight with the upper arms so they move together.
+  const torsoW: Weights = (p) => {
+    const a = smooth((p.y - 0.98) / 0.16),
+      side = Math.abs(p.x),
+      arm = smooth((side - 0.1) / 0.07) * smooth((p.y - 1.27) / 0.1) * 0.45;
+    return [
+      [HIPS, CHEST, p.x > 0 ? UL : UR],
+      [(1 - a) * (1 - arm), a * (1 - arm), arm],
+    ];
+  };
+  b.add(loft(torsoSections(look, 0.008), fine ? 18 : 10, { round: 2.3, capTop: true }), inner, torsoW);
   // Skirt (coat tails, tunic skirt or dress) moves with the thighs below the waist.
   // Skirts follow the thighs (more at the front); long skirts also follow
   // the shin on their side low down, so they drape over the knees when sitting.
@@ -395,34 +391,45 @@ function buildBody(look: Look, id: number, fine: boolean) {
       ],
     ];
   };
-  const skirt: [number, number][] = [
-    [0.15, waistY + 0.02],
-    [0.175, 0.9],
-    [skirtR * 0.82, (waistY + hem) / 2 + 0.05],
-    [skirtR, hem],
-  ];
-  b.add(lathe(skirt, fine ? 14 : 8, w, 0.82), inner, skirtW, { folds: 0.24 });
-  if (fine)
+  // Skirt: flares from the hips to the hem with soft folds.
+  const T0 = torsoSections(look, 0.008),
+    hipW = T0[1][3],
+    hipD = T0[1][4],
+    flare = skirtLong ? 0.11 : g === "coat" ? 0.06 : 0.045,
+    skirtRows: [number, number, number, number, number][] = [];
+  for (let i = 0; i <= 5; i++) {
+    const t = i / 5,
+      y = waistY + 0.02 + (hem - waistY - 0.02) * t,
+      k = t ** 1.35;
+    skirtRows.push([0, y, 0.006 * t, hipW + 0.004 + flare * k, hipD + 0.006 + flare * 0.8 * k]);
+  }
+  const folds = (a: number, t: number) =>
+    1 + t * (0.055 * Math.sin(a * 9 + 0.6) + 0.025 * Math.sin(a * 4 + 1.3));
+  b.add(loft(skirtRows, fine ? 28 : 12, { round: 2.1, wobble: folds }), inner, skirtW, {
+    folds: 0.12,
+  });
+  if (fine) {
+    const [, hy, hz, hx, hd] = skirtRows[5];
     b.add(
-      lathe(
+      loft(
         [
-          [skirtR * 0.97, hem + 0.001],
-          [skirtR * 0.6, hem + 0.06],
+          [0, hy + 0.001, hz, hx * 0.99, hd * 0.99],
+          [0, hy + 0.05, hz, hx * 0.75, hd * 0.75],
         ],
-        10,
-        w,
-        0.82,
+        28,
+        { wobble: (a) => folds(a, 1) },
       ),
       inner,
       skirtW,
       { flat: 0.5 },
     );
+  }
   // Belt.
   b.add(
     ring(V(0, waistY, 0), 0.155, 0.018, new T.Euler(Math.PI / 2, 0, 0), seg),
     look.garment === "dress" ? look.second : cloth.leather,
     rigid(HIPS),
-    { m: new T.Matrix4().makeScale(w, 1, 0.75) },
+    { m: new T.Matrix4().makeScale((hipW + 0.012) / 0.155, 1, (hipD + 0.012) / 0.155) },
   );
   // Coat: placket, collar and cuffs in the second colour.
   if (g === "coat") {
@@ -575,64 +582,82 @@ function buildBody(look: Look, id: number, fine: boolean) {
   }
   // Neck.
   b.add(
-    tube(V(0, 1.38, 0), V(0, 1.56, 0.005), 0.052, 0.047, lim),
+    loft(
+      [
+        [0, 1.43, -0.006, 0.056, 0.052],
+        [0, 1.5, 0, 0.05, 0.048],
+        [0, 1.565, 0.006, 0.047, 0.046],
+      ],
+      lim + 1,
+    ),
     look.skin,
     byHeight(CHEST, HEAD, 1.43, 1.5),
   );
-  // Arms: sleeve with a soft shoulder, forearm, mitten hand.
-  const blobSeg = fine ? 6 : 4;
+  // Arms: sleeve to the elbow, forearm (sleeve or bare when rolled), mitten hand.
+  const armSeg = fine ? 9 : 5,
+    blobSeg = fine ? 6 : 4;
   for (const s of [1, -1]) {
     const up = s > 0 ? UL : UR,
       fo = s > 0 ? FL : FR,
-      x = s * sx,
-      ex = x + s * 0.008;
+      armW: Weights = (p) => {
+        const a = smooth((J.elbowY + 0.035 - p.y) / 0.07),
+          sh = smooth((p.y - (J.shoulderY - 0.03)) / 0.06) * 0.35;
+        return [
+          [CHEST, up, fo],
+          [sh, (1 - a) * (1 - sh), a * (1 - sh)],
+        ];
+      },
+      secs = armSections(look, s, 0.012, look.rolled ? 0 : 0.006),
+      fore = look.rolled ? look.skin : sleeve;
+    // Rounded shoulder cap over the joint.
     b.add(
-      blob(V(x - s * 0.01, 1.38, 0), V(0.058, 0.056, 0.056), blobSeg, 4),
+      blob(V(s * (J.sx - 0.006), J.shoulderY - 0.035, -0.004), V(0.062, 0.06, 0.064), armSeg, 6),
       sleeve,
-      rigid(up),
+      armW,
     );
+    b.add(loft(secs.slice(0, 5), armSeg, { round: 2.1 }), sleeve, armW);
     b.add(
-      tube(V(x, 1.37, 0), V(ex, 1.1, 0), 0.05, 0.046, lim),
-      sleeve,
-      rigid(up),
-    );
-    b.add(
-      blob(V(ex, 1.11, 0), V(0.046, 0.046, 0.046), 5, 4),
-      sleeve,
-      rigid(fo),
-    );
-    const fore = look.rolled ? look.skin : sleeve;
-    b.add(
-      tube(V(ex, 1.11, 0), V(ex, 0.875, 0.005), 0.043, 0.034, lim),
+      loft(
+        look.rolled ? armSections(look, s, 0).slice(4) : secs.slice(4),
+        armSeg,
+        { round: 2.1, capBottom: true },
+      ),
       fore,
-      rigid(fo),
+      armW,
     );
+    const ex = secs[6][0];
     if (look.rolled)
       b.add(
-        ring(V(ex, 1.08, 0), 0.05, 0.016, new T.Euler(Math.PI / 2, 0, 0), lim),
+        ring(V(ex, 1.07, 0.01), 0.048, 0.015, new T.Euler(Math.PI / 2, 0, 0), lim),
         sleeve,
         rigid(fo),
       );
     else if (fine && g === "coat")
       b.add(
-        tube(V(ex, 0.97, 0.002), V(ex, 0.89, 0.004), 0.047, 0.052, lim),
+        loft(
+          [
+            [ex, 0.97, 0.016, 0.048, 0.046],
+            [ex, J.wristY + 0.02, 0.018, 0.05, 0.048],
+          ],
+          armSeg,
+        ),
         look.second,
         rigid(fo),
       );
-    // Mitten hand and thumb.
+    // Mitten hand (palm towards the thigh) and thumb.
     b.add(
-      blob(V(ex - s * 0.002, 0.83, 0.008), V(0.033, 0.056, 0.026), blobSeg, 4),
+      blob(V(ex - s * 0.004, J.wristY - 0.062, 0.022), V(0.022, 0.06, 0.04), blobSeg, 5),
       look.skin,
       rigid(fo),
     );
     if (fine)
       b.add(
         blob(
-          V(ex - s * 0.024, 0.848, 0.024),
-          V(0.013, 0.028, 0.013),
+          V(ex - s * 0.012, J.wristY - 0.04, 0.05),
+          V(0.012, 0.03, 0.013),
           5,
           3,
-          new T.Euler(0.3, 0, s * 0.4),
+          new T.Euler(0.4, 0, s * 0.3),
         ),
         look.skin,
         rigid(fo),
@@ -642,30 +667,36 @@ function buildBody(look: Look, id: number, fine: boolean) {
   for (const s of [1, -1]) {
     const th = s > 0 ? TL : TR,
       sh = s > 0 ? SL : SR,
-      x = s * lx;
+      x = s * J.lx,
+      legW: Weights = (p) => {
+        const a = smooth((J.kneeY + 0.04 - p.y) / 0.08);
+        return [
+          [th, sh],
+          [1 - a, a],
+        ];
+      };
+    b.add(loft(legSections(look, s, 0.006), lim + 2, { round: 2.1 }), look.legs, legW);
+    // Boot shaft and foot.
     b.add(
-      tube(V(x, 0.95, 0), V(x, 0.47, 0.01), 0.074, 0.058, lim),
-      look.legs,
-      rigid(th),
-    );
-    b.add(
-      tube(V(x, 0.53, 0.012), V(x, 0.1, 0), 0.057, 0.043, lim),
-      look.legs,
+      loft(
+        [
+          [x, 0.22, -0.004, 0.045, 0.047],
+          [x, 0.12, -0.004, 0.042, 0.045],
+          [x, 0.05, 0.0, 0.045, 0.05],
+        ],
+        lim + 1,
+        { capTop: false },
+      ),
+      boot,
       rigid(sh),
+      { flat: 0.82 },
     );
     b.add(
-      blob(V(x, 0.07, 0.035), V(0.052, 0.07, 0.105), blobSeg, 4),
+      blob(V(x, 0.045, 0.05), V(0.05, 0.048, 0.125), blobSeg + 2, 5),
       boot,
       rigid(sh),
       { flat: 0.8 },
     );
-    if (fine)
-      b.add(
-        tube(V(x, 0.22, 0), V(x, 0.1, 0.004), 0.05, 0.053, lim),
-        boot,
-        rigid(sh),
-        { flat: 0.85 },
-      );
   }
   hairAndHeadwear(b, look, fine);
   props(b, look, fine, sx);
@@ -2167,20 +2198,21 @@ export class Figure {
     this.headCoarse = headGeometry(look, false);
     this.triangles = near.triangles + this.headFine.index!.count / 3;
     // Bones in bind pose.
-    const sx = 0.19 * look.wide + 0.035,
-      lx = 0.088 * Math.min(look.wide, 1.08);
+    const J = joints(look),
+      sx = J.sx,
+      lx = J.lx;
     const place: [number, T.Vector3][] = [
       [-1, V(0, 0.95, 0)],
       [HIPS, V(0, 0.18, 0)],
       [CHEST, V(0, NECK_Y - 1.13, 0)],
-      [CHEST, V(sx, 1.39 - 1.13, 0)],
-      [UL, V(0.008, 1.11 - 1.39, 0)],
-      [CHEST, V(-sx, 1.39 - 1.13, 0)],
-      [UR, V(-0.008, 1.11 - 1.39, 0)],
-      [HIPS, V(lx, 0.92 - 0.95, 0)],
-      [TL, V(0, 0.49 - 0.92, 0)],
-      [HIPS, V(-lx, 0.92 - 0.95, 0)],
-      [TR, V(0, 0.49 - 0.92, 0)],
+      [CHEST, V(sx, J.shoulderY - 1.13, 0)],
+      [UL, V(0.006, J.elbowY - J.shoulderY, 0.006)],
+      [CHEST, V(-sx, J.shoulderY - 1.13, 0)],
+      [UR, V(-0.006, J.elbowY - J.shoulderY, 0.006)],
+      [HIPS, V(lx, J.hipY - 0.95, 0)],
+      [TL, V(0, J.kneeY - J.hipY, 0.012)],
+      [HIPS, V(-lx, J.hipY - 0.95, 0)],
+      [TR, V(0, J.kneeY - J.hipY, 0.012)],
     ];
     for (const [parent, p] of place) {
       const bone = new T.Bone();
@@ -2273,8 +2305,9 @@ export class Figure {
       h = holds[look.prop] ?? [],
       stoop = look.stoop;
     // Base stance.
-    arm(f, 1, 0.05, -0.15, 0.07);
-    arm(f, -1, 0.05, -0.15, 0.07);
+    // Relaxed arms: slightly forward, elbows a little bent, close to the body.
+    arm(f, 1, 0.07, -0.3, 0.05, 0.25);
+    arm(f, -1, 0.07, -0.3, 0.05, 0.25);
     f.r[CHEST][0] = 0.1 * stoop;
     f.r[HEAD][0] = -0.12 * stoop;
     if (stoop > 0) {

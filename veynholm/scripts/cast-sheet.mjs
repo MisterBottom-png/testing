@@ -32,7 +32,8 @@ mkdirSync(out, { recursive: true });
 const dist = mkdtempSync(join(tmpdir(), "vey-cast-"));
 await build({
   root,
-  base: "./",
+  base: "/",
+  publicDir: join(here, "..", "public"),
   logLevel: "warn",
   build: { outDir: dist, emptyOutDir: true },
 });

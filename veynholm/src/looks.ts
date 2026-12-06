@@ -138,6 +138,14 @@ export type Look = {
   prop: Prop;
   work: Work;
   face: Face;
+  /** Body numbers (see anatomy.ts); defaults come from sex, age and width. */
+  body?: Partial<{
+    mass: number;
+    belly: number;
+    bust: number;
+    shoulders: number;
+    hips: number;
+  }>;
 };
 
 const mix = (a: number, b: number, t: number) => {

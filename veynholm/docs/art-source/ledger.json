@@ -204,8 +204,151 @@
       "model": "openai/gpt-image-2.6-sunburst",
       "aspect": "3:2",
       "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:55:45.968Z",
+      "cost": 0.047408,
+      "size": "1536x1024"
+    },
+    "resident-18": {
+      "id": "resident-18",
+      "hash": "4108e2d8f9187f19",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:56:10.527Z",
+      "cost": 0.047418,
+      "size": "1536x1024"
+    },
+    "resident-19": {
+      "id": "resident-19",
+      "hash": "d384360154b88017",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:56:32.986Z",
+      "cost": 0.047418,
+      "size": "1536x1024"
+    },
+    "resident-20": {
+      "id": "resident-20",
+      "hash": "1d0802f496bffbd6",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:56:55.947Z",
+      "cost": 0.047428,
+      "size": "1536x1024"
+    },
+    "resident-21": {
+      "id": "resident-21",
+      "hash": "f4baaa9f479da07b",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:57:19.539Z",
+      "cost": 0.047428,
+      "size": "1536x1024"
+    },
+    "resident-22": {
+      "id": "resident-22",
+      "hash": "4edb7e7d26e39cd6",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:57:41.314Z",
+      "cost": 0.047428,
+      "size": "1536x1024"
+    },
+    "resident-23": {
+      "id": "resident-23",
+      "hash": "507f6a2ed73f120d",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:58:04.148Z",
+      "cost": 0.047403,
+      "size": "1536x1024"
+    },
+    "resident-24": {
+      "id": "resident-24",
+      "hash": "cf0fdf9d91a4ae09",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:58:27.508Z",
+      "cost": 0.047398,
+      "size": "1536x1024"
+    },
+    "resident-25": {
+      "id": "resident-25",
+      "hash": "06b54a1073a04e24",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:58:50.208Z",
+      "cost": 0.047433,
+      "size": "1536x1024"
+    },
+    "resident-26": {
+      "id": "resident-26",
+      "hash": "fd7185dcd215112d",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:59:13.183Z",
+      "cost": 0.047428,
+      "size": "1536x1024"
+    },
+    "resident-27": {
+      "id": "resident-27",
+      "hash": "74bb06e6ad80f610",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:59:36.943Z",
+      "cost": 0.047388,
+      "size": "1536x1024"
+    },
+    "resident-28": {
+      "id": "resident-28",
+      "hash": "aaf4afb3cca101e1",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T19:59:58.539Z",
+      "cost": 0.047423,
+      "size": "1536x1024"
+    },
+    "resident-29": {
+      "id": "resident-29",
+      "hash": "5084c7881bf51b00",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T20:00:25.072Z",
+      "cost": 0.047423,
+      "size": "1536x1024"
+    },
+    "resident-30": {
+      "id": "resident-30",
+      "hash": "228473899ef61cbc",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
       "status": "sent",
-      "at": "2026-12-06T19:55:45.968Z"
+      "at": "2026-12-06T20:00:46.113Z"
     }
   },
   "calls": [
@@ -500,6 +643,214 @@
         "docs/art-source/style/style-sheet.png"
       ],
       "at": "2026-12-06T19:55:45.904Z"
+    },
+    {
+      "id": "resident-17",
+      "hash": "65ea06004abed546",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047408,
+      "tokens": {
+        "in": 1768,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:56:10.469Z"
+    },
+    {
+      "id": "resident-18",
+      "hash": "4108e2d8f9187f19",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047418,
+      "tokens": {
+        "in": 1770,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:56:32.922Z"
+    },
+    {
+      "id": "resident-19",
+      "hash": "d384360154b88017",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047418,
+      "tokens": {
+        "in": 1770,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:56:55.883Z"
+    },
+    {
+      "id": "resident-20",
+      "hash": "1d0802f496bffbd6",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047428,
+      "tokens": {
+        "in": 1772,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:57:19.483Z"
+    },
+    {
+      "id": "resident-21",
+      "hash": "f4baaa9f479da07b",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047428,
+      "tokens": {
+        "in": 1772,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:57:41.242Z"
+    },
+    {
+      "id": "resident-22",
+      "hash": "4edb7e7d26e39cd6",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047428,
+      "tokens": {
+        "in": 1772,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:58:04.093Z"
+    },
+    {
+      "id": "resident-23",
+      "hash": "507f6a2ed73f120d",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047403,
+      "tokens": {
+        "in": 1767,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:58:27.455Z"
+    },
+    {
+      "id": "resident-24",
+      "hash": "cf0fdf9d91a4ae09",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047398,
+      "tokens": {
+        "in": 1766,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:58:50.144Z"
+    },
+    {
+      "id": "resident-25",
+      "hash": "06b54a1073a04e24",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047433,
+      "tokens": {
+        "in": 1773,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:59:13.128Z"
+    },
+    {
+      "id": "resident-26",
+      "hash": "fd7185dcd215112d",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047428,
+      "tokens": {
+        "in": 1772,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:59:36.886Z"
+    },
+    {
+      "id": "resident-27",
+      "hash": "74bb06e6ad80f610",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047388,
+      "tokens": {
+        "in": 1764,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T19:59:58.477Z"
+    },
+    {
+      "id": "resident-28",
+      "hash": "aaf4afb3cca101e1",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047423,
+      "tokens": {
+        "in": 1771,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T20:00:25.017Z"
+    },
+    {
+      "id": "resident-29",
+      "hash": "5084c7881bf51b00",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:2",
+      "quality": "medium",
+      "cost": 0.047423,
+      "tokens": {
+        "in": 1771,
+        "out": 1132
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T20:00:46.054Z"
     }
   ]
 }

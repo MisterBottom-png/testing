@@ -125,6 +125,18 @@ if (mode === "sheet" || mode === "silhouette") {
   camera.fov = 22;
   camera.position.set(0, 1.4, 14);
   camera.lookAt(0, 0.9, 0);
+} else if (mode === "turn") {
+  // Front, side and back of one resident, framed like a turnaround sheet.
+  const id = ids[0] ?? 0;
+  scene.background = new T.Color(0x9a9694);
+  ground.visible = false;
+  [0, Math.PI / 2, Math.PI].forEach((r, i) => {
+    const f = add(id, (i - 1) * 0.95, 0, "idle");
+    f.g.rotation.y = r;
+  });
+  camera.fov = 14;
+  camera.position.set(0, 0.92, 9.6);
+  camera.lookAt(0, 0.92, 0);
 } else if (mode === "face") {
   const f = add(ids[0] ?? 0, 0, 0, "talk");
   f.face.sharpen();
@@ -148,20 +160,24 @@ if (mode === "sheet" || mode === "silhouette") {
 camera.aspect = W / H;
 camera.updateProjectionMatrix();
 renderer.render(scene, camera);
-for (const [f, text] of labels) {
-  const p = f.g.position.clone();
-  p.y += mode === "pair" ? 1.95 : -0.12;
-  p.project(camera);
-  const el = document.createElement("div");
-  el.className = "label";
-  el.textContent = text;
-  el.style.left = ((p.x + 1) / 2) * W + "px";
-  el.style.top = ((1 - p.y) / 2) * H + "px";
-  if (mode === "silhouette") el.style.color = "#333";
-  document.body.append(el);
-}
-const tris = figs.map((f) => f.triangles);
-(window as unknown as { castReady: unknown }).castReady = {
-  triangles: tris,
-  max: Math.max(...tris),
-};
+// Face textures load after the first frame: draw again once they are in.
+setTimeout(() => {
+  renderer.render(scene, camera);
+  for (const [f, text] of labels) {
+    const p = f.g.position.clone();
+    p.y += mode === "pair" ? 1.95 : -0.12;
+    p.project(camera);
+    const el = document.createElement("div");
+    el.className = "label";
+    el.textContent = text;
+    el.style.left = ((p.x + 1) / 2) * W + "px";
+    el.style.top = ((1 - p.y) / 2) * H + "px";
+    if (mode === "silhouette") el.style.color = "#333";
+    document.body.append(el);
+  }
+  const tris = figs.map((f) => f.triangles);
+  (window as unknown as { castReady: unknown }).castReady = {
+    triangles: tris,
+    max: Math.max(...tris),
+  };
+}, 1500);
