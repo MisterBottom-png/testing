@@ -29,11 +29,19 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 - Phase 5 Player-made theories: the hearing shows only the player's own named theories; a theory exists once two entries are pinned, related and named. "Ask about this" puts it to a present witness and keeps the reply beside it (a private question costs two town minutes). A wrong public claim reaches the household at the next morning petition; a correction restores the counter and the household remembers; persisting without a new fact gets the same answer. Conclusion actions appear only with a qualifying theory. What the player believes is kept apart from what the town records. Save version 5 (v4 saves load; old pairs stay unnamed).
 
 ## In progress
-- Phase 2 Characters and Phase 6 town are being built in parallel worktrees and merged in plan order.
+- Paused on the owner's request (2026-12-06). Work below is saved; nothing is half-committed.
+- Two finished parallel branches are not merged yet. They are kept in `docs/pending/unmerged-branches.bundle` (they only existed in the old container):
+  - town (6.1–6.4 and 3.3 objects): `git fetch docs/pending/unmerged-branches.bundle worktree-agent-a3a66f7a0115e7c07:town`
+  - server (4.6 key protection, 4.3 live small talk, 4.4 decisions): `git fetch docs/pending/unmerged-branches.bundle worktree-agent-ade41db4c29460b3f:server`
+  - Run these from the repository root with the path `veynholm/docs/pending/unmerged-branches.bundle`.
+- Art task added (see `ART-TASK.md`): not started. openrouter.ai answered the public models list (HTTP 200) from this session, so it is reachable. No key has been written and no image has been made; spend so far $0.
 
 ## Open issues
 
-- "Who do you see most days?" uses the same line pool as "What keeps you busy?" until Phase 4a gives each resident their own lines.
+- `tests/browser.mjs` fails at `click("journal")` after the market aftermath (around the "theories" part and again near the end): the button keeps being replaced, so the HUD seems to be redrawn over and over. A short screenshot probe at the market showed no redraws, so the cause is not found yet. `npm test`, streets and market-watch pass; alternate-routes was failing before Phase 5's last change and needs a rerun.
+- Town branch notes for the merge: `hears()` uses `screened(s)`; wet flag lives in `src/terrain.ts`; actors should use `doorPoint(site, k)` in `World.sync`; remove the `globalThis.veyWorld` set in `makeTown` (main has a `?debug` hook); trade rooms have no aim ids; the north gate view uses 193 draw calls; night rain sky is too bright blue.
 
 ## Next step
-- Phase 2 Characters (merge and review).
+1. Find why the HUD is redrawn at the market (log who calls `paintHud()` while the browser test runs: `world.onPlace` flipping vs `paint()`), fix it, and get `tests/browser.mjs` and `tests/alternate-routes.mjs` green. Commit.
+2. Art task, step one: put the key in `.env` as `OPENROUTER_API_KEY` (never commit it), read the OpenRouter docs for openai/gpt-image-2.6-sunburst, write `scripts/art.mjs` (`plan`, `generate`, `edit`, `validate`, ledger in `.runtime/art-ledger.json`), then make ONE medium test image (the style sheet), record its real cost here and estimate the batch against ART_BUDGET_USD (default 5.00).
+3. Then continue the fix plan in order: merge the town branch, write `tests/touch.mjs`, merge the server branch and wire 4b, 4.5.1–2 voice plan, Phase 7, 8, 9, final report. Fold the art into phases 2 and 6 and the journal/map as `ART-TASK.md` says.

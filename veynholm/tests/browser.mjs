@@ -155,8 +155,13 @@ try {
   await click("tab/theories");
   await page.selectOption("#pinA", "burial");
   await page.selectOption("#pinB", "wage");
+  // Without a name, nothing is saved.
   await click("link");
-  assert.equal((await state()).links.length, 1);
+  assert.equal((await state()).links.length, 3);
+  await page.fill("#theoryname", "Wages after the burial");
+  await click("link");
+  assert.equal((await state()).links.length, 4);
+  assert.equal((await state()).links[3].name, "Wages after the burial");
   await click("tab/notes");
   await page.fill("#notes", "A private observation.");
   await click("notesave");
