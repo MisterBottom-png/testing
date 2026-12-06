@@ -16,27 +16,23 @@ import {
   ids,
   API,
   decode,
+  voices,
 } from "../server/providers.mjs";
+import { cast, confession, tr } from "../src/content.ts";
+import { produced, direction, approved as source } from "../src/voicelines.ts";
 const args = process.argv.slice(2),
   cmd = args[0] || "plan",
   approved = JSON.parse(readFileSync("dist/approved-lines.json", "utf8")),
   folder = resolve(process.env.VOICE_BUILD_DIR || ".runtime/voice-production");
 const lines = Object.entries(approved)
-  .filter(
-    ([id]) =>
-      id === "oren" ||
-      id === "nele" ||
-      id.startsWith("r") ||
-      /^p[0-5]$/.test(id),
-  )
+  .filter(([id]) => produced.includes(id))
   .flatMap(([line, row]) =>
     ["en", "ru", "et"].map((lang) => {
-      const direction = "neutral, unhurried",
-        hash = createHash("sha256")
-          .update(
-            JSON.stringify([row[lang], lang, row.voice, ids.speech, direction]),
-          )
-          .digest("hex");
+      const hash = createHash("sha256")
+        .update(
+          JSON.stringify([row[lang], lang, row.voice, ids.speech, direction]),
+        )
+        .digest("hex");
       return {
         line,
         lang,
@@ -48,14 +44,35 @@ const lines = Object.entries(approved)
       };
     }),
   );
+/** Who speaks an approved line, for the plan (no line text, no spoilers). */
+function speaker(id) {
+  if (id === "oren") return "Oren";
+  if (id === "nele") return "Nele";
+  if (id.startsWith("r") || id === "y.conditional") return "Eda";
+  if (id.startsWith("k.")) return id.startsWith("k.marta") ? "Marta" : "Tomas";
+  const n = Number(id.match(/^[pfawxel](\d+)/)?.[1]);
+  return cast[n]?.name ?? "?";
+}
 if (cmd === "plan") {
+  const sum = (lang) =>
+    lines
+      .filter((l) => !lang || l.lang === lang)
+      .reduce((s, l) => s + l.maximum, 0);
   console.log(
     JSON.stringify(
       {
         kind: "one-time production · dry run",
         model: ids.speech,
+        direction,
+        lines: produced.length,
         clips: lines.length,
-        upperUSD: lines.reduce((s, l) => s + l.maximum, 0),
+        perLanguage: { en: sum("en"), ru: sum("ru"), et: sum("et") },
+        upperUSD: sum(),
+        list: produced.map((id) => ({
+          id,
+          speaker: speaker(id),
+          voice: approved[id]?.voice,
+        })),
         items: lines,
       },
       null,
@@ -72,26 +89,63 @@ if (cmd === "plan") {
     ),
   );
 } else if (cmd === "validate") {
+  // 1. The approved list itself: complete, current and exact.
+  const problems = [];
+  for (const id of produced) {
+    const row = approved[id];
+    if (!row) {
+      problems.push(
+        id + ": not in dist/approved-lines.json (run npm run build)",
+      );
+      continue;
+    }
+    for (const lang of ["en", "ru", "et"]) {
+      if (!row[lang]?.trim()) problems.push(id + "/" + lang + ": empty");
+      else if (row[lang] !== tr(source[id].text, lang))
+        problems.push(id + "/" + lang + ": stale build (run npm run build)");
+    }
+    if (!voices.includes(row.voice)) problems.push(id + ": unknown voice");
+  }
+  for (const lang of ["en", "ru", "et"])
+    if (approved.oren?.[lang] !== tr(confession, lang))
+      problems.push("oren/" + lang + ": differs from the authored line");
+  if (new Set(produced).size !== produced.length)
+    problems.push("duplicate line ids");
+  // 2. Recordings, when a production folder exists.
+  let recorded = 0,
+    waiting = 0;
   for (const l of lines) {
     const f = folder + "/" + l.hash + ".mp3";
     if (!existsSync(f)) {
-      console.log(l.line, l.lang, "missing");
+      waiting++;
       continue;
     }
+    recorded++;
     const check = spawnSync(
       "ffmpeg",
       ["-hide_banner", "-i", f, "-af", "volumedetect", "-f", "null", "-"],
       { encoding: "utf8" },
     );
     const peak = Number(check.stderr.match(/max_volume:\s*(-?[\d.]+) dB/)?.[1]);
+    const ok = check.status === 0 && Number.isFinite(peak) && peak > -55;
     console.log(
       l.line,
       l.lang,
-      check.status === 0 && Number.isFinite(peak) && peak > -55
-        ? "decodable, audible"
-        : "invalid or silent",
+      ok ? "decodable, audible" : "invalid or silent",
     );
+    if (!ok) problems.push(l.line + "/" + l.lang + ": invalid or silent clip");
   }
+  for (const p of problems) console.log("problem:", p);
+  console.log(
+    JSON.stringify({
+      lines: produced.length,
+      clips: lines.length,
+      recorded,
+      notRecordedYet: waiting,
+      problems: problems.length,
+    }),
+  );
+  if (problems.length) process.exitCode = 1;
 } else if (cmd === "install") {
   if (process.env.VOICE_CACHE_TERMS_APPROVED !== "yes")
     throw Error("Reviewed recording rights required.");
