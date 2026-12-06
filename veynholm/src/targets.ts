@@ -21,10 +21,10 @@ export type Target = {
 };
 /** Fixed action table for authored objects. Keys are target ids. */
 export const objectActions: Record<string, string[]> = {
-  "gate:board": ["read:list"],
+  "gate:board": ["read:list", "look:board"],
   "gate:hand": ["invite", "look:hand"],
   "route:hand": ["look:hand"],
-  "inn:board": ["read:list"],
+  "inn:board": ["read:list", "look:board"],
   "mortuary:curtain": ["stay", "alone", "look:curtain"],
   "mortuary:slate": ["look:slate"],
   "mortuary:tally": ["turn", "look:tally"],
@@ -78,3 +78,26 @@ export function unregisterInside() {
   for (let i = registry.length - 1; i >= 0; i--)
     if (registry[i].inside) registry.splice(i, 1);
 }
+/** Plain description lines for "look:" actions. They never change saved state. */
+export const looks: Record<string, Text> = {
+  hand: "A small hand painted on the wall, finger pointing along the street.|Маленькая нарисованная на стене рука указывает вдоль улицы.|Seinale maalitud väike käsi osutab mööda tänavat.",
+  curtain:
+    "A heavy linen curtain. It keeps the cold room out of sight.|Тяжёлая льняная занавесь. За ней не видно холодной комнаты.|Raske linane eesriie. See varjab külma ruumi.",
+  slate:
+    "A chalk slate with today’s names. Some are rubbed out and written again.|Грифельная доска с сегодняшними именами. Некоторые стёрты и написаны заново.|Kriiditahvel tänaste nimedega. Mõned on kustutatud ja uuesti kirjutatud.",
+  tally:
+    "A small lead tag on a cord. Something is scratched on the back.|Небольшая свинцовая бирка на шнурке. На обороте что-то нацарапано.|Väike pliimärk nööri otsas. Tagaküljele on midagi kraabitud.",
+  basin:
+    "A tin basin and a folded cloth. The water is cold.|Жестяной таз и сложенная ткань. Вода холодная.|Plekist kauss ja kokkuvolditud riie. Vesi on külm.",
+  mark: "A mark cut into the wheel housing, split down the middle.|Знак, вырезанный на кожухе колеса, расколот посередине.|Rattakorpusesse lõigatud märk on keskelt lõhki.",
+  stone:
+    "One stone by the sluice sits loose in its bed.|Один камень у шлюза неплотно сидит в своём гнезде.|Üks kivi lüüsi ääres istub oma pesas lõdvalt.",
+  shelf:
+    "The public shelf. Anyone may ask to read what lies here.|Общая полка. Любой может попросить прочесть то, что здесь лежит.|Avalik riiul. Igaüks võib paluda siin olevat lugeda.",
+  counter:
+    "The hall counter, worn pale where elbows rest.|Стойка в ратуше, вытертая добела там, где опираются локтями.|Raekoja lett, kulunud heledaks seal, kus küünarnukid toetuvad.",
+  graves:
+    "Two family graves side by side, the grass cut short.|Две семейные могилы рядом, трава коротко подстрижена.|Kaks perekonnahauda kõrvuti, rohi lühikeseks niidetud.",
+  board:
+    "A notice board with the estates list pinned to it.|Доска объявлений с приколотым списком наследств.|Teadetetahvel, millele on kinnitatud pärandite nimekiri.",
+};

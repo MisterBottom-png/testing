@@ -29,7 +29,7 @@ try {
     localStorage.setItem("veynholm.v3.auto", JSON.stringify(s));
     localStorage.setItem(
       "vey.settings",
-      JSON.stringify({ low: true, reduced: true, muted: true, offline: true }),
+      JSON.stringify({ low: true, reduced: true, muted: true, offline: true, travelAny: true }),
     );
   }, s);
   await page.reload();

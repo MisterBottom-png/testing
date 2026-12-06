@@ -31,6 +31,8 @@ import {
   type Action,
 } from "./sim.ts";
 import { records } from "./internal/records.ts";
+import { pick, same, Glow, type Aimed } from "./aim.ts";
+import { objectActions, looks } from "./targets.ts";
 import { patterns, methods, dilemmas } from "./internal/patterns.ts";
 import {
   ui,
@@ -69,6 +71,7 @@ const settings = {
   dot: true,
   captions: true,
   hints: true,
+  travelAny: false,
   low: false,
   fps: false,
   sensitivity: 1,
@@ -149,6 +152,8 @@ let s = fresh(),
   renderToken = 0;
 const personName = (id: number) =>
   settings.lang === "ru" ? namesRu[id] : cast[id].name;
+let aimed: Aimed | null = null,
+  glow: Glow | null = null;
 let hostedStatus: { signedIn: boolean; configured: boolean; live: boolean; reserved: number } | null = null;
 let lastService = "";
 let sightTarget = 1,
@@ -374,9 +379,67 @@ function home() {
     '</div><span class="buildtag">V 1.2</span></footer></div>'
   );
 }
+/** Quick travel only to places already reached on foot, unless the setting allows any. */
+function canTravel(id: string) {
+  return settings.travelAny || s.visited.includes(id);
+}
+/** Actions an aimed object offers right now, in table order. */
+function objectChoices(id: string) {
+  const now = available(s);
+  return (objectActions[id] || []).filter(
+    (k) => !k.startsWith("look:") && now.includes(k),
+  );
+}
+/** What the action button says for the aimed thing. */
+function aimLabel(a: Aimed | null) {
+  if (!a) return u("examine");
+  if (a.kind === "person")
+    return (
+      tx("Talk to|Поговорить:|Räägi:") + " " + esc(personName(a.id))
+    );
+  if (a.kind === "door")
+    return (
+      tx("Open the door|Открыть дверь|Ava uks") + " · " + tx(site(a.id).name)
+    );
+  const c = objectChoices(a.target.id);
+  return c.length === 1 ? actionNameText(c[0]) : tx(a.target.name);
+}
+/** Does what the action button says. Uses the same actions as the panel. */
+function actOn(a: Aimed | null) {
+  if (!a) {
+    context();
+    return;
+  }
+  if (a.kind === "person") {
+    void handle("talk/" + a.id);
+    return;
+  }
+  if (a.kind === "door") {
+    enter();
+    return;
+  }
+  const c = objectChoices(a.target.id);
+  if (c.length === 1) {
+    runAction(c[0]);
+    return;
+  }
+  if (c.length > 1) {
+    objectTarget = a.target.id;
+    show("object");
+    return;
+  }
+  const look = (objectActions[a.target.id] || []).find((k) =>
+    k.startsWith("look:"),
+  );
+  message(tx(a.target.name), tx(looks[look?.slice(5) || ""] || a.target.name));
+}
+let objectTarget = "";
+/** The controls line hides for good once the player has walked a few steps. */
+let movedOnce = false,
+  stepsTaken = 0;
 function hud() {
   const hint =
-    s.visited.length < 3
+    s.visited.length < 3 && !movedOnce
       ? '<span class="walkhint">W A S D &nbsp; ' +
         u("move") +
         " &nbsp; · &nbsp; " +
@@ -418,8 +481,9 @@ function hud() {
     '"><i></i></div>' +
     btn(
       "context",
-      u(s.inside ? "examine" : world?.doorRange() ? "enter" : "examine") +
-        ' <span class="keycap">E</span>',
+      '<span class="aimlabel">' +
+        aimLabel(aimed) +
+        '</span> <span class="keycap">E</span>',
       "hand",
       "interact",
     ) +
@@ -591,6 +655,10 @@ function panel(): { title: string; body: string; wide: boolean } {
           check(
             "hints",
             "Enable optional journal hints|Подсказки по запросу|Lubatud päevikuvihjed",
+          ) +
+          check(
+            "travelAny",
+            "Travel to any place from the map|Переходить с карты в любое место|Liigu kaardilt igasse kohta",
           ),
       );
     case "settings":
@@ -688,6 +756,34 @@ function panel(): { title: string; body: string; wide: boolean } {
           row("controls", tx("Controls|Управление|Juhtimine"), "hand") +
           row("home", u("titlemenu"), "back"),
       );
+    case "object": {
+      const t = objectTarget,
+        look = (objectActions[t] || []).find((k) => k.startsWith("look:"));
+      return p(
+        tx(
+          (aimed?.kind === "object" && aimed.target.id === t
+            ? aimed.target.name
+            : "") || "Look closer|Присмотреться|Vaata lähemalt",
+        ),
+        (look && looks[look.slice(5)]
+          ? "<p>" + tx(looks[look.slice(5)]) + "</p>"
+          : "") +
+          '<div class="choices">' +
+          objectChoices(t)
+            .map((k) =>
+              btn(
+                "do/" + k,
+                actionNameText(k),
+                k.startsWith("read:") ? "book" : "hand",
+                "choice",
+              ),
+            )
+            .join("") +
+          '</div><div class="actions">' +
+          act("back", u("close")) +
+          "</div>",
+      );
+    }
     case "map":
       return p(
         u("map"),
@@ -704,7 +800,7 @@ function panel(): { title: string; body: string; wide: boolean } {
                 (n < 4 ? "" : '<span class="num">' + (n + 1) + "</span>") +
                   tx(b.name),
                 "pin",
-                "maplink",
+                canTravel(b.id) ? "maplink" : "maplink unvisited",
               ),
             )
             .join("") +
@@ -724,8 +820,17 @@ function panel(): { title: string; body: string; wide: boolean } {
           tx("town minutes|гор. мин.|linnaminutit") +
           "</p>" +
           eventPreview(cost) +
+          (canTravel(selectedSite)
+            ? ""
+            : '<p class="inset">' +
+              tx(
+                "You have not walked there yet. Find it on foot first; after that the map can take you.|Ты ещё не ходил туда пешком. Сначала найди это место сам, потом карта сможет туда отвести.|Sa pole sinna veel jalgsi läinud. Leia see esmalt ise üles, siis viib kaart sind sinna.",
+              ) +
+              "</p>") +
           '<div class="actions">' +
-          act("walk/" + selectedSite, u("visitcost"), true) +
+          (canTravel(selectedSite)
+            ? act("walk/" + selectedSite, u("visitcost"), true)
+            : "") +
           act("back", u("back")) +
           "</div>",
       );
@@ -1724,7 +1829,14 @@ async function start(v: State) {
         if (new URLSearchParams(location.search).has("debug"))
           (window as unknown as { veyWorld: World }).veyWorld = world;
         world.onPlace = paintHud;
-        world.onStep = () => sound.step(s.inside || s.place === "bridge");
+        glow = new Glow(world.scene);
+        world.onStep = () => {
+          sound.step(s.inside || s.place === "bridge");
+          if (!movedOnce && ++stepsTaken > 6) {
+            movedOnce = true;
+            document.querySelector(".hud .walkhint")?.remove();
+          }
+        };
         controls(host);
       } catch {
         world = null;
@@ -2116,6 +2228,7 @@ async function handle(a: string) {
     return;
   }
   if (k === "walk") {
+    if (!canTravel(v)) return;
     dispatch({ k: "wait", n: walkCost(v) });
     dispatch({ k: "travel", v });
     stopVoice();
@@ -2555,12 +2668,16 @@ function joystick() {
 function controls(host: HTMLElement) {
   let drag = -1,
     x = 0,
-    y = 0;
+    y = 0,
+    downX = 0,
+    downY = 0,
+    downAt = 0;
   host.addEventListener("pointerdown", (e) => {
     if (screen) return;
     drag = e.pointerId;
-    x = e.clientX;
-    y = e.clientY;
+    x = downX = e.clientX;
+    y = downY = e.clientY;
+    downAt = performance.now();
     host.setPointerCapture(drag);
   });
   host.addEventListener("pointermove", (e) => {
@@ -2569,7 +2686,27 @@ function controls(host: HTMLElement) {
     x = e.clientX;
     y = e.clientY;
   });
-  host.addEventListener("pointerup", () => (drag = -1));
+  host.addEventListener("pointerup", (e) => {
+    const was = drag;
+    drag = -1;
+    if (
+      was !== e.pointerId ||
+      screen ||
+      !world ||
+      document.pointerLockElement ||
+      performance.now() - downAt > 350 ||
+      Math.hypot(e.clientX - downX, e.clientY - downY) > 10
+    )
+      return;
+    // A short tap: act on whatever is under the finger.
+    const r = host.getBoundingClientRect(),
+      hit = pick(
+        world,
+        ((e.clientX - r.left) / r.width) * 2 - 1,
+        -((e.clientY - r.top) / r.height) * 2 + 1,
+      );
+    if (hit) actOn(hit);
+  });
   host.addEventListener("pointercancel", () => (drag = -1));
   host.addEventListener("dblclick", () => {
     if (!screen) host.requestPointerLock?.()?.catch(() => {});
@@ -2633,7 +2770,7 @@ window.addEventListener("keydown", (e) => {
     e.preventDefault();
     world?.keys.add(e.code);
   }
-  if (e.code === "KeyE") context();
+  if (e.code === "KeyE") actOn(aimed);
   if (e.code === "KeyJ") show("journal");
   if (e.code === "KeyM") show("map");
 });
@@ -2727,6 +2864,13 @@ function frame(now: number) {
       world.state = s;
       world.paused = false;
       world.draw(Math.min(dt, 0.12));
+      const now = pick(world);
+      if (!same(now, aimed)) {
+        aimed = now;
+        const label = document.querySelector(".hud .aimlabel");
+        if (label) label.innerHTML = aimLabel(aimed);
+      }
+      glow?.show(aimed, world.camera.position);
     }
     sound.scene(s.time, s.x, s.z, s.inside, s.weather === "rain");
     const label = document.querySelector(".hudplace");

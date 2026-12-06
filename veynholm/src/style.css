@@ -1285,3 +1285,12 @@ input:not([type="range"], [type="checkbox"]) {
   font: 600 12px/1.4 ui-monospace, monospace;
   pointer-events: none;
 }
+.interact .aimlabel {
+  max-width: 62vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.maplink.unvisited {
+  opacity: 0.55;
+}

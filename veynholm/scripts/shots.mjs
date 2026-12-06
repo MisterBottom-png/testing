@@ -36,6 +36,7 @@ for (const sc of scenes) {
   for (const a of sc.after || []) {
     if (a.click) await page.locator('[data-a="' + a.click + '"]').last().click({ timeout: 8000 });
     if (a.key) await page.keyboard.press(a.key);
+    if (a.tap) await page.mouse.click(a.tap[0], a.tap[1]);
     if (a.wait) await page.waitForTimeout(a.wait);
     if (a.eval) await page.evaluate(a.eval);
   }

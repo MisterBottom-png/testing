@@ -63,6 +63,11 @@ const state = () =>
   page.evaluate(() => JSON.parse(localStorage.getItem("veynholm.v3.auto")));
 try {
   await page.goto(base);
+  // This test checks the whole story through the panels, so map travel may go anywhere.
+  await page.evaluate(() =>
+    localStorage.setItem("vey.settings", JSON.stringify({ travelAny: true })),
+  );
+  await page.reload();
   await page.locator("h1").waitFor();
   await page.screenshot({ path: "docs/screenshots/title.jpg", quality: 90 });
   await click("new");

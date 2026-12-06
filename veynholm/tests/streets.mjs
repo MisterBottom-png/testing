@@ -41,7 +41,7 @@ try {
     localStorage.setItem("veynholm.v3.auto", JSON.stringify(s));
     localStorage.setItem(
       "vey.settings",
-      JSON.stringify({ low: true, muted: true }),
+      JSON.stringify({ low: true, muted: true, travelAny: true }),
     );
   }, s);
   await page.reload();
