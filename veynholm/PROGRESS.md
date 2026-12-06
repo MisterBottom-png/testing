@@ -55,7 +55,7 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 - Face picture blends into the hair at the top and into a sampled cheek tone at the sides (no pale ring, no hard hairline).
 - Looks fixed to match sheets: Nils brown curls, Henrik white beard, Runa curls under her kerchief, Els back braid under a kerchief. Look fields hairFront and braidBack are build data only; no saved-state change.
 - Triangles (near, with hair): 1,958 to 2,490 across all 32 residents (target 2,500). Saved by trimming torso, skirt, hood and coif drape, cap shell, arm sides, keys, and legs under long skirts.
-- Screenshots: docs/screenshots/fixplan/hair/ (cast.jpg, heads-near-*.jpg, heads-far-5.jpg, face-close-5.jpg, turnarounds-vs-sheets-*.jpg, gate-leena.jpg, dialogue-leena.jpg, market.jpg).
+- Screenshots: docs/screenshots/fixplan/hair/ (cast.jpg, heads-near-*.jpg, heads-far-5.jpg, face-close-5.jpg, turnarounds-vs-sheets-*.jpg (heads), turn-vs-sheets-*.jpg (full body, mode=turn), gate-leena.jpg, dialogue-leena.jpg, market.jpg).
 - Tests: npm test 69/69, browser.mjs and touch.mjs pass.
 - Still rough: the back of bald heads shows some tone banding; hood and kerchief cloth are still simple shapes.
 
