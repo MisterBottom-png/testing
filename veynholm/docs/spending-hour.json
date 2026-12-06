@@ -1,0 +1,17 @@
+{
+  "mode": "Synthetic rolling-hour workload at documented catalogue rates. No network calls or actual charges.",
+  "activeMinutes": 60,
+  "turns": 240,
+  "approvals": {
+    "dialogue": 236,
+    "decision": 80,
+    "speech": 52
+  },
+  "rejections": {
+    "dialogue": 4,
+    "decision": 0,
+    "speech": 188
+  },
+  "peakReservedUSD": 0.1799722,
+  "peakOnSpeechApprovalUSD": 0.1389288
+}

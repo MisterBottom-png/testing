@@ -1,0 +1,8 @@
+# Internal authoring · spoilers
+1338: Ansel, Oren's blood brother, died during the bridge flood. His widow marked wages with a fork. Oren had borrowed seven pennies from the lay house's bread fund. Oren dictated an apology addressed to lay brother Sander to the young visiting reader, now the physician. The reader cut paired notches on the lead and recorded statements before dangerous work. Those who returned had their lines struck out. A change of register removed the dates, making old words look like deathbed testimony.
+1349: Oren repaired the sluice, put seven pennies into the old stone using new flax, then died three days before the physician returned. He never moved the old commitment. Sister ledgers are not two payments. The voices reproduce remembered readings. There is no universal claim about what the dead can do.
+C1 independent routes: signed bread receipt / Sander's household testimony; family receipt / Ivo on collection custom; change of door / carpenter's two dated threshold plans.
+C2 independent routes: counterfoil totals and account / widow's notched half and guild half. Public accusation, correction and private hearings leave different memories.
+C3 independent routes: copyist's primer, physician's script and their signed oath / retired witness and cloth folio identifying the reader. A matching line written while the speaker was alive precedes the present whisper.
+Final hearing: a public annotated register requires a previously filed finding. A private restitution requires the protected household's confidence. A sealed deposition is available regardless. Afterward the counter, household and archive respond to the committed outcome.
+

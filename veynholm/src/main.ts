@@ -1,0 +1,2981 @@
+import "@fontsource/spectral/400.css";
+import "@fontsource/spectral/400-italic.css";
+import "@fontsource/barlow/400.css";
+import "@fontsource/barlow/600.css";
+import "./style.css";
+import { icon } from "./icons.ts";
+import {
+  cast,
+  site,
+  sites,
+  town,
+  tr,
+  confession,
+  secondLine,
+  type Lang,
+} from "./content.ts";
+import {
+  fresh,
+  advance,
+  apply,
+  available,
+  accessible,
+  actionName,
+  day,
+  hour,
+  has,
+  guidance,
+  residents,
+  type State,
+  type Action,
+} from "./sim.ts";
+import { records } from "./internal/records.ts";
+import { patterns, methods, dilemmas } from "./internal/patterns.ts";
+import {
+  ui,
+  terms,
+  feedback,
+  reactions,
+  replyLine,
+  localIntent,
+} from "./words.ts";
+import { save, load, parseSave, acquire, slotKey } from "./storage.ts";
+import { ties, trades, namesRu } from "./life.ts";
+import { Sound } from "./audio.ts";
+import {
+  views,
+  visible,
+  caseBalances,
+  caseTotals,
+  normalizedAnswer,
+  wordAnswer,
+} from "./reconstruction.ts";
+import type { World } from "./world.ts";
+const app = document.querySelector<HTMLElement>("#app")!;
+const settings = {
+  lang: "en" as Lang,
+  voice: "en" as Lang,
+  muted: true,
+  volume: 0.65,
+  music: 0.4,
+  effects: 0.65,
+  speech: 0.8,
+  large: false,
+  contrast: false,
+  reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
+  left: false,
+  dot: true,
+  captions: true,
+  hints: true,
+  low: false,
+  sensitivity: 1,
+  offline: true,
+};
+try {
+  const p = JSON.parse(localStorage.getItem("vey.settings") || "{}");
+  for (const k of Object.keys(settings) as (keyof typeof settings)[])
+    if (typeof p[k] === typeof settings[k])
+      Object.assign(settings, { [k]: p[k] });
+  if (!["en", "ru", "et"].includes(settings.lang)) settings.lang = "en";
+} catch {}
+const sound = new Sound();
+const esc = (x: unknown) =>
+  String(x ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ]!,
+  );
+const tx = (s: string) => esc(tr(s, settings.lang)),
+  u = (k: keyof typeof ui) => tx(ui[k]),
+  ic = icon;
+const btn = (a: string, label: string, i = "", cls = "row", extra = "") =>
+  '<button type="button" class="' +
+  cls +
+  '" data-a="' +
+  esc(a) +
+  '" ' +
+  extra +
+  ">" +
+  (i ? ic(i) : "") +
+  label +
+  "</button>";
+const row = (a: string, label: string, i = "feather", detail = "") =>
+  btn(
+    a,
+    '<span class="label">' +
+      ic(i) +
+      label +
+      "</span>" +
+      (detail ? "<small>" + detail + "</small>" : ic("chev")),
+    "",
+    "row",
+  );
+const act = (a: string, label: string, primary = false) =>
+  btn(a, label, "", primary ? "primary" : "");
+let s = fresh(),
+  game = false,
+  world: World | null = null,
+  release: (() => void) | null = null,
+  screen = "",
+  stack: string[] = [],
+  busy = false,
+  dirty = false,
+  clock = 0,
+  detail = "",
+  face = "face",
+  tab = "records",
+  pending: () => void = () => {},
+  confirmText = "",
+  confirmTitle = "",
+  dialogLine = "",
+  draft = "",
+  selectedOffer = "",
+  answer: number[] = [],
+  currentAction = "",
+  selectedSite = "",
+  bookHint = 0,
+  selectedTheory = -1,
+  session = 0,
+  lastSpeech: AbortController | null = null,
+  cacheStatus = "",
+  usageText = "",
+  activeAudioId = "",
+  focusBefore: HTMLElement | null = null,
+  renderToken = 0;
+const personName = (id: number) =>
+  settings.lang === "ru" ? namesRu[id] : cast[id].name;
+let hostedStatus: { signedIn: boolean; configured: boolean; live: boolean; reserved: number } | null = null;
+let lastService = "";
+let sightTarget = 1,
+  sightRaised = false,
+  argumentKeys: string[] = [],
+  hearingAction = "",
+  highlightIds: string[] = [];
+let lastTime = performance.now(),
+  saveTick = 0,
+  toastTimer = 0,
+  tipTimer = 0;
+function prefs() {
+  localStorage.setItem("vey.settings", JSON.stringify(settings));
+  document.documentElement.lang = settings.lang;
+  document.body.className = [
+    settings.large ? "large" : "",
+    settings.contrast ? "contrast" : "",
+    settings.reduced ? "reduce" : "",
+    settings.left ? "lefty" : "",
+  ].join(" ");
+  Object.assign(sound, {
+    muted: settings.muted,
+    volume: settings.volume,
+    effects: settings.effects,
+    music: settings.music,
+    speech: settings.speech,
+  });
+  sound.update();
+  if (world) {
+    world.motion = !settings.reduced;
+    world.sensitivity = settings.sensitivity;
+    world.quality = settings.low ? 0 : 1;
+    world.resize();
+  }
+}
+function stopVoice() {
+  session++;
+  lastSpeech?.abort();
+  sound.stopVoice();
+  activeAudioId = "";
+}
+function persist() {
+  if (game && release) {
+    try {
+      save("auto", s);
+      dirty = false;
+    } catch {
+      toast(
+        tx(
+          "Storage is full. Export your manuscript.|Хранилище заполнено. Экспортируй рукопись.|Mälu on täis. Ekspordi käsikiri.",
+        ),
+      );
+    }
+  }
+}
+function dispatch(a: Action) {
+  if (!game || !release) return false;
+  const next = apply(s, { ...a, id: a.id ?? s.uid + "-" + (s.seq + 1) });
+  if (next === s) return false;
+  try {
+    save("auto", next);
+  } catch {
+    toast(
+      tx(
+        "Save space unavailable. Export your manuscript.|Нет места для сохранения. Экспортируй рукопись.|Salvestusruumi pole. Ekspordi käsikiri.",
+      ),
+    );
+    return false;
+  }
+  s = next;
+  if (world) world.state = s;
+  return true;
+}
+function toast(v: string) {
+  document.querySelector(".toast")?.remove();
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.setAttribute("role", "status");
+  el.innerHTML = v;
+  app.append(el);
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => el.remove(), 3600);
+}
+function tm(t = s.time) {
+  const h = Math.floor((t % 1440) / 60),
+    m = Math.floor(t % 60);
+  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+function name(p = s.place) {
+  if (!arguments.length && s.flags.tunnel)
+    return tx("Cellar passage|Подземный ход|Keldrikäik");
+  return tx(site(p).name);
+}
+function hears() {
+  if (s.flags.privacy === s.place && s.dialogue >= 0) return u("alone");
+  return (
+    residents(s)
+      .filter((c) => c.id !== s.dialogue)
+      .map((c) => esc(personName(c.id)))
+      .join(", ") || u("none")
+  );
+}
+function rememberDraft() {
+  const el = document.querySelector<HTMLInputElement>("#draft");
+  if (el) draft = el.value;
+}
+function show(next: string, push = true) {
+  rememberDraft();
+  if (!screen) focusBefore = document.activeElement as HTMLElement;
+  if (push && screen && screen !== next) stack.push(screen);
+  screen = next;
+  if (world) {
+    world.paused = !!screen;
+    world.keys.clear();
+    world.move = { x: 0, z: 0 };
+  }
+  if (document.pointerLockElement) void document.exitPointerLock();
+  paint();
+}
+function back() {
+  if (
+    document.activeElement instanceof HTMLInputElement &&
+    document.activeElement.id === "draft"
+  ) {
+    document.activeElement.blur();
+    return;
+  }
+  if (screen === "dialog") {
+    dispatch({ k: "farewell" });
+    draft = "";
+    stopVoice();
+  }
+  if (screen === "stones" && s.chips) dispatch({ k: "abandon" });
+  if (screen === "record") stopVoice();
+  screen = stack.pop() || "";
+  if (world) world.paused = !!screen;
+  paint();
+  if (!screen && focusBefore?.isConnected)
+    focusBefore.focus({ preventScroll: true });
+}
+function resetScreen(next = "") {
+  stack = [];
+  screen = next;
+  if (world) world.paused = !!next;
+  paint();
+}
+function ask(title: string, body: string, fn: () => void) {
+  confirmTitle = title;
+  confirmText = body;
+  pending = fn;
+  show("confirm");
+}
+function home() {
+  const title =
+    settings.lang === "en"
+      ? "<span>The Plague</span><span>Doctor</span>"
+      : settings.lang === "ru"
+        ? "<span>Чумной</span><span>доктор</span>"
+        : "<span>Katkuarst</span>";
+  return (
+    '<div class="hero"></div><div class="rivermist" aria-hidden="true"></div><div class="flight" aria-hidden="true"><i></i><i></i><i></i></div><div class="wash"></div><div class="vign"></div><div class="titleDust" aria-hidden="true">' +
+    Array.from(
+      { length: 18 },
+      (_, i) =>
+        '<i class="mote" style="left:' +
+        ((i * 37 + 9) % 100) +
+        "%;top:" +
+        ((i * 17 + 42) % 94) +
+        "%;animation-delay:-" +
+        i * 0.73 +
+        's"></i>',
+    ).join("") +
+    '</div><div class="home"><header class="mast"><div class="brand">' +
+    ic("mask") +
+    '<span>VEYNHOLM</span></div><div class="toptools">' +
+    btn(
+      "sound",
+      '<span class="soundlbl">' +
+        u(settings.muted ? "soundoff" : "soundon") +
+        "</span>",
+      settings.muted ? "mute" : "sound",
+      "",
+      'aria-label="' + u(settings.muted ? "soundoff" : "soundon") + '"',
+    ) +
+    '<i class="split"></i>' +
+    btn(
+      "language",
+      settings.lang.toUpperCase() + " " + ic("down"),
+      "globe",
+      "",
+      'aria-label="' + u("language") + '"',
+    ) +
+    '</div></header><section class="homebody"><div class="eyebrow">' +
+    u("genre") +
+    "</div><h1>" +
+    title +
+    '</h1><p class="subtitle">' +
+    u("sub") +
+    '</p><div class="orn"><i></i></div><nav class="menu" aria-label="' +
+    u("menu") +
+    '">' +
+    btn("new", u("new") + ic("arrow"), "play", "primary") +
+    btn("continue", u("continue"), "restore", "subbtn") +
+    btn("saves", u("saves"), "saves", "subbtn") +
+    btn("settings", u("settings"), "gear", "subbtn") +
+    '</nav></section><aside class="placecard"><span class="compass">' +
+    ic("compass") +
+    "</span><div><strong>" +
+    u("valley") +
+    "</strong><small>" +
+    u("autumn") +
+    '</small></div></aside><footer class="homefooter"><div class="footkeys">' +
+    btn("access", u("access"), "access", "") +
+    '<span class="footerstar">✧</span>' +
+    btn("controls", tx("Controls|Управление|Juhtimine"), "hand", "") +
+    '</div><span class="buildtag">V 1.2</span></footer></div>'
+  );
+}
+function hud() {
+  const hint =
+    s.visited.length < 3
+      ? '<span class="walkhint">W A S D &nbsp; ' +
+        u("move") +
+        " &nbsp; · &nbsp; " +
+        u("look") +
+        "</span>"
+      : "";
+  return (
+    '<div class="hudtop"><div><div class="hudtime">' +
+    u("day") +
+    " " +
+    day(s) +
+    " &nbsp;·&nbsp; " +
+    tm() +
+    " &nbsp;·&nbsp; " +
+    u(s.weather as "rain") +
+    '</div><div class="hudplace">' +
+    name() +
+    '</div></div><div class="tools">' +
+    btn(
+      "map",
+      "<span>" + u("map") + "</span>",
+      "map",
+      "",
+      'aria-label="' + u("map") + '"',
+    ) +
+    btn(
+      "journal",
+      "<span>" + u("journal") + "</span>",
+      "book",
+      "",
+      'aria-label="' + u("journal") + '"',
+    ) +
+    btn("pause", "", "menu", "", 'aria-label="' + u("menu") + '"') +
+    "</div></div>" +
+    (settings.dot ? '<i class="dot"></i>' : "") +
+    hint +
+    '<div class="joystick" aria-label="' +
+    u("move") +
+    '"><i></i></div>' +
+    btn(
+      "context",
+      u(s.inside ? "examine" : world?.doorRange() ? "enter" : "examine") +
+        ' <span class="keycap">E</span>',
+      "hand",
+      "interact",
+    ) +
+    '<div class="hudfoot">' +
+    btn("time", u("time"), "clock", "") +
+    "</div>"
+  );
+}
+function paintHud() {
+  const h = document.querySelector<HTMLElement>(".hud");
+  if (h) {
+    h.innerHTML = hud();
+    joystick();
+  }
+}
+function paint() {
+  let layer = document.querySelector(".layer");
+  layer?.remove();
+  if (!game) {
+    app.innerHTML = home();
+  } else {
+    if (!document.querySelector(".scene"))
+      app.innerHTML = '<div class="scene"></div><div class="hud"></div>';
+    paintHud();
+  }
+  if (screen) {
+    const out = panel();
+    layer = document.createElement("div");
+    layer.className = screen === "dialog" ? "layer conversation" : "layer";
+    layer.innerHTML =
+      '<section role="dialog" aria-modal="true" aria-labelledby="modal-heading" class="sheet ' +
+      (out.wide ? "wide" : "") +
+      '"><header class="sectionhead"><div><div class="overline">' +
+      (game ? name() : "VEYNHOLM") +
+      '</div><h2 id="modal-heading">' +
+      out.title +
+      "</h2></div>" +
+      btn("back", "", "x", "close", 'aria-label="' + u("close") + '"') +
+      "</header>" +
+      out.body +
+      "</section>";
+    app.append(layer);
+    if (screen === "dialog" && world) world.frameResident(s.dialogue);
+    if (screen === "pane") mistPane();
+    const token = ++renderToken;
+    queueMicrotask(() => {
+      if (
+        token === renderToken &&
+        screen &&
+        !(document.activeElement instanceof HTMLInputElement)
+      )
+        document
+          .querySelector<HTMLButtonElement>(".layer .close")
+          ?.focus({ preventScroll: true });
+    });
+  }
+}
+function p(title: string, body: string, wide = false) {
+  return { title, body, wide };
+}
+const languages = [
+  ["en", "English"],
+  ["ru", "Русский"],
+  ["et", "Eesti"],
+];
+const check = (k: keyof typeof settings, label: string) =>
+  '<label class="field">' +
+  tx(label) +
+  '<input type="checkbox" data-pref="' +
+  k +
+  '" ' +
+  (settings[k] ? "checked" : "") +
+  "></label>";
+const slider = (k: keyof typeof settings, label: string, max = 1) =>
+  '<label class="field">' +
+  tx(label) +
+  '<input type="range" min="0" max="' +
+  max +
+  '" step=".05" data-pref="' +
+  k +
+  '" value="' +
+  settings[k] +
+  '"></label>';
+const langselect = (k: "lang" | "voice") =>
+  '<select data-pref="' +
+  k +
+  '">' +
+  languages
+    .map(
+      ([id, n]) =>
+        '<option value="' +
+        id +
+        '" ' +
+        (settings[k] === id ? "selected" : "") +
+        ">" +
+        n +
+        "</option>",
+    )
+    .join("") +
+  "</select>";
+function saveRows() {
+  return ["auto", "1", "2", "3", "checkpoint"]
+    .map((k) => {
+      const v = load(k);
+      return (
+        '<div class="field"><div><strong>' +
+        (k === "auto"
+          ? u("latest")
+          : k === "checkpoint"
+            ? u("checkpoint")
+            : u("slot") + " " + k) +
+        "</strong><br><small>" +
+        (v
+          ? u("day") + " " + day(v) + " · " + name(v.place) + " · " + tm(v.time)
+          : u("empty")) +
+        '</small></div><div class="actions">' +
+        (game && ["1", "2", "3"].includes(k)
+          ? act("save/" + k, u("save"))
+          : "") +
+        (v
+          ? act("load/" + k, u("load")) + act("export/" + k, u("export"))
+          : "") +
+        "</div></div>"
+      );
+    })
+    .join("");
+}
+function panel(): { title: string; body: string; wide: boolean } {
+  switch (screen) {
+    case "confirm":
+      return p(
+        confirmTitle,
+        '<div class="inset">' +
+          confirmText +
+          '</div><div class="actions">' +
+          act("yes", u("confirm"), true) +
+          act("back", u("cancel")) +
+          "</div>",
+      );
+    case "language":
+      return p(
+        u("language"),
+        '<label class="field">' +
+          tx("Text language|Язык текста|Teksti keel") +
+          langselect("lang") +
+          '</label><label class="field">' +
+          tx("Speech language|Язык озвучки|Kõne keel") +
+          langselect("voice") +
+          "</label>",
+      );
+    case "access":
+      return p(
+        u("access"),
+        check("large", "Large text|Крупный текст|Suur tekst") +
+          check(
+            "contrast",
+            "High contrast|Высокая контрастность|Suur kontrast",
+          ) +
+          check(
+            "reduced",
+            "Reduced motion|Меньше движения|Vähendatud liikumine",
+          ) +
+          check(
+            "left",
+            "Left-handed touch layout|Кнопки для левшей|Vasakukäeline paigutus",
+          ) +
+          check("dot", "Centre dot|Точка в центре|Keskpunkt") +
+          check("captions", "Sound captions|Подписи звуков|Helikirjeldused") +
+          check(
+            "hints",
+            "Enable optional journal hints|Подсказки по запросу|Lubatud päevikuvihjed",
+          ),
+      );
+    case "settings":
+      return p(
+        u("settings"),
+        slider("volume", "Master volume|Общая громкость|Üldhelitugevus") +
+          slider("music", "Music|Музыка|Muusika") +
+          slider("effects", "Effects|Эффекты|Heliefektid") +
+          slider("speech", "Speech|Речь|Kõne") +
+          slider(
+            "sensitivity",
+            "Look sensitivity|Чувствительность обзора|Vaate tundlikkus",
+            2,
+          ) +
+          check(
+            "low",
+            "Lower graphics quality|Низкое качество графики|Madal graafikakvaliteet",
+          ) +
+          row("language", u("language"), "globe") +
+          row("access", u("access"), "access") +
+          row("usage", u("online"), "sound") +
+          '<p class="muted">' +
+          (cacheStatus ||
+            tx(
+              "Preparing offline edition…|Подготовка автономной версии…|Võrguühenduseta versiooni ettevalmistamine…",
+            )) +
+          "</p>",
+      );
+    case "usage":
+      return p(
+        u("online"),
+        check(
+          "offline",
+          "Offline dialogue and subtitles|Автономные реплики и субтитры|Võrguühenduseta vestlus ja subtiitrid",
+        ) +
+          "<p>" +
+          tx(
+            "Fresh speech stops at $0.14. Combined live requests stop before $0.18 per active hour.|Новая речь до $0,14. Все вызовы до $0,18 за активный час.|Värske kõne piir on $0,14. Kõigi päringute piir on $0,18 aktiivse tunni kohta.",
+          ) +
+          '</p><p class="inset">' +
+          (hostedStatus ? hostedStatusText() : usageText ||
+            tx("Local simulation|Локальная симуляция|Kohalik simulatsioon")) +
+          "</p>" + (hostedStatus && !hostedStatus.signedIn ? '<a class="row" target="_top" href="/signin-with-chatgpt">' + tx("Sign in for live AI|Войти для доступа к ИИ|Logi sisse tehisaru kasutamiseks") + "</a>" : "") + (lastService ? '<p class="muted">' + tx(lastService) + "</p>" : ""),
+      );
+    case "controls":
+      return p(
+        tx("Controls|Управление|Juhtimine"),
+        [
+          ["W A S D", ui.move],
+          ["↔", ui.look],
+          ["E", ui.examine],
+          ["J", ui.journal],
+          ["M", ui.map],
+          ["1 · 2 · 3", "Choose a reply|Выбрать реплику|Vali vastus"],
+          ["Enter", ui.type],
+          ["Esc", ui.back],
+        ]
+          .map(
+            ([k, v]) =>
+              '<div class="field"><span>' +
+              tx(v) +
+              "</span><kbd>" +
+              k +
+              "</kbd></div>",
+          )
+          .join("") +
+          "<p>" +
+          tx(
+            "On touchscreens, move with the thumb pad and drag the street to look. The map also lets you walk directly to any door.|На сенсорном экране движение слева, обзор касанием улицы. На карте можно выбрать любую дверь.|Puuteseadmel liigu pöidlapadjaga, vaata tänavat lohistades. Kaardilt saad kõndida iga ukse juurde.",
+          ) +
+          "</p>",
+      );
+    case "saves":
+      return p(
+        u("saves"),
+        saveRows() +
+          '<div class="actions">' +
+          act("import", u("import")) +
+          (load("auto.bak") ? act("load/auto.bak", u("prior")) : "") +
+          '</div><input id="importfile" class="hidden" type="file" accept=".json,application/json">',
+      );
+    case "pause":
+      return p(
+        u("menu"),
+        row("resume", u("resume"), "play") +
+          row("saves", u("saves"), "saves") +
+          row("settings", u("settings"), "gear") +
+          row("controls", tx("Controls|Управление|Juhtimine"), "hand") +
+          row("home", u("titlemenu"), "back"),
+      );
+    case "map":
+      return p(
+        u("map"),
+        mapArt() +
+          '<p class="muted">' +
+          tx(
+            "Select a destination to walk to its entrance.|Выбери место, чтобы подойти к входу.|Vali sihtkoht, et kõndida selle sissepääsu juurde.",
+          ) +
+          '</p><div class="maplinks">' +
+          town
+            .map((b) => btn("route/" + b.id, tx(b.name), "pin", "maplink"))
+            .join("") +
+          "</div>",
+        true,
+      );
+    case "route": {
+      const dest = site(selectedSite),
+        cost = walkCost(selectedSite);
+      return p(
+        tx(dest.name),
+        "<p>" +
+          u("visitcost") +
+          " · " +
+          cost +
+          " " +
+          tx("town minutes|гор. мин.|linnaminutit") +
+          "</p>" +
+          eventPreview(cost) +
+          '<div class="actions">' +
+          act("walk/" + selectedSite, u("visitcost"), true) +
+          act("back", u("back")) +
+          "</div>",
+      );
+    }
+    case "context":
+      return contextPanel();
+    case "dialog":
+      return dialoguePanel();
+    case "journal":
+      return journalPanel();
+    case "record":
+      return recordPanel();
+    case "time": {
+      const dawn = (1440 + 480 - hour(s)) % 1440 || 1440,
+        bell = 60 - Math.floor(hour(s) % 60);
+      return p(
+        u("time"),
+        "<p>" +
+          u("day") +
+          " " +
+          day(s) +
+          " · " +
+          tm() +
+          "</p>" +
+          row(
+            "wait/" + Math.ceil(bell),
+            tx("Next bell|Следующий звон|Järgmine kell"),
+            "clock",
+            tm(s.time + bell),
+          ) +
+          row(
+            "wait/" + Math.ceil(dawn),
+            tx("Next morning|Ближайшее утро|Järgmine hommik"),
+            "sun",
+            tm(s.time + dawn),
+          ) +
+          row(
+            "wait/1440",
+            tx("Same time tomorrow|До этого часа завтра|Sama aeg homme"),
+            "moon",
+            "24 h",
+          ),
+      );
+    }
+    case "stones":
+      return p(
+        actionNameText("stones"),
+        (s.opponent === 4 && s.people.wins4 >= 2
+          ? "<p>" +
+            tx(
+              "Ivo silently turns the stool towards you.|Иво молча поворачивает к тебе табурет.|Ivo keerab tabureti vaikides sinu poole.",
+            ) +
+            "</p>"
+          : "") +
+          "<p>" +
+          esc(personName(s.opponent)) +
+          " · " +
+          tx(
+            "Take one or two. Whoever takes the last stone loses.|Бери один или два. Кто взял последний — проиграл.|Võta üks või kaks. Viimase võtja kaotab.",
+          ) +
+          '</p><div class="stonepile">' +
+          Array.from({ length: s.chips }, () => "<i></i>").join("") +
+          '</div><div class="overline">' +
+          (s.chips
+            ? s.chips + " · " + tx("Remaining|Осталось|Alles")
+            : tx(
+                s.flags.roundResult === "win"
+                  ? "You won the round.|Ты выиграл партию.|Võitsid mängu."
+                  : "Your partner won.|Победа соперника.|Kaaslane võitis.",
+              )) +
+          '</div><div class="actions">' +
+          (s.chips
+            ? act("stone/1", "1", true) +
+              (s.chips > 1 ? act("stone/2", "2") : "")
+            : act("rematch", u("again"), true)) +
+          act("back", u("close")) +
+          "</div>",
+      );
+    case "case":
+      return casePanel();
+    case "finding":
+      return findingPanel();
+    case "pane":
+      return p(
+        actionNameText("trace"),
+        "<p>" +
+          tx(
+            "Trace a line through the mist. The glass clouds over again.|Проведи черту на стекле. Оно снова запотеет.|Tõmba udusele klaasile joon. Klaas kattub jälle uduga.",
+          ) +
+          '</p><div class="windowpane"><canvas id="mist" width="520" height="250"></canvas></div><div class="actions">' +
+          act("traceloop", tx("Trace a loop|Начертить петлю|Joonista silmus")) +
+          act("back", u("close")) +
+          "</div>",
+      );
+    case "message":
+      return p(
+        confirmTitle,
+        '<p class="locintro">' +
+          confirmText +
+          '</p><div class="actions">' +
+          act("back", u("close"), true) +
+          "</div>",
+      );
+    default:
+      return p("", "");
+  }
+}
+function actionNameText(k: string) {
+  return tx(actionName(k));
+}
+function eventPreview(n: number) {
+  const arr: [[number, string], [number, string], [number, string]] = [
+    [1095, "Evening prayers|Вечерняя молитва|Õhtupalvus"],
+    [490, "Hall inventory|Опись в ратуше|Rae varaloend"],
+    [720, "Noon bell|Полуденный звон|Keskpäevakell"],
+  ];
+  return arr
+    .filter(([h]) => ((1440 + h - hour(s)) % 1440 || 1440) <= n)
+    .map(
+      ([h, l]) =>
+        '<p class="muted">' +
+        u("time") +
+        " · " +
+        tm(h) +
+        " — " +
+        tx(l) +
+        "</p>",
+    )
+    .join("");
+}
+function walkCost(id: string) {
+  const b = site(id);
+  return Math.max(1, Math.ceil(Math.hypot(s.x - b.x, s.z - b.z) / 18));
+}
+function mapArt() {
+  return (
+    '<svg class="mapdraw" viewBox="-83 -98 166 188" role="img" aria-label="' +
+    u("map") +
+    '"><defs><pattern id="grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" stroke="#847958" stroke-opacity=".16" stroke-width=".4"/></pattern></defs><rect x="-84" y="-100" width="168" height="196" fill="url(#grid)"/><path d="M-39-98Q-30-50-36-8T-38 90" fill="none" stroke="#68877f" stroke-width="8"/><path d="M0 75V-69M-48-4H28M-48 43H48M-32-53H42" fill="none" stroke="#e4d7b6" stroke-width="4"/><path d="M-59 70V-82L51-85 61-65 61 63 48 73z" fill="none" stroke="#817457" stroke-dasharray="2 1" stroke-width="1"/>' +
+    sites
+      .map(
+        (b) =>
+          '<g><rect x="' +
+          (b.x - 3.5) +
+          '" y="' +
+          (b.z - 4) +
+          '" width="7" height="8" fill="' +
+          (b.id === s.place ? "#97522f" : "#8c7151") +
+          '" stroke="#514d3a" stroke-width=".6"/><path d="m' +
+          (b.x - 3.5) +
+          " " +
+          (b.z - 4) +
+          ' 3.5 2 3.5-2" fill="none" stroke="#514d3a" stroke-width=".5"/></g>',
+      )
+      .join("") +
+    '<circle cx="' +
+    s.x +
+    '" cy="' +
+    s.z +
+    '" r="2" fill="#114947" stroke="#fff1cd"/><text x="0" y="-84" text-anchor="middle">' +
+    tx(site("cathedral").name) +
+    '</text><text x="0" y="12" text-anchor="middle">' +
+    tx(site("market").name) +
+    '</text><text x="0" y="83" text-anchor="middle">' +
+    tx(site("gate").name) +
+    '</text><path d="m72-83 2-7 2 7-2-2z" fill="#504b37"/><text x="74" y="-92" text-anchor="middle">N</text></svg>'
+  );
+}
+function marketLine() {
+  const h = hour(s);
+  if (s.weather !== "rain")
+    return "The good linen hangs in the sun. Someone taps a cup against the rail.|Хороший лён висит на солнце. Кто-то стучит кружкой по перилам.|Hea lina ripub päikeses. Keegi koputab kruusiga vastu latti.";
+  if (h < 1047)
+    return "A cup fills with rain. Leena leans her cart against the arcade.|В кружку капает дождь. Леена прислоняет телегу к аркаде.|Kruus täitub vihmaga. Leena toetab käru vastu kaaristut.";
+  if (h < 1059)
+    return s.flags.room
+      ? "The fiddle case leaves a place on the bench.|Футляр оставляет место на скамье.|Viiulikasti kõrval on pingil ruumi."
+      : "A boy moves his fiddle under the eaves. The cart makes a tolerable seat.|Мальчик прячет скрипку под навесом. На телеге можно сидеть.|Poiss viib viiuli räästa alla. Kärul kõlbab istuda.";
+  if (h < 1077)
+    return s.flags.pole
+      ? "The awning rope holds. Water drums into a tub.|Верёвка держит. Вода барабанит в кадку.|Nöör peab. Vesi trummeldab tünni."
+      : "A spare shaft props the awning. A wet dog noses the tub.|Тент подпёрт оглоблей. Мокрый пёс обнюхивает кадку.|Varuvars toetab varju. Märg koer nuusutab tünni.";
+  if (h < 1095)
+    return "The wheel slows. Two wooden cups answer the fiddle’s missing beat.|Колесо замедляется. Две кружки подхватывают ритм скрипки.|Ratas aeglustub. Kaks puukruusi täidavad puuduva takti.";
+  return "A dry strip of cobbles marks the cart’s place. The tune has moved to the inn.|На месте телеги сухая полоса мостовой. Напев переместился в трактир.|Käru kohal on kuiv kiviriba. Viis kolis kõrtsi.";
+}
+function contextPanel() {
+  if (s.flags.tunnel)
+    return p(
+      name(),
+      '<p class="locintro">' +
+        tx(
+          "Boots sound hollow under the beams. One stair smells of flour, the other of woodsmoke.|Под балками гулко стучат сапоги. У одной лестницы пахнет мукой, у другой дымом.|Sammud kajavad talade all. Ühe trepi juures lõhnab jahu, teise juures puusuits.",
+        ) +
+        "</p>" +
+        available(s)
+          .map((k) => row("do/" + k, actionNameText(k), "arrow"))
+          .join(""),
+    );
+  const loc = sites.find((b) => b.id === s.place);
+  const people = residents(s);
+  let prose = loc
+    ? loc.detail
+    : s.place === "market"
+      ? marketLine()
+      : s.place === "gate"
+        ? "A painted hand points north. Leena waits beside a stack of unclaimed bundles.|Нарисованная ладонь указывает на север. Леена ждёт у стопки тюков.|Maalitud käsi näitab põhja. Leena ootab pakkide juures."
+        : s.place === "bridge"
+          ? "The boards tremble with the turning wheel.|Доски дрожат в такт колесу.|Lauad värisevad pöörleva ratta taktis."
+          : "Two family stones share a wheel mark.|На двух семейных камнях знак колеса.|Kahel perekivil on ratas.";
+  if (s.place === "cooper" && s.weather !== "rain")
+    prose =
+      day(s) === 1
+        ? "A stool rocks outside the workshop.|Табурет качается у мастерской.|Taburet kõigub töökoja ees."
+        : day(s) === 2
+          ? "A wedge steadies the stool.|Клин держит табурет.|Kiil hoiab taburetti."
+          : "A child sails a wedge in the gutter. The stool stands level.|Мальчик пускает клин по канаве. Табурет стоит ровно.|Laps ujutab rennis kiilu. Taburet seisab kindlalt.";
+  let body = '<p class="locintro">' + tx(prose) + "</p>";
+  if (
+    s.flags.finale &&
+    day(s) > Number(s.flags.endDay) &&
+    ["hall", "widow", "market"].includes(s.place)
+  )
+    body += '<p class="inset">' + tx(afterLine()) + "</p>";
+  const trace = s.offers.find((o) => o.id === s.flags["outcome" + s.place]);
+  if (trace?.decision)
+    body +=
+      '<div class="paper"><div class="overline">' +
+      tx(patterns[trace.p].name) +
+      "</div><p>" +
+      tx(trace.decision) +
+      "</p><small>" +
+      tx(caseStatus(trace.status)) +
+      "</small></div>";
+  if (s.place === "hall" && s.flags.accused === "yes")
+    body +=
+      '<p class="inset">' +
+      tx(
+        "Tomas slides a blank complaint across the counter. He will issue copies again after a correction.|Томас подаёт бланк жалобы. Копии вновь выдаст после исправления.|Tomas lükkab kaebuslehe üle laua. Ärakirju annab ta pärast parandust.",
+      ) +
+      "</p>";
+  if (s.place === "widow" && s.flags.familyMemory)
+    body +=
+      '<p class="inset">' +
+      tx(
+        "Alma remembers whose name stood under the first complaint. She leaves her written account at the door.|Альма помнит подпись под первой жалобой. Письменные показания она оставляет у двери.|Alma mäletab esimese kaebuse allkirja. Kirjaliku ütluse jätab ta uksele.",
+      ) +
+      "</p>";
+  if (s.place === "inn" && s.people.regular >= 3)
+    body +=
+      "<p>" +
+      tx(
+        "Anu has set your cup by your usual stool.|Ану поставила кружку у твоего табурета.|Anu on pannud kruusi su tavalisele kohale.",
+      ) +
+      "</p>";
+  if (loc)
+    body += row(
+      s.inside ? "exit" : "enter",
+      u(s.inside ? "leave" : "enter") + " · " + name(),
+      "arrow",
+    );
+  body +=
+    '<div class="choices">' +
+    available(s)
+      .filter((k) => k !== "sketch")
+      .map((k) =>
+        btn(
+          "do/" + k,
+          actionNameText(k),
+          k.startsWith("read:") ? "book" : "hand",
+          "choice",
+        ),
+      )
+      .join("") +
+    "</div>";
+  if (people.length)
+    body +=
+      "<h3>" +
+      tx("People here|Люди рядом|Siin viibijad") +
+      "</h3>" +
+      people
+        .map((c) =>
+          row(
+            "talk/" + c.id,
+            esc(personName(c.id)) + " · " + tx(c.role),
+            "talk",
+            "2 " +
+              tx("min after an interview|мин после беседы|min pärast vestlust"),
+          ),
+        )
+        .join("");
+  if (available(s).includes("sketch"))
+    body += row("do/sketch", actionNameText("sketch"), "feather");
+  return p(name(), body, true);
+}
+function afterLine() {
+  return s.flags.finale === "endP"
+    ? "At Ada’s counter the new register has two columns: “spoken” and “entered”. A widow asks to see both.|В новой книге Ады две графы: «сказано» и «записано». Вдова просит показать обе.|Ada uues raamatus on kaks veergu: „öeldud” ja „kirja pandud”. Lesk küsib mõlemat."
+    : s.flags.finale === "endQ"
+      ? "Alma reads her letter to one neighbour, then folds it away. The clerk waits outside.|Альма читает письмо одной соседке и прячет его. Писарь ждёт снаружи.|Alma loeb kirja ühele naabrile ja paneb selle ära. Kirjutaja ootab väljas."
+      : "Two stools stand by the archive. A single visitor can read the wrapper but cannot break the seal.|У архива два табурета. Один посетитель может прочесть опись, но не вскрыть печать.|Arhiivi ees on kaks taburetti. Üksik külaline loeb ümbrist, kuid ei ava pitserit.";
+}
+
+function dialoguePanel() {
+  const c = cast[s.dialogue];
+  if (!c) return contextPanel();
+  const cacts = (s.inside || s.place === "gate" ? available(s) : []).filter(
+    (k) =>
+      ![
+        "sketch",
+        "trace",
+        "errand",
+        "stones",
+        "sit",
+        "beat",
+        "cellar",
+        "passage",
+        "copy",
+      ].includes(k) && !k.startsWith("read:"),
+  );
+  const opts = [
+    ["work", "What keeps you busy?|Чем ты занимаешься?|Mis sul käsil on?"],
+    [
+      "kin",
+      "Who do you see most days?|С кем ты видишься каждый день?|Keda sa iga päev näed?",
+    ],
+    [
+      "brother",
+      "How is that word used here?|Как здесь употребляют это слово?|Kuidas seda sõna siin kasutatakse?",
+    ],
+  ];
+  const line = dialogLine || c.line;
+  return p(
+    esc(personName(c.id)) + " <small>" + tx(c.role) + "</small>",
+    '<div class="dialogline">' +
+      (c.id < 6
+        ? '<img class="portrait" src="/art/resident-' +
+          c.id +
+          '.webp" alt="' +
+          esc(personName(c.id)) +
+          '">'
+        : "") +
+      '<div class="overline">' +
+      (s.people["met" + c.id] > 1
+        ? tx("Another meeting|Новая встреча|Uus kohtumine")
+        : tx("First meeting|Первая встреча|Esmakohtumine")) +
+      '</div><div class="speech">“' +
+      tx(line) +
+      '”</div></div><p class="muted">' +
+      u("nearby") +
+      " · " +
+      hears() +
+      "</p>" +
+      opts
+        .map(([i, l], n) =>
+          btn(
+            "reply/" + i,
+            '<span class="num">0' + (n + 1) + "</span>" + tx(l),
+            "",
+            "choice",
+          ),
+        )
+        .join("") +
+      '<form class="inputrow" id="sayform"><input id="draft" maxlength="400" value="' +
+      esc(draft) +
+      '" placeholder="' +
+      u("type") +
+      '" aria-label="' +
+      u("type") +
+      '"><button aria-label="' +
+      u("send") +
+      '">' +
+      ic("arrow") +
+      '</button></form><div class="choices">' +
+      cacts
+        .map((k) => btn("do/" + k, actionNameText(k), "hand", "choice"))
+        .join("") +
+      '</div><div class="actions">' +
+      act("replay", u("replay")) +
+      (s.inside && !s.flags.privacy
+        ? act("privacy", tx("Close the door|Закрыть дверь|Sulge uks"))
+        : "") +
+      act("back", u("close")) +
+      "</div>",
+  );
+}
+function journalPanel() {
+  const tabs = [
+    "records",
+    "theories",
+    "sources",
+    "cases",
+    "transcript",
+    "notes",
+    "album",
+  ] as const;
+  let b =
+    '<div class="tabs">' +
+    tabs
+      .map((k) => btn("tab/" + k, u(k), "", tab === k ? "active" : ""))
+      .join("") +
+    "</div>";
+  if (tab === "records") {
+    b +=
+      '<div class="mini"><span class="smallcaps">' +
+      u("day") +
+      " " +
+      day(s) +
+      '</span><span class="muted">' +
+      ic("coin") +
+      " " +
+      s.money +
+      " · " +
+      tx("personal pennies|личных пенни|isiklikku penni") +
+      (s.entrusted
+        ? " · " + s.entrusted + " " + tx("entrusted|на хранении|hoiul")
+        : "") +
+      "</span></div>" +
+      s.facts
+        .slice()
+        .reverse()
+        .map((f) =>
+          row(
+            "record/" + f.id,
+            tx(records[f.id][1]),
+            f.id === "voice" ? "talk" : "book",
+            tx(records[f.id][0]) + " · " + tm(f.t),
+          ),
+        )
+        .join("");
+    if (settings.hints) b += row("hint", u("hint"), "leaf");
+    if (bookHint)
+      b +=
+        '<p class="inset">' +
+        (bookHint === 1
+          ? tx(
+              "Which source have you seen for yourself?|Какой источник ты видел своими глазами?|Millist allikat oled ise näinud?",
+            )
+          : tx(guidance(s))) +
+        "</p>" +
+        (bookHint === 3 ? row("map", u("map"), "map") : "");
+  }
+  if (tab === "theories") {
+    const opts = s.facts
+      .map(
+        (f) =>
+          '<option value="' + f.id + '">' + tx(records[f.id][1]) + "</option>",
+      )
+      .join("");
+    b +=
+      "<h3>" +
+      u("pins") +
+      '</h3><div class="selections"><select id="pinA" aria-label="A">' +
+      opts +
+      '</select><select id="rel" aria-label="' +
+      u("relation") +
+      '">' +
+      (["supports", "conflicts", "may"] as const)
+        .map((k) => '<option value="' + k + '">' + u(k) + "</option>")
+        .join("") +
+      '</select><select id="pinB" aria-label="B">' +
+      opts +
+      '</select></div><div class="actions">' +
+      act("link", u("save"), true) +
+      "</div>" +
+      s.links
+        .map(
+          (l, i) =>
+            '<div class="paper"><div class="overline">' +
+            u(l.kind as "supports") +
+            "</div><h3>" +
+            tx(records[l.a][1]) +
+            " · " +
+            tx(records[l.b][1]) +
+            "</h3><p>" +
+            tx(records[l.a][2]) +
+            "</p><p>" +
+            tx(records[l.b][2]) +
+            '</p></div><div class="actions">' +
+            act(
+              "asktheory/" + i,
+              tx("Ask about this|Спросить об этом|Küsi selle kohta"),
+            ) +
+            act(
+              "editlink/" + i,
+              tx("Change relation|Изменить связь|Muuda seost"),
+            ) +
+            act("unlink/" + i, u("forget")) +
+            "</div>",
+        )
+        .join("");
+  }
+  if (tab === "sources") {
+    b +=
+      "<p>" +
+      tx(
+        "A repeated phrase still has one origin. A dotted line is a possible meeting.|У повторённой фразы один источник. Пунктир означает возможную встречу.|Korduval ütlusel on üks algallikas. Punktiir tähistab võimalikku kohtumist.",
+      ) +
+      "</p>";
+    if (has(s, "voice")) {
+      const f = s.facts.find((e) => e.id === "voice")!;
+      b +=
+        '<article class="paper"><div class="overline">' +
+        tx(records.voice[0]) +
+        "</div><p>“" +
+        tx(confession) +
+        "”</p></article><p>Oren → " +
+        tx("Physician|Лекарь|Arst") +
+        "</p>";
+      if (f.witness.includes(0)) b += "<p>Oren → " + personName(0) + "</p>";
+      if (s.flags.register === "share")
+        b +=
+          "<p>" + tx("Physician|Лекарь|Arst") + " → " + personName(0) + "</p>";
+      if (s.flags.toldTomas)
+        b +=
+          "<p>" + tx("Physician|Лекарь|Arst") + " → " + personName(2) + "</p>";
+      if (s.flags.sawPrayers || s.flags.traced === "ivo")
+        b +=
+          "<p>" +
+          personName(0) +
+          (s.flags.sawPrayers ? " → " : " ··· ") +
+          personName(4) +
+          "</p>";
+      if (s.flags.sawArchive || s.flags.traced === "ivo")
+        b += "<p>" + personName(4) + " → " + personName(2) + "</p>";
+    } else b += '<p class="empty">—</p>';
+  }
+  if (tab === "notes")
+    b +=
+      '<textarea class="journalnote" maxlength="6000" id="notes" placeholder="' +
+      u("write") +
+      '">' +
+      esc(s.notes) +
+      '</textarea><div class="actions">' +
+      act("notesave", u("save"), true) +
+      "</div>";
+  if (tab === "transcript")
+    b += s.log.length
+      ? s.log
+          .slice()
+          .reverse()
+          .map(
+            (l) =>
+              '<div class="inset"><small>' +
+              esc(personName(l.p)) +
+              " · " +
+              tm(l.t) +
+              "</small><p>" +
+              tx(l.l) +
+              "</p></div>",
+          )
+          .join("")
+      : '<p class="empty">' +
+        tx(
+          "No conversations recorded yet.|Бесед пока не записано.|Vestlusi pole veel kirjas.",
+        ) +
+        "</p>";
+  if (tab === "album")
+    b += s.sketches.length
+      ? s.sketches
+          .map(
+            (v) =>
+              '<div class="paper">' +
+              (s.images[v]
+                ? '<img class="sketchimage" src="' +
+                  esc(s.images[v]) +
+                  '" alt="' +
+                  name(v.split("/")[0]) +
+                  '">'
+                : sketchArt(v.split("/")[0])) +
+              "<h3>" +
+              name(v.split("/")[0]) +
+              "</h3><small>" +
+              u("day") +
+              " " +
+              esc(v.split("/")[1]) +
+              "</small></div>",
+          )
+          .join("")
+      : '<p class="empty">' +
+        tx(
+          "Your sketch leaves are still blank.|Листы для рисунков пока чисты.|Sinu visandilehed on veel tühjad.",
+        ) +
+        "</p>";
+  if (
+    tab === "cases" &&
+    s.offers.some((o) => ["open", "offered"].includes(o.status))
+  )
+    b += row(
+      "consult",
+      tx("Ask the messenger|Спросить у посыльного|Küsi käskjalalt"),
+      "talk",
+    );
+  if (tab === "cases")
+    b += s.offers.length
+      ? s.offers
+          .slice()
+          .reverse()
+          .map((o) =>
+            row(
+              "case/" + o.id,
+              tx(patterns[o.p].name),
+              "feather",
+              tx(caseStatus(o.status)),
+            ),
+          )
+          .join("")
+      : '<p class="empty">' +
+        tx(
+          "No invitations have arrived.|Приглашений пока нет.|Kutseid pole veel saabunud.",
+        ) +
+        "</p>";
+  return p(u("journal"), b, true);
+}
+function sketchArt(p: string) {
+  const i = town.findIndex((q) => q.id === p);
+  let paths = "";
+  for (let j = 0; j < 12; j++) {
+    const x = j * 22,
+      y = 34 + ((j * 11 + i * 7) % 29),
+      h = 15 + ((i + j * 7) % 16);
+    paths +=
+      '<path d="M' +
+      x +
+      " 86V" +
+      y +
+      "l10-" +
+      h +
+      " 11 " +
+      h +
+      "v" +
+      (86 - y) +
+      "M" +
+      (x + 2) +
+      " " +
+      (y + 3) +
+      'h16m-12 5v8m7-8v8"/>';
+  }
+  return (
+    '<svg style="width:100%;height:100px;color:#7e674b" viewBox="0 0 263 92" fill="none" stroke="currentColor" stroke-width="1">' +
+    paths +
+    "</svg>"
+  );
+}
+function sealArt(f: string, id: string) {
+  const reverse = f === "reverse",
+    edge = f === "edge",
+    w = edge ? 18 : 82;
+  return (
+    '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="metal"><stop stop-color="#b2b4a1"/><stop offset=".7" stop-color="#8d9180"/><stop offset="1" stop-color="#576259"/></radialGradient></defs><g transform="translate(60 60) rotate(-12)"><ellipse rx="' +
+    (w / 2 + 3) +
+    '" ry="45" fill="#35443d"/><ellipse rx="' +
+    w / 2 +
+    '" ry="43" fill="url(#metal)" stroke="#b1ae91" stroke-width="2"/>' +
+    (edge
+      ? '<path d="m-2-32 4 13-4 9 2 22" fill="none" stroke="#424c42"/>'
+      : f === "seal"
+        ? '<path d="m0-24 19 10-3 22-16 14-16-14-3-22z" fill="#78523a" stroke="#c19d72"/>'
+        : reverse
+          ? '<path d="m-18-15 9 30m4-33 9 30" stroke="#596457" stroke-width="4"/>'
+          : '<g fill="none" stroke="#556051" stroke-width="3"><circle r="23"/><circle r="6"/><path d="M0-23V-6m0 12v17m-23-23h17m12 0h17m-38-16 11 11m9 10 11 10m0-32L5-5m-10 10-11 11"/></g>') +
+    "</g></svg>"
+  );
+}
+function recordPanel() {
+  const r = records[detail],
+    f = s.facts.find((e) => e.id === detail);
+  if (!r) return journalPanel();
+  const obj = ["tally", "coins", "sealed", "tie"].includes(detail);
+  const sideDesc: Record<string, string> = {
+    face: r[2],
+    reverse:
+      detail === "tally"
+        ? "Two shallow cuts, side by side.|Две неглубокие насечки рядом.|Kaks madalat sälku kõrvuti."
+        : "The reverse catches the last light.|Оборот ловит последний свет.|Tagaküljele langeb viimane valgus.",
+    edge: "A worn edge, smooth beneath the thumb.|Кромка гладко стёрта под пальцем.|Pöidla all on serv siledaks kulunud.",
+    seal: "The impression is visible in raking light.|Оттиск виден в косом свете.|Külgvalguses on jäljend näha.",
+  };
+  return p(
+    tx(r[1]),
+    (obj
+      ? '<div class="coinart">' +
+        sealArt(face, detail) +
+        '</div><div class="tabs">' +
+        (["face", "reverse", "edge", "seal"] as const)
+          .map((k) => btn("face/" + k, u(k), "", face === k ? "active" : ""))
+          .join("") +
+        "</div>"
+      : "") +
+      '<article class="paper"><div class="papermark">' +
+      ic(obj ? "coin" : "feather") +
+      '</div><div class="overline">' +
+      tx(r[0]) +
+      "</div><h3>" +
+      tx(r[1]) +
+      "</h3><p>" +
+      (s.flags["ink" + detail]
+        ? "<mark>" + tx(obj ? sideDesc[face] : r[2]) + "</mark>"
+        : tx(obj ? sideDesc[face] : r[2])) +
+      "</p><small>" +
+      name(f?.where || s.place) +
+      " · " +
+      tm(f?.t ?? s.time) +
+      "</small></article>" +
+      (detail === "voice" || detail === "threadLine"
+        ? '<p class="muted">' +
+          u("nearby") +
+          " · " +
+          (f?.witness.length
+            ? f.witness.map((n) => cast[n].name).join(", ")
+            : u("none")) +
+          '</p><div class="actions">' +
+          act("voiceagain", u("replay")) +
+          "</div>"
+        : "") +
+      '<div class="actions">' +
+      act(
+        "mark",
+        tx(
+          s.flags["ink" + detail]
+            ? "Remove highlight|Убрать выделение|Eemalda märgistus"
+            : "Highlight passage|Выделить отрывок|Tõsta lõik esile",
+        ),
+      ) +
+      act("back", u("close")) +
+      "</div>",
+  );
+}
+function caseStatus(s: string) {
+  return (
+    {
+      open: "Open|Открыто|Avatud",
+      offered: "New invitation|Новое приглашение|Uus kutse",
+      declined: "Declined|Отклонено|Keeldutud",
+      private: "Private settlement|Частное соглашение|Erakokkulepe",
+      public: "Public hearing|Открытое слушание|Avalik istung",
+    } as Record<string, string>
+  )[s];
+}
+function casePanel() {
+  const o = s.offers.find((x) => x.id === selectedOffer);
+  if (!o) return journalPanel();
+  const c = patterns[o.p];
+  let b =
+    '<div class="overline">' +
+    tx(methods[c.method]) +
+    "</div><h3>" +
+    esc(personName(c.lead)) +
+    " · " +
+    name(c.place) +
+    "</h3><p>" +
+    tx(c.question) +
+    "</p>";
+  if (o.status === "offered")
+    b +=
+      '<div class="actions">' +
+      act("caseact/1", u("accept"), true) +
+      act("caseact/0", u("decline")) +
+      "</div>";
+  if (o.status === "open") {
+    b +=
+      row(
+        s.place === c.place ? "caseact/2" : "route/" + c.place,
+        tx(
+          "Examine the independent trace|Осмотреть след|Uuri sõltumatut jälge",
+        ),
+        "eye",
+        name(c.place),
+      ) +
+      row(
+        s.place === "hall" ? "caseact/3" : "route/hall",
+        tx(
+          "Consult the comparison record|Свериться с записью|Vaata võrdlusürikut",
+        ),
+        "book",
+        name("hall"),
+      );
+    if (o.route & 1) b += '<p class="paper">' + tx(c.proof) + "</p>";
+    if (o.route & 2) b += '<p class="paper">' + tx(c.alternative) + "</p>";
+    if (o.route && !o.proof) b += workbench(o.p);
+    if (o.proof)
+      b +=
+        "<p>" +
+        tx(c.cost) +
+        '</p><div class="actions">' +
+        act("caseact/4", tx(dilemmas[o.p][0])) +
+        act("caseact/5", tx(dilemmas[o.p][1])) +
+        "</div>";
+  } else if (o.status !== "offered")
+    b += '<p class="inset">' + tx(caseStatus(o.status)) + "</p>";
+  return p(tx(c.name), b);
+}
+function message(title: string, text: string) {
+  confirmTitle = title;
+  confirmText = text;
+  show("message");
+}
+function checkpoint() {
+  if (game) save("checkpoint", s);
+}
+function context() {
+  if (!s.inside && world?.doorRange() && sites.some((p) => p.id === s.place)) {
+    enter();
+    return;
+  }
+  show("context");
+}
+function enter() {
+  if (!accessible(s, s.place)) {
+    message(
+      name(),
+      tx(
+        "The household has turned the key. Come between 07:00 and 20:00.|Хозяева заперли дверь. Приходи с 07:00 до 20:00.|Pere on ukse lukustanud. Tule kella 07.00 ja 20.00 vahel.",
+      ),
+    );
+    return;
+  }
+  dispatch({ k: "travel", v: s.place, n: 1 });
+  sound.door();
+  resetScreen("context");
+}
+function runAction(k: string) {
+  if (!available(s).includes(k)) return;
+  const stage = ["orenB", "orenH"].includes(k)
+    ? "oren"
+    : ["feesP", "feesQ"].includes(k)
+      ? "fees"
+      : k === "synthesis"
+        ? "memory"
+        : "";
+  if (stage && !s.flags["argument" + stage]) {
+    hearingAction = k;
+    argumentKeys = [];
+    show("finding");
+    return;
+  }
+  const before = s;
+  const ap = () => {
+    if (s.uid !== before.uid || !available(s).includes(k)) return;
+    const major = [
+      "accuse",
+      "correct",
+      "feesP",
+      "feesQ",
+      "endP",
+      "endQ",
+      "endS",
+      "orenB",
+      "orenH",
+      "direct",
+      "share",
+    ];
+    if (major.includes(k)) checkpoint();
+    dispatch({ k, v: k === "sketch" ? world?.sketch() : undefined });
+    sound.cue(k);
+    if (k === "trace") {
+      show("pane");
+      return;
+    }
+    if (k === "pay" && s.flags.bid === "witness") {
+      message(
+        actionNameText(k),
+        tx(
+          "Eda pushes the coins back. “Bring a witness. Then we can speak.”|Эда отодвигает монеты. «Приведи свидетеля. Тогда поговорим».|Eda lükkab mündid tagasi. „Too tunnistaja. Siis räägime.”",
+        ),
+      );
+      return;
+    }
+    if (k === "bluff" && s.flags.bluff === "accepted") {
+      message(
+        actionNameText(k),
+        tx(
+          "Eda glances at the stamped sheet and unlatches the door. “His seal is good until he tells me otherwise.”|Эда смотрит на печать и отодвигает засов. «Печать в силе, пока он сам не опровергнет».|Eda vaatab pitserit ja avab riivi. „Tema pitser kehtib, kuni ta ise teisiti ütleb.”",
+        ),
+      );
+      return;
+    }
+    if (k === "beat") sound.phrase();
+    if (k.startsWith("trade:")) {
+      if (["cathedral", "keeper"].includes(s.place)) sound.note(293, 2, 0.15);
+      message(actionNameText(k), tx(trades[s.place][1]));
+      return;
+    }
+    if (k === "stones") {
+      show("stones");
+      return;
+    }
+    if (["invite", "passage", "millSteps", "innSteps"].includes(k)) {
+      stopVoice();
+      resetScreen();
+      toast(tx(feedback[k] || actionName(k)));
+      return;
+    }
+    if (k === "turn" || k.startsWith("read:")) {
+      detail = k === "turn" ? "voice" : k.slice(5);
+      face = "face";
+      show("record");
+      if (detail === "voice" || detail === "threadLine")
+        void speech(detail === "voice" ? "oren" : "nele");
+      return;
+    }
+    if (k === "sit" || k === "sitother" || k === "stand") {
+      resetScreen();
+      return;
+    }
+    if (k === "search" || feedback[k] || k === "aftermath" || k === "source") {
+      const line =
+        k === "aftermath"
+          ? afterLine()
+          : k === "source"
+            ? s.flags.traced === "ivo"
+              ? "“Ivo told me at the archive counter. You can ask him.”|«Иво сказал мне у стола в архиве. Спроси его».|„Ivo ütles mulle arhiivilaua juures. Küsi temalt.”"
+              : "“You said it yourself. Here at the counter.”|«Ты сам сказал. У этого стола».|„Sa ise ütlesid. Siin laua juures.”"
+            : feedback[k];
+      message(actionNameText(k), tx(line));
+      return;
+    }
+    paint();
+    toast(actionNameText(k) + " " + ic("check"));
+  };
+  const disclosure = ["direct", "share"].includes(k) ? confession : terms[k];
+  if (
+    disclosure ||
+    ["seal", "count", "withdraw", "stones", "discreet", "repay"].includes(k)
+  ) {
+    const term =
+      disclosure ||
+      (k === "stones"
+        ? "A completed round takes two town minutes. Leaving early is free.|Полная партия займёт две городские минуты. Уйти раньше можно бесплатно.|Lõppenud mäng võtab kaks linnaminutit. Pooleli jätmine on tasuta."
+        : actionName(k));
+    ask(
+      actionNameText(k),
+      "<p>" +
+        tx(term) +
+        "</p><small>" +
+        u("nearby") +
+        " · " +
+        hears() +
+        "</small>" +
+        (k === "open"
+          ? eventPreview((1440 + 480 - hour(s)) % 1440 || 1440)
+          : ""),
+      ap,
+    );
+  } else ap();
+}
+async function start(v: State) {
+  if (busy) return;
+  busy = true;
+  try {
+    if (!release) {
+      release = await acquire("auto");
+      if (!release) {
+        message(
+          u("saves"),
+          tx(
+            "This manuscript is open in another tab. Close that tab to resume here.|Рукопись открыта в другой вкладке. Закрой её, чтобы продолжить здесь.|Käsikiri on avatud teisel vahelehel. Siin jätkamiseks sulge teine vaheleht.",
+          ),
+        );
+        return;
+      }
+    }
+    stopVoice();
+    if (!settings.muted) void sound.unlock();
+    s = v;
+    s.dialogue = -1;
+    s.substantive = false;
+    game = true;
+    stack = [];
+    screen = "";
+    bookHint = 0;
+    clock = 0;
+    paint();
+    const host = document.querySelector<HTMLElement>(".scene")!;
+    if (!world || !world.host.isConnected) {
+      try {
+        const { World } = await import("./world.ts");
+        world = new World(host, s);
+        world.onPlace = paintHud;
+        world.onStep = () => sound.step(s.inside || s.place === "bridge");
+        controls(host);
+      } catch {
+        world = null;
+        host.style.background = "url(/art/veynholm.webp) center/cover";
+        toast(
+          tx(
+            "Illustrated navigation active. Explore through the map and location controls.|Включена навигация по иллюстрации. Используй карту и меню места.|Pildipõhine liikumine on aktiivne. Kasuta kaarti ja asukohamenüüd.",
+          ),
+        );
+      }
+    } else {
+      world.state = s;
+      world.sync(true);
+    }
+    if (world) world.paused = false;
+    prefs();
+    persist();
+    paintHud();
+    lastTime = performance.now();
+    if (s.seq === 0)
+      toast(
+        tx(
+          "Leena waits by the gate. Look around to speak with her.|Леена ждёт у ворот. Осмотрись, чтобы поговорить с ней.|Leena ootab väravas. Temaga rääkimiseks vaata ringi.",
+        ),
+      );
+  } finally {
+    busy = false;
+  }
+}
+function titleScreen() {
+  persist();
+  stopVoice();
+  if (world) {
+    world.paused = true;
+    world.dispose();
+    world = null;
+  }
+  release?.();
+  release = null;
+  game = false;
+  resetScreen();
+}
+let localClips: Promise<
+  Record<string, { file: string; text: string; voice: string; model: string }>
+> | null = null;
+async function speech(id: string) {
+  stopVoice();
+  if (settings.muted) return;
+  const token = session,
+    ctrl = new AbortController();
+  lastSpeech = ctrl;
+  try {
+    localClips ??= fetch("/voices/manifest.json")
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
+    const clip = (await localClips)[id + "/" + settings.voice];
+    const line =
+      id === "nele"
+        ? secondLine
+        : id === "oren"
+          ? confession
+          : id.startsWith("r")
+            ? reactions[id.slice(1)]
+            : cast[Number(id.slice(1))]?.line;
+    if (
+      clip &&
+      line &&
+      clip.text === tr(line, settings.voice) &&
+      /^[a-f0-9]{64}\.mp3$/.test(clip.file)
+    ) {
+      const r = await fetch("/voices/" + clip.file, { signal: ctrl.signal });
+      if (r.ok) {
+        const b = await r.blob();
+        if (token === session) sound.play(b);
+        return;
+      }
+    }
+    if (settings.offline || token !== session) return;
+    const resp = await live(
+      "speech",
+      { line: id, lang: settings.voice },
+      ctrl.signal,
+    );
+    if (
+      resp.ok &&
+      resp.headers.get("Content-Type")?.startsWith("audio/") &&
+      token === session
+    ) {
+      const b = await resp.blob();
+      if (token === session) sound.play(b);
+    }
+  } catch {}
+}
+const hostedGame = ["plague.vitautas.eu", "veynholm-plague.misterbottom.chatgpt.site"].includes(location.hostname);
+function hostedStatusText() {
+  const h=hostedStatus!;
+  const message=!h.configured ? "Live AI is waiting for the host’s OpenRouter key.|Для работы ИИ нужен ключ OpenRouter владельца.|Tehisaru ootab omaniku OpenRouteri võtit."
+    : !h.signedIn ? "Sign in to use live dialogue, decisions and speech.|Войдите для доступа к диалогам, решениям и озвучке ИИ.|Vestluste, otsuste ja kõne jaoks logi sisse."
+    : settings.offline ? "Offline play selected.|Выбран автономный режим.|Valitud on võrguühenduseta mäng."
+    : "Live AI enabled for this player.|Для этого игрока включён ИИ.|Tehisaru on selle mängija jaoks lubatud.";
+  return tx(message)+(h.signedIn?" · $"+Number(h.reserved||0).toFixed(4)+" "+tx("reserved|зарезервировано|broneeritud"):"");
+}
+async function refreshHosted() {
+  try {
+    const r=await fetch("/api/status",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+    const v=await r.json();
+    if(v.source!=="hosted"||typeof v.signedIn!=="boolean") return;
+    hostedStatus=v;
+    settings.offline=!v.live || localStorage.getItem("vey.hostedOffline")==="yes";
+    if(screen==="usage") paint();
+  } catch { /* The full authored game remains available without a connection. */ }
+}
+async function live(op: string, data: object, signal?: AbortSignal) {
+  const event = crypto.randomUUID();
+  const options = {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Veynholm": "play" },
+    body: JSON.stringify({ event, ...data }),
+    signal: signal ?? AbortSignal.timeout(14000),
+  };
+  const result = await fetch("/api/" + op, options);
+  if(hostedGame) {
+    if (op !== "active") {
+      lastService = result.ok
+        ? "Last request served by OpenRouter.|Последний запрос обработан OpenRouter.|Viimasele päringule vastas OpenRouter."
+        : "Last request used the local fallback.|Последний запрос перешёл в автономный режим.|Viimane päring kasutas kohalikku vastust.";
+    }
+    return result;
+  }
+  if (result.status !== 401) return result;
+  const renewed = await fetch("/index.html", {
+    cache: "no-store",
+    headers: { "X-Veynholm-Session": "renew" },
+    signal: options.signal,
+  });
+  return renewed.ok ? fetch("/api/" + op, options) : result;
+}
+function askReply(intent: string, typed = "") {
+  if (s.dialogue < 0) return;
+  const speaker = s.dialogue;
+  if (typed) draft = "";
+  let line = intent === "kin" ? ties[speaker] : replyLine(intent, s);
+  dispatch({ k: "reply", v: line });
+  dialogLine = line;
+  paint();
+  if (intent === "conditional") {
+    ask(
+      tx("Clarify the offer|Уточнить предложение|Täpsusta pakkumist"),
+      tx(
+        "Check Tomas’s claim first. No money changes hands. Any later payment needs a separate agreement.|Сначала проверить слова Томаса. Деньги не передаются. Любая оплата — отдельное соглашение.|Kontrolli esmalt Tomase väidet. Raha ei liigu. Hilisem makse vajab eraldi kokkulepet.",
+      ),
+      () => consequential(),
+    );
+    return;
+  }
+  if (["pay", "bluff"].includes(intent) && available(s).includes(intent)) {
+    runAction(intent);
+    return;
+  }
+  if (!settings.offline && ["work", "greet"].includes(intent)) {
+    const token = session,
+      uid = s.uid;
+    void live("dialogue", {
+      person: speaker,
+      lang: settings.lang,
+      intent: "work",
+    })
+      .then(async (r) => {
+        const v = await r.json();
+        if (
+          v.variant === 1 &&
+          s.uid === uid &&
+          session === token &&
+          screen === "dialog" &&
+          s.dialogue === speaker
+        ) {
+          dialogLine = cast[speaker].line;
+          paint();
+        }
+      })
+      .catch(() => {});
+  }
+}
+async function consequential() {
+  const token = session,
+    uid = s.uid,
+    seq = s.seq;
+  let reaction = "verify";
+  if (!settings.offline) {
+    try {
+      const r = await live("decision", {
+        person: 1,
+        intent: "conditional",
+        witness: residents(s).length > 1,
+      });
+      const data = await r.json();
+      if (["verify", "witness", "refuse"].includes(data.choice))
+        reaction = data.choice;
+    } catch {}
+  }
+  if (token !== session || uid !== s.uid || seq !== s.seq || s.dialogue !== 1)
+    return;
+  const line = reactions[reaction];
+  if (!settings.offline) {
+    try {
+      const r = await live("dialogue", {
+        person: 1,
+        intent: "reaction",
+        reaction,
+        lang: settings.lang,
+      });
+      const data = await r.json();
+      if (data.line && data.line !== tr(line, settings.lang))
+        throw Error("unapproved line");
+    } catch {}
+  }
+  if (token !== session || uid !== s.uid || seq !== s.seq || s.dialogue !== 1)
+    return;
+  dispatch({ k: "reaction", v: reaction });
+  dialogLine = line;
+  dispatch({ k: "reply", v: line });
+  paint();
+  void speech("r" + reaction);
+}
+
+async function handle(a: string) {
+  const [k, v] = a.split("/"),
+    n = Number(v);
+  if (k === "back") {
+    back();
+    return;
+  }
+  if (k === "yes") {
+    const fn = pending;
+    pending = () => {};
+    back();
+    fn();
+    return;
+  }
+  if (k === "sound") {
+    settings.muted = !settings.muted;
+    prefs();
+    if (!settings.muted) {
+      await sound.unlock();
+      sound.note(196, 1, 0.08);
+      if (!game) sound.phrase();
+    }
+    paint();
+    return;
+  }
+  if (k === "new") {
+    const fn = () =>
+      void start(fresh(crypto.getRandomValues(new Uint32Array(1))[0]));
+    if (load("auto"))
+      ask(
+        u("new"),
+        tx(
+          "Replace the current autosave? Manual manuscripts stay in Saved games.|Заменить текущее автосохранение? Ручные рукописи доступны в сохранениях.|Asenda praegune automaatsalvestus? Käsitsi salvestatud käsikirjad on salvestuste all.",
+        ),
+        fn,
+      );
+    else fn();
+    return;
+  }
+  if (k === "continue") {
+    const v = load("auto");
+    if (v) await start(v);
+    else {
+      show("saves");
+      toast(
+        tx(
+          "Begin a new game to create your first manuscript.|Начни новую игру, чтобы создать первую рукопись.|Esimese käsikirja loomiseks alusta uut mängu.",
+        ),
+      );
+    }
+    return;
+  }
+  if (k === "load") {
+    const slot = load(v);
+    if (slot) {
+      const fn = () => void start(slot);
+      if (game)
+        ask(
+          u("load"),
+          tx(
+            "Replace the active autosave with this manuscript?|Заменить текущее автосохранение этой рукописью?|Asenda praegune automaatsalvestus selle käsikirjaga?",
+          ),
+          fn,
+        );
+      else await start(slot);
+    }
+    return;
+  }
+  if (k === "save") {
+    const fn = () => {
+      save(v, s);
+      paint();
+      toast(u("saved"));
+    };
+    if (load(v))
+      ask(
+        u("save"),
+        tx(
+          "Overwrite this manuscript?|Перезаписать рукопись?|Kirjuta see käsikiri üle?",
+        ),
+        fn,
+      );
+    else fn();
+    return;
+  }
+  if (k === "export") {
+    const data = load(v);
+    if (!data) return;
+    const url = URL.createObjectURL(
+        new Blob([JSON.stringify(data)], { type: "application/json" }),
+      ),
+      l = document.createElement("a");
+    l.href = url;
+    l.download = "Veynholm-" + v + ".json";
+    l.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1200);
+    return;
+  }
+  if (k === "import") {
+    document.querySelector<HTMLInputElement>("#importfile")?.click();
+    return;
+  }
+  if (
+    [
+      "access",
+      "controls",
+      "settings",
+      "language",
+      "saves",
+      "pause",
+      "map",
+      "journal",
+      "time",
+      "context",
+      "usage",
+    ].includes(k)
+  ) {
+    if (k === "context") {
+      context();
+      return;
+    }
+    show(k);
+    if (k === "usage" && hostedGame) { await refreshHosted(); return; }
+    if (k === "usage") {
+      try {
+        const r = await fetch("/api/status", { credentials: "same-origin" }),
+          v = await r.json();
+        usageText =
+          tx(
+            v.live
+              ? "Private gateway ready|Частный шлюз готов|Privaatne lüüs valmis"
+              : "Authored offline dialogue|Авторские автономные реплики|Kohalikud kirjutatud repliigid",
+          ) +
+          " · $" +
+          Number(v.reserved || 0).toFixed(4) +
+          " " +
+          tx("reserved|зарезервировано|broneeritud");
+        if (screen === "usage") paint();
+      } catch {}
+    }
+    return;
+  }
+  if (k === "home") {
+    titleScreen();
+    return;
+  }
+  if (k === "resume") {
+    resetScreen();
+    return;
+  }
+  if (k === "route") {
+    selectedSite = v;
+    show("route");
+    return;
+  }
+  if (k === "walk") {
+    dispatch({ k: "wait", n: walkCost(v) });
+    dispatch({ k: "travel", v });
+    stopVoice();
+    resetScreen("context");
+    return;
+  }
+  if (k === "enter") {
+    enter();
+    return;
+  }
+  if (k === "exit") {
+    dispatch({ k: "travel", v: s.place });
+    resetScreen();
+    return;
+  }
+  if (k === "do") {
+    runAction(a.slice(3));
+    return;
+  }
+  if (k === "wait") {
+    ask(
+      u("time"),
+      "<p>" +
+        tm() +
+        " → " +
+        tm(s.time + n) +
+        " · " +
+        n +
+        " " +
+        tx("town minutes|гор. мин.|linnaminutit") +
+        "</p>" +
+        eventPreview(n),
+      () => {
+        dispatch({ k: "wait", n });
+        resetScreen();
+        toast(u("day") + " " + day(s) + " · " + tm());
+      },
+    );
+    return;
+  }
+  if (k === "traceloop") {
+    mistPane(true);
+    return;
+  }
+  if (k === "evidencearg") {
+    argumentKeys = [v];
+    paint();
+    return;
+  }
+  if (k === "argue") {
+    const stage =
+      hearingAction === "synthesis"
+        ? "memory"
+        : hearingAction.startsWith("fees")
+          ? "fees"
+          : "oren";
+    if (!argumentKeys.length) {
+      toast(
+        tx(
+          "Select a passage first.|Сначала выбери отрывок.|Vali esmalt üks lõik.",
+        ),
+      );
+      return;
+    }
+    if (
+      !dispatch({ k: "finding", v: stage + "/" + argumentKeys[0] + "/" + v })
+    ) {
+      toast(
+        tx(
+          "That reading leaves the dated record unexplained.|При таком чтении дата остаётся необъяснимой.|See tõlgendus ei selgita kuupäevaga kannet.",
+        ),
+      );
+      return;
+    }
+    back();
+    runAction(hearingAction);
+    return;
+  }
+  if (k === "record") {
+    detail = v;
+    face = "face";
+    show("record");
+    return;
+  }
+  if (k === "face") {
+    face = v;
+    paint();
+    return;
+  }
+  if (k === "voiceagain") {
+    void speech(detail === "threadLine" ? "nele" : "oren");
+    toast(tx(detail === "threadLine" ? secondLine : confession));
+    return;
+  }
+  if (k === "hint") {
+    bookHint = Math.min(3, bookHint + 1);
+    paint();
+    return;
+  }
+  if (k === "tab") {
+    tab = v;
+    paint();
+    return;
+  }
+  if (k === "link") {
+    const val = (id: string) =>
+      document.querySelector<HTMLSelectElement>("#" + id)!.value;
+    if (
+      dispatch({
+        k: "link",
+        v: val("pinA") + "/" + val("pinB") + "/" + val("rel"),
+      })
+    )
+      paint();
+    else
+      toast(
+        tx(
+          "Choose two different entries.|Выбери две разные записи.|Vali kaks eri sissekannet.",
+        ),
+      );
+    return;
+  }
+  if (k === "editlink") {
+    const l = s.links[n],
+      types = ["supports", "conflicts", "may"];
+    dispatch({ k: "relation", n, v: types[(types.indexOf(l.kind) + 1) % 3] });
+    paint();
+    return;
+  }
+  if (k === "mark") {
+    dispatch({ k: "highlight", v: detail });
+    paint();
+    return;
+  }
+  if (k === "unlink") {
+    dispatch({ k: "unlink", n });
+    paint();
+    return;
+  }
+  if (k === "notesave") {
+    dispatch({
+      k: "notes",
+      v: document.querySelector<HTMLTextAreaElement>("#notes")!.value,
+    });
+    toast(u("saved"));
+    return;
+  }
+  if (k === "asktheory") {
+    selectedTheory = n;
+    const l = s.links[n],
+      people = residents(s);
+    message(
+      u("pins"),
+      "<p>" +
+        tx(records[l.a][2]) +
+        "</p><p>" +
+        tx(records[l.b][2]) +
+        "</p><small>" +
+        u("nearby") +
+        " · " +
+        hears() +
+        "</small>" +
+        people
+          .map((c) => row("sharetheory/" + c.id, esc(personName(c.id)), "talk"))
+          .join(""),
+    );
+    return;
+  }
+  if (k === "sharetheory") {
+    const l = s.links[selectedTheory];
+    ask(
+      u("confirmtitle"),
+      tx(records[l.a][2]) +
+        "<br>" +
+        tx(records[l.b][2]) +
+        "<br>" +
+        u("nearby") +
+        " · " +
+        hears(),
+      () => {
+        if (dispatch({ k: "talk", n })) {
+          dispatch({ k: "disclose", n: selectedTheory });
+          dialogLine = n === 4 ? records.custom[2] : replyLine("clarify", s);
+          dispatch({ k: "reply", v: dialogLine });
+          show("dialog");
+        }
+      },
+    );
+    return;
+  }
+  if (k === "talk") {
+    if (dispatch({ k: "talk", n })) {
+      draft = "";
+      dialogLine = s.people["met" + n] > 1 ? ties[n] : cast[n].line;
+      show("dialog");
+      if (dialogLine === cast[n].line) void speech("p" + n);
+    }
+    return;
+  }
+  if (k === "privacy") {
+    dispatch({ k: "privacy" });
+    paint();
+    return;
+  }
+  if (k === "reply") {
+    askReply(v);
+    return;
+  }
+  if (k === "replay") {
+    const line = dialogLine || cast[s.dialogue].line;
+    if (line === cast[s.dialogue].line) void speech("p" + s.dialogue);
+    else if (Object.values(reactions).includes(line))
+      void speech(
+        "r" + Object.keys(reactions).find((k) => reactions[k] === line),
+      );
+    else stopVoice();
+    toast(tx(line));
+    return;
+  }
+  if (k === "stone") {
+    dispatch({ k: "stone", n });
+    sound.note(520, 0.08, 0.04);
+    paint();
+    return;
+  }
+  if (k === "rematch") {
+    dispatch({ k: "stones" });
+    paint();
+    return;
+  }
+  if (k === "consult") {
+    const offered = s.offers.filter((o) =>
+      ["open", "offered"].includes(o.status),
+    );
+    if (!offered.length) return;
+    const token = session,
+      uid = s.uid;
+    let focus = offered.find((o) => o.id === s.flags.caseFocus) || offered[0];
+    if (!settings.offline && offered.length > 1 && !s.flags.caseFocus) {
+      try {
+        const r = await live("dialogue", {
+          intent: "director",
+          lang: settings.lang,
+          eligible: offered.map((o) => o.p),
+        });
+        const result = await r.json();
+        focus = offered.find((o) => o.p === result.index) || focus;
+      } catch {}
+    }
+    if (token !== session || uid !== s.uid) return;
+    dispatch({ k: "focuscase", v: focus.id });
+    selectedOffer = focus.id;
+    answer = [];
+    show("case");
+    return;
+  }
+  if (k === "case") {
+    selectedOffer = v;
+    answer = [];
+    sightTarget = 1;
+    sightRaised = false;
+    show("case");
+    return;
+  }
+  if (k === "caseact") {
+    const f = () => {
+      dispatch({ k: "case", v: selectedOffer, n });
+      paint();
+    };
+    if (n === 4 || n === 5) {
+      const o = s.offers.find((x) => x.id === selectedOffer)!;
+      ask(
+        tx(caseStatus(n === 4 ? "private" : "public")),
+        tx(patterns[o.p].cost),
+        f,
+      );
+    } else f();
+    return;
+  }
+  if (k === "piece") {
+    const o = s.offers.find((x) => x.id === selectedOffer);
+    if (!o) return;
+    const method = patterns[o.p].method;
+    if ([1, 3, 5].includes(method)) answer = [n];
+    else if (method === 2 && answer.includes(n))
+      answer = answer.filter((x) => x !== n);
+    else if (!answer.includes(n)) answer.push(n);
+    paint();
+    return;
+  }
+  if (k === "order") {
+    const i = answer.indexOf(n);
+    if (i >= 0) {
+      answer.splice(i, 1);
+      answer.splice(i === 0 ? answer.length : i - 1, 0, n);
+      paint();
+    }
+    return;
+  }
+  if (k === "sight") {
+    sightTarget = n;
+    answer = [n];
+    paint();
+    return;
+  }
+  if (k === "liftcloth") {
+    sightRaised = !sightRaised;
+    paint();
+    return;
+  }
+  if (k === "explainword") {
+    const o = s.offers.find((x) => x.id === selectedOffer),
+      el = document.querySelector<HTMLInputElement>("#wordanswer");
+    if (o && el) {
+      const v = wordAnswer(o.p, el.value);
+      if (v >= 0) {
+        answer = [v];
+        paint();
+      } else
+        toast(
+          tx(
+            "Choose the passage closest to your meaning.|Выбери отрывок, который ближе по смыслу.|Vali tähenduselt lähim lõik.",
+          ),
+        );
+    }
+    return;
+  }
+  if (k === "resetpieces") {
+    answer = [];
+    paint();
+    return;
+  }
+  if (k === "deduce") {
+    if (
+      dispatch({
+        k: "deduce",
+        v:
+          selectedOffer +
+          ":" +
+          normalizedAnswer(
+            s.offers.find((o) => o.id === selectedOffer)!.p,
+            answer,
+          ).join(","),
+      })
+    )
+      paint();
+    else
+      toast(
+        tx(
+          "The evidence does not fit that reconstruction.|Улики не сходятся с этой версией.|Tõendid ei sobi selle lahendusega.",
+        ),
+      );
+    return;
+  }
+}
+app.addEventListener("click", (e) => {
+  const target = (e.target as Element).closest<HTMLElement>("[data-a]");
+  if (!target || busy) return;
+  void handle(target.dataset.a!);
+});
+app.addEventListener("submit", (e) => {
+  if ((e.target as Element).id === "sayform") {
+    e.preventDefault();
+    const input = document.querySelector<HTMLInputElement>("#draft")!;
+    if (input.value.trim()) askReply(localIntent(input.value, s), input.value);
+  }
+});
+app.addEventListener("change", async (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.id === "importfile") {
+    const file = el.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 1500000) throw Error();
+      const v = parseSave(await file.text());
+      ask(
+        u("import"),
+        tx(
+          "Restore this manuscript as your active autosave?|Восстановить рукопись как текущее автосохранение?|Taasta see käsikiri aktiivse automaatsalvestusena?",
+        ),
+        () => void start(v),
+      );
+    } catch {
+      toast(
+        tx(
+          "Invalid manuscript. Your saves are intact.|Неверная рукопись. Сохранения целы.|Vigane käsikiri. Salvestused on alles.",
+        ),
+      );
+    }
+    return;
+  }
+  const k = el.dataset.pref;
+  if (!k) return;
+  if (k==="offline" && hostedGame) {
+    localStorage.setItem("vey.hostedOffline",el.checked?"yes":"no");
+    if (!hostedStatus?.live) el.checked=true;
+  }
+  rememberDraft();
+  Object.assign(settings, {
+    [k]:
+      el.type === "checkbox"
+        ? el.checked
+        : el.type === "range"
+          ? Number(el.value)
+          : el.value,
+  });
+  prefs();
+  paint();
+});
+function joystick() {
+  const j = document.querySelector<HTMLElement>(".joystick");
+  if (!j || !world) return;
+  let id = -1;
+  const update = (e: PointerEvent) => {
+    if (e.pointerId !== id || !world) return;
+    const r = j.getBoundingClientRect(),
+      x = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / 40)),
+      y = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / 40));
+    world.move = { x, z: -y };
+    j.firstElementChild?.setAttribute(
+      "style",
+      "transform:translate(" + x * 24 + "px," + y * 24 + "px)",
+    );
+  };
+  j.onpointerdown = (e) => {
+    id = e.pointerId;
+    j.setPointerCapture(id);
+    update(e);
+  };
+  j.onpointermove = update;
+  j.onpointerup = j.onpointercancel = () => {
+    id = -1;
+    if (world) world.move = { x: 0, z: 0 };
+    j.firstElementChild?.removeAttribute("style");
+  };
+}
+function controls(host: HTMLElement) {
+  let drag = -1,
+    x = 0,
+    y = 0;
+  host.addEventListener("pointerdown", (e) => {
+    if (screen) return;
+    drag = e.pointerId;
+    x = e.clientX;
+    y = e.clientY;
+    host.setPointerCapture(drag);
+  });
+  host.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== drag || screen || document.pointerLockElement) return;
+    world?.look(e.clientX - x, e.clientY - y);
+    x = e.clientX;
+    y = e.clientY;
+  });
+  host.addEventListener("pointerup", () => (drag = -1));
+  host.addEventListener("pointercancel", () => (drag = -1));
+  host.addEventListener("dblclick", () => {
+    if (!screen) host.requestPointerLock?.()?.catch(() => {});
+  });
+}
+document.addEventListener("mousemove", (e) => {
+  if (document.pointerLockElement && !screen)
+    world?.look(e.movementX, e.movementY);
+});
+window.addEventListener("keydown", (e) => {
+  const input =
+    e.target instanceof HTMLInputElement ||
+    e.target instanceof HTMLTextAreaElement ||
+    e.target instanceof HTMLSelectElement;
+  if (e.key === "Escape") {
+    e.preventDefault();
+    if (screen) back();
+    else if (game) show("pause");
+    return;
+  }
+  if (input) return;
+  if (screen && e.key === "Tab") {
+    const focus = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          ".layer button,.layer input:not(.hidden),.layer textarea,.layer select",
+        ),
+      ).filter((e) => e.offsetParent !== null),
+      first = focus[0],
+      last = focus.at(-1);
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last?.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first?.focus();
+    }
+    return;
+  }
+  if (screen === "dialog") {
+    if (["1", "2", "3"].includes(e.key))
+      askReply(["work", "kin", "brother"][Number(e.key) - 1]);
+    if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
+      document.querySelector<HTMLInputElement>("#draft")?.focus();
+    }
+    return;
+  }
+  if (!game || screen || e.repeat) return;
+  if (
+    [
+      "KeyW",
+      "KeyS",
+      "KeyA",
+      "KeyD",
+      "ArrowUp",
+      "ArrowDown",
+      "ArrowLeft",
+      "ArrowRight",
+    ].includes(e.code)
+  ) {
+    e.preventDefault();
+    world?.keys.add(e.code);
+  }
+  if (e.code === "KeyE") context();
+  if (e.code === "KeyJ") show("journal");
+  if (e.code === "KeyM") show("map");
+});
+window.addEventListener("keyup", (e) => world?.keys.delete(e.code));
+window.addEventListener("blur", () => {
+  world?.keys.clear();
+  if (world) world.move = { x: 0, z: 0 };
+  persist();
+});
+document.addEventListener("visibilitychange", () => {
+  lastTime = performance.now();
+  if (document.hidden) {
+    persist();
+    stopVoice();
+    void sound.ctx?.suspend();
+  } else if (!settings.muted) void sound.ctx?.resume();
+});
+window.addEventListener("pagehide", () => persist());
+history.replaceState({ veyBase: true }, "");
+history.pushState({ veyScreen: true }, "");
+window.addEventListener("popstate", () => {
+  if (screen) back();
+  else if (game) show("pause");
+  history.pushState({ veyScreen: true }, "");
+});
+function frame(now: number) {
+  const dt = Math.max(0, Math.min(1, (now - lastTime) / 1000));
+  lastTime = now;
+  if (game && !document.hidden && !screen) {
+    clock += dt;
+    saveTick += dt;
+    const prev = Math.floor(s.time);
+    advance(s, dt * 0.1);
+    if (world) {
+      world.state = s;
+      world.paused = false;
+      world.draw(Math.min(dt, 0.12));
+    }
+    sound.scene(s.time, s.x, s.z, s.inside, s.weather === "rain");
+    if (Math.floor(s.time) !== prev) {
+      const h = document.querySelector(".hudtime");
+      if (h)
+        h.textContent =
+          tr(ui.day, settings.lang) +
+          " " +
+          day(s) +
+          " · " +
+          tm() +
+          " · " +
+          tr(ui[s.weather as "rain"], settings.lang);
+      if (settings.captions && Math.floor(s.time) % 10 === 0) {
+        const el = document.createElement("div");
+        el.className = "caption";
+        el.textContent = tr(
+          s.place === "market"
+            ? "Fiddle under the arcade|Скрипка под аркадой|Viiul kaaristu all"
+            : s.place === "bridge"
+              ? "Wheel to the west|Колесо на западе|Ratas läänes"
+              : "Rain on tiles|Дождь по черепице|Vihm katusekividel",
+          settings.lang,
+        );
+        document.querySelector(".hud")?.append(el);
+        clearTimeout(tipTimer);
+        tipTimer = window.setTimeout(() => el.remove(), 3000);
+      }
+    }
+    if (saveTick >= 5) {
+      saveTick = 0;
+      persist();
+      if (!settings.offline && Math.floor(clock / 15) !== s.cursor) {
+        s.cursor = Math.floor(clock / 15);
+        void live("active", {}).catch(() => {});
+      }
+    }
+  } else if (
+    game &&
+    world &&
+    world.last !== (s.flags.tunnel ? "tunnel" : s.inside ? s.place : "outside")
+  )
+    world.draw(0);
+  requestAnimationFrame(frame);
+}
+prefs();
+paint();
+if (hostedGame) void refreshHosted();
+requestAnimationFrame(frame);
+if ("serviceWorker" in navigator) {
+  void navigator.serviceWorker
+    .register("/sw.js")
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => {
+      cacheStatus = tx(
+        "Offline edition ready · town, records and dialogue|Автономная версия готова · город, записи и беседы|Võrguühenduseta versioon valmis · linn, ürikud ja vestlused",
+      );
+    })
+    .catch(() => {
+      cacheStatus = tx(
+        "Offline installation unavailable on this origin.|Автономная установка недоступна на этом адресе.|Sellel aadressil pole võrguühenduseta paigaldus saadaval.",
+      );
+    });
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data?.type === "cache")
+      cacheStatus = esc(e.data.done) + " / " + esc(e.data.total);
+  });
+}
+
+function workbench(id: number) {
+  const c = patterns[id];
+  let b =
+    '<div class="paper"><div class="overline">' +
+    tx(methods[c.method]) +
+    "</div>";
+  const subset = [2, 0, 1],
+    pick = (i: number) =>
+      btn(
+        "piece/" + i,
+        (answer.includes(i) ? "✓ " : "") + tx(c.pieces[i]),
+        "",
+        "choice",
+      );
+  if (c.method === 0 || c.method === 4) {
+    b +=
+      "<p>" +
+      tx(
+        c.method === 0
+          ? "Place the events in order. Move a placed slip up to revise the interval.|Разложи события по времени. Сдвигай листки вверх для проверки интервала.|Järjesta sündmused. Nihuta sedeleid üles, et vahemikku muuta."
+          : "Arrange the holders in order. Follow each item separately.|Расположи владельцев по порядку. Проследи каждый предмет отдельно.|Järjesta hoidjad. Jälgi iga eset eraldi.",
+      ) +
+      "</p>";
+    if (c.method === 4)
+      b +=
+        "<small>" +
+        tx(
+          id === 4
+            ? "Box · on the road / Key · desk / Seal · unbroken|Ларец · в пути / Ключ · стол / Печать · цела|Kast · teel / Võti · laual / Pitser · terve"
+            : "Box · keeper / Key · returned / Seal · wax impression|Ларец · у привратницы / Ключ · возвращён / Печать · оттиск|Kast · vahi käes / Võti · tagastatud / Pitser · vahajäljend",
+        ) +
+        "</small>";
+    b +=
+      "</div>" +
+      subset
+        .filter((i) => !answer.includes(i))
+        .map(pick)
+        .join("") +
+      '<ol class="ordered">' +
+      answer
+        .map(
+          (i) =>
+            "<li>" +
+            btn("order/" + i, "↑ " + tx(c.pieces[i]), "", "choice") +
+            "</li>",
+        )
+        .join("") +
+      "</ol>";
+  } else if (c.method === 2) {
+    const sum = answer.reduce((v, i) => v + caseBalances[id][i], 0);
+    b +=
+      "<p>" +
+      tx("Paid|Уплачено|Makstud") +
+      " " +
+      caseTotals[id] +
+      " &nbsp; − &nbsp; " +
+      tx("Matched|Сверено|Sobitatud") +
+      " " +
+      sum +
+      " &nbsp; = &nbsp; <strong>" +
+      String(caseTotals[id] - sum) +
+      "</strong></p><small>" +
+      tx(
+        "Match the original charges. Tap again to remove a counterfoil.|Сопоставь исходные начисления. Повторное нажатие убирает корешок.|Sobita algsed tasud. Uuesti vajutades eemaldad kontsu.",
+      ) +
+      "</small></div>" +
+      subset.map(pick).join("");
+  } else if (c.method === 3) {
+    const v = views[id === 3 ? 0 : 1],
+      index = id === 3 ? 0 : 1,
+      isVisible = visible(index, sightTarget, sightRaised),
+      heights = id === 3 ? [1.67, 0.62, 1.95] : [0.27, 1.43, 3.8],
+      target = heights[sightTarget],
+      y = (h: number) => 115 - h * 24,
+      wallX =
+        35 + (220 * (v.barrierZ - v.observerZ)) / (v.targetZ - v.observerZ);
+    b +=
+      '<svg class="planview" viewBox="0 0 295 130"><path d="M15 115H280" stroke="#67593c"/><circle cx="35" cy="' +
+      y(v.eye) +
+      '" r="4" fill="#59442d"/><path d="M35 ' +
+      y(v.eye) +
+      " L255 " +
+      y(target) +
+      '" stroke="#5d705e" stroke-dasharray="4 2" fill="none"/><path d="M' +
+      wallX +
+      " " +
+      y(id === 3 && sightRaised ? 3 : v.bottom) +
+      "V" +
+      y(id === 3 && sightRaised ? 3.15 : v.top) +
+      '" stroke="#935e3b" stroke-width="8"/><circle cx="255" cy="' +
+      y(target) +
+      '" r="4" fill="#70573b"/></svg><small>' +
+      tx(
+        isVisible
+          ? "Visible along the cord|Видно вдоль шнура|Nööri sihis nähtav"
+          : "The barrier crosses the cord|Преграда пересекает шнур|Tõke lõikab nööri sihti",
+      ) +
+      "</small></div>" +
+      c.pieces
+        .map((t, i) =>
+          btn(
+            "sight/" + i,
+            (sightTarget === i ? "✓ " : "") + tx(t),
+            "",
+            "choice",
+          ),
+        )
+        .join("") +
+      (id === 3
+        ? row(
+            "liftcloth",
+            tx(
+              sightRaised
+                ? "Lower the cloth|Опустить ткань|Langeta riie"
+                : "Raise the cloth|Поднять ткань|Tõsta riie",
+            ),
+            "eye",
+          )
+        : "");
+  } else if (c.method === 1) {
+    b +=
+      "<p>" +
+      tx(
+        "Compare the speakers in order. Select the retelling that introduced a new claim.|Сопоставь слова по порядку. Выбери пересказ, в котором появилось новое утверждение.|Võrdle kõnelejaid järjest. Vali uusi väiteid lisav ümberjutustus.",
+      ) +
+      "</p></div>" +
+      c.pieces
+        .map((t, i) =>
+          btn(
+            "piece/" + i,
+            '<span class="num">' +
+              ["I", "II", "III"][i] +
+              "</span><span>“" +
+              tx(t) +
+              "”</span>" +
+              (answer.includes(i) ? " ✓" : ""),
+            "",
+            "choice",
+          ),
+        )
+        .join("");
+  } else {
+    b +=
+      "<p>" +
+      tx(c.question) +
+      "</p></div>" +
+      subset.map(pick).join("") +
+      '<div class="inputrow"><input id="wordanswer" maxlength="80" placeholder="' +
+      tx("Equivalent wording|Своими словами|Samaväärne sõnastus") +
+      '">' +
+      btn("explainword", u("choose"), "", "") +
+      "</div>";
+  }
+  return (
+    b +
+    '<div class="actions">' +
+    act("resetpieces", tx("Clear|Очистить|Tühjenda")) +
+    act(
+      "deduce",
+      tx("Test finding|Проверить вывод|Kontrolli järeldust"),
+      true,
+    ) +
+    "</div>"
+  );
+}
+
+function findingPanel() {
+  const stage =
+      hearingAction === "synthesis"
+        ? "memory"
+        : hearingAction.startsWith("fees")
+          ? "fees"
+          : "oren",
+    keys =
+      stage === "memory"
+        ? ["primer", "memory", "swatch"]
+        : stage === "fees"
+          ? ["books", "halves"]
+          : ["wage", "repair", "sander", "receipt", "doors", "tie", "rota"];
+  const readings: Record<string, string> =
+    stage === "memory"
+      ? {
+          prior:
+            "The words were taken down while he lived.|Слова записали ещё при его жизни.|Sõnad pandi kirja tema eluajal.",
+          later:
+            "The apology was first written after burial.|Извинение впервые записано после похорон.|Vabandus pandi kirja alles pärast matust.",
+        }
+      : stage === "fees"
+        ? {
+            two: "Two separate payments|Два разных платежа|Kaks eraldi makset",
+            one: "One payment appears on both slips.|Один платёж повторён на двух листках.|Üks makse esineb mõlemal sedelil.",
+          }
+        : {
+            family:
+              "The wage name belongs to a living relative.|Имя в ведомости принадлежит живому родственнику.|Palganimi kuulub elavale sugulasele.",
+            house:
+              "The address could belong to the lay house.|Обращение могло относиться к члену общины.|Pöördumine võib tähendada vennaskonna liiget.",
+            old: "The promise is older than the deposit.|Обещание старше вклада.|Lubadus on rahast vanem.",
+            lie: "Oren gave misleading directions.|Орен намеренно запутал путь.|Oren andis eksitavaid juhiseid.",
+          };
+  let b =
+    "<p>" +
+    tx(
+      stage === "memory"
+        ? "Your hand finds the notches before you look down. Which account explains that familiarity?|Рука находит насечки прежде, чем ты опускаешь взгляд. Какая запись это объясняет?|Su käsi leiab sälgud juba enne pilku. Milline ütlus seletab tuttavlikkust?"
+        : stage === "fees"
+          ? "Alma sets her receipts side by side. What should the balance show?|Альма кладёт расписки рядом. Каким должен быть итог?|Alma paneb kviitungid kõrvuti. Milline peab olema saldo?"
+          : "Ivo lays the book open. “Which line should we put beside the name?”|Иво раскрывает книгу. «Какую строку поставить рядом с именем?»|Ivo avab raamatu. „Millise rea paneme nime kõrvale?”",
+    ) +
+    '</p><div class="overline">' +
+    u("sources") +
+    "</div>" +
+    keys
+      .filter((k) => has(s, k))
+      .map((k) =>
+        btn(
+          "evidencearg/" + k,
+          (argumentKeys[0] === k ? "✓ " : "") + tx(records[k][1]),
+          "book",
+          "choice",
+        ),
+      )
+      .join("");
+  if (argumentKeys[0])
+    b +=
+      '<div class="paper"><p>' +
+      tx(records[argumentKeys[0]][2]) +
+      '</p></div><div class="choices">' +
+      Object.entries(readings)
+        .map(([k, l]) => btn("argue/" + k, tx(l), "feather", "choice"))
+        .join("") +
+      "</div>";
+  return p(actionNameText(hearingAction), b, true);
+}
+
+function mistPane(loop = false) {
+  const c = document.querySelector<HTMLCanvasElement>("#mist");
+  if (!c) return;
+  const ctx = c.getContext("2d")!;
+  if (!loop) {
+    ctx.fillStyle = "#b9ccbded";
+    ctx.fillRect(0, 0, c.width, c.height);
+  }
+  ctx.lineCap = "round";
+  ctx.lineWidth = 13;
+  const point = (e: PointerEvent) => {
+    const r = c.getBoundingClientRect();
+    return [
+      ((e.clientX - r.left) * c.width) / r.width,
+      ((e.clientY - r.top) * c.height) / r.height,
+    ];
+  };
+  let last: number[] | null = null;
+  const stroke = (x: number, y: number) => {
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath();
+    ctx.moveTo(last?.[0] ?? x, last?.[1] ?? y);
+    ctx.lineTo(x + 0.01, y);
+    ctx.stroke();
+    last = [x, y];
+  };
+  c.onpointerdown = (e) => {
+    c.setPointerCapture(e.pointerId);
+    const [x, y] = point(e);
+    stroke(x, y);
+  };
+  c.onpointermove = (e) => {
+    if (last) {
+      const [x, y] = point(e);
+      stroke(x, y);
+    }
+  };
+  c.onpointerup = c.onpointercancel = () => {
+    last = null;
+  };
+  if (loop) {
+    for (let i = 0; i < 80; i++) {
+      const a = (i / 79) * Math.PI * 2;
+      stroke(260 + Math.cos(a) * 72, 125 + Math.sin(a) * 66);
+    }
+    last = null;
+    return;
+  }
+  const timer = window.setInterval(() => {
+    if (!c.isConnected) {
+      clearInterval(timer);
+      return;
+    }
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "rgba(185,204,189,.045)";
+    ctx.fillRect(0, 0, c.width, c.height);
+  }, 230);
+}

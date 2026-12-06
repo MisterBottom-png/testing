@@ -1,0 +1,397 @@
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  renameSync,
+  openSync,
+  closeSync,
+  unlinkSync,
+} from "node:fs";
+import { dirname } from "node:path";
+export const ids = {
+  dialogue: process.env.DIALOGUE_MODEL || "google/gemini-2.5-flash-lite",
+  decision: process.env.DECISION_MODEL || "typesafe/jev-1.14",
+  speech: process.env.SPEECH_MODEL || "elevenlabs/eleven-v4-turbo",
+};
+export const voices = [
+  "sarah",
+  "matilda",
+  "daniel",
+  "alice",
+  "george",
+  "lily",
+  "brian",
+];
+export const API = "https://openrouter.ai/api/";
+const catalogCache = new Map();
+export async function catalogue(kind, fetcher = fetch) {
+  const cached = catalogCache.get(kind);
+  if (cached && Date.now() - cached.at < 300000 && fetcher === fetch)
+    return cached.model;
+  const m = { speech: "speech", decision: "decisions", dialogue: "text" }[kind],
+    r = await fetcher(API + "v1/models?output_modalities=" + m, {
+      signal: AbortSignal.timeout(6000),
+      redirect: "manual",
+    });
+  if (!r.ok) throw Error("catalogue unavailable");
+  const j = await r.json(),
+    model = j.data?.find((x) => x.id === ids[kind]);
+  if (!model) throw Error("model unavailable: " + ids[kind]);
+  if (fetcher === fetch) catalogCache.set(kind, { at: Date.now(), model });
+  return model;
+}
+export class Ledger {
+  constructor(file, now = () => Date.now()) {
+    this.file = file;
+    this.now = now;
+    this.data = existsSync(file)
+      ? JSON.parse(readFileSync(file, "utf8"))
+      : { elapsed: 0, last: 0, rows: [], seen: {} };
+    if (!Array.isArray(this.data.rows) || typeof this.data.elapsed !== "number")
+      throw Error("ledger unavailable");
+  }
+  flush() {
+    mkdirSync(dirname(this.file), { recursive: true });
+    writeFileSync(this.file + ".tmp", JSON.stringify(this.data), {
+      mode: 0o600,
+    });
+    renameSync(this.file + ".tmp", this.file);
+  }
+  transaction(fn) {
+    mkdirSync(dirname(this.file), { recursive: true });
+    const lock = this.file + ".lock",
+      fd = openSync(lock, "wx", 0o600);
+    try {
+      if (existsSync(this.file))
+        this.data = JSON.parse(readFileSync(this.file, "utf8"));
+      const value = fn();
+      this.flush();
+      return value;
+    } finally {
+      closeSync(fd);
+      unlinkSync(lock);
+    }
+  }
+  tick() {
+    const n = this.now();
+    this.data.elapsed += this.data.last
+      ? Math.max(0, Math.min(n - this.data.last, 20000))
+      : 0;
+    this.data.last = n;
+    this.data.rows = this.data.rows.filter(
+      (r) => r.active > this.data.elapsed - 3600000,
+    );
+  }
+  touch() {
+    this.transaction(() => this.tick());
+  }
+  sum() {
+    return this.data.rows.reduce((a, r) => a + (r.actual ?? r.upper), 0);
+  }
+  total() {
+    if (existsSync(this.file))
+      this.data = JSON.parse(readFileSync(this.file, "utf8"));
+    return this.sum();
+  }
+  reserve(id, kind, upper, model) {
+    return this.transaction(() => {
+      this.tick();
+      if (
+        !Number.isFinite(upper) ||
+        upper <= 0 ||
+        Object.hasOwn(this.data.seen, id) ||
+        this.sum() + upper >= 0.18 ||
+        (kind === "speech" && this.sum() + upper > 0.14)
+      )
+        return null;
+      const row = {
+        id,
+        kind,
+        model,
+        rateVersion: "catalogue-v1",
+        active: this.data.elapsed,
+        upper,
+        status: "reserved",
+        units: 0,
+      };
+      this.data.rows.push(row);
+      this.data.seen[id] = true;
+      return row;
+    });
+  }
+  finish(row, actual, units, status) {
+    this.transaction(() => {
+      const stored = this.data.rows.find((r) => r.id === row.id);
+      if (!stored) return;
+      if (row.diagnostic) stored.diagnostic = row.diagnostic;
+      if (Number.isFinite(actual) && actual >= 0) stored.actual = actual;
+      stored.units = units;
+      stored.status = status;
+    });
+  }
+}
+export function boundedRate(model, kind, body) {
+  if (
+    !model.pricing ||
+    !["prompt", "completion"].every(
+      (k) =>
+        model.pricing[k] !== undefined &&
+        Number.isFinite(Number(model.pricing[k])) &&
+        Number(model.pricing[k]) >= 0,
+    )
+  )
+    throw Error("unknown rates");
+  const p = Number(model.pricing.prompt),
+    out = Number(model.pricing.completion);
+  for (const [k, v] of Object.entries(model.pricing))
+    if (
+      ![
+        "prompt",
+        "completion",
+        "image",
+        "audio",
+        "input_audio_cache",
+        "web_search",
+        "internal_reasoning",
+        "input_cache_read",
+        "input_cache_write",
+        "discount",
+      ].includes(k) &&
+      Number(v) > 0
+    )
+      throw Error("unbounded fee");
+  if (kind === "speech") {
+    if (out || p > 0.00004) throw Error("unreviewed speech rate");
+    return Math.max(1, Buffer.byteLength(body.input)) * p * 1.05;
+  }
+  if (
+    (kind === "decision" && (p > 0.000000042 || out > 0)) ||
+    (kind === "dialogue" && (p > 0.0000001 || out > 0.0000004))
+  )
+    throw Error("unreviewed model rate");
+  return (
+    (Buffer.byteLength(JSON.stringify(body)) + 1100) * p * 1.05 +
+    (kind === "dialogue" ? 80 : 0) * out
+  );
+}
+export function prepare(kind, input, approved, model) {
+  if (!["en", "ru", "et"].includes(input.lang ?? "en")) throw Error("language");
+  const base = { model: ids[kind] };
+  if (kind === "decision") {
+    if (
+      input.person !== 1 ||
+      input.intent !== "conditional" ||
+      typeof input.witness !== "boolean"
+    )
+      throw Error("illegal act");
+    return {
+      ...base,
+      state: {
+        speaker: "Eda",
+        role: "mill keeper",
+        claim:
+          "The clerk gave permission. The conditional two-penny offer is not agreed.",
+        visibleWitness: input.witness,
+      },
+      questions: {
+        reaction: {
+          type: "choice",
+          instructions:
+            "How should the keeper answer an unverified claim of permission?",
+          criteria: {
+            verify: "Seek the clerk when permission is uncertain.",
+            witness:
+              "Request a supervised inspection if a witness can be arranged.",
+            refuse: "Defer entry until the public opening.",
+          },
+        },
+      },
+    };
+  }
+  if (kind === "speech") {
+    const l = approved[input.line];
+    if (!l || !Object.hasOwn(approved, input.line) || !l[input.lang])
+      throw Error("unknown approved line");
+    const voice = l.voice;
+    if (!model.supported_voices?.includes(voice))
+      throw Error("voice unavailable");
+    return {
+      ...base,
+      input: l[input.lang],
+      voice,
+      response_format: "mp3",
+      provider: { options: { elevenlabs: { language_code: input.lang } } },
+    };
+  }
+  if (kind === "dialogue") {
+    if (input.intent === "director") {
+      if (
+        !Array.isArray(input.eligible) ||
+        input.eligible.length < 1 ||
+        input.eligible.length > 12 ||
+        !input.eligible.every((n) => Number.isInteger(n) && n >= 0 && n < 12)
+      )
+        throw Error("illegal shortlist");
+      return {
+        ...base,
+        max_tokens: 50,
+        temperature: 0,
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              "Choose one eligible case index. Return JSON with field index. No other fields.",
+          },
+          { role: "user", content: JSON.stringify(input.eligible) },
+        ],
+      };
+    }
+    const reaction =
+      input.intent === "reaction" &&
+      input.person === 1 &&
+      ["verify", "witness", "refuse"].includes(input.reaction);
+    const l = approved[reaction ? "r" + input.reaction : "p" + input.person];
+    if (!l || (input.intent !== "work" && !reaction))
+      throw Error("illegal topic");
+    return {
+      ...base,
+      max_tokens: 64,
+      temperature: 0.15,
+      reasoning: { enabled: false },
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content:
+            "Select a delivery for an approved medieval greeting. Return JSON with variant 0 for quiet or 1 for conversational. Preserve the approved line verbatim in line.",
+        },
+        {
+          role: "user",
+          content: JSON.stringify({
+            line: l[input.lang],
+            language: input.lang,
+            act: "greeting",
+          }),
+        },
+      ],
+    };
+  }
+  throw Error("operation");
+}
+export function decode(kind, j, input, approved) {
+  if (kind === "decision") {
+    const a = j.answers?.reaction,
+      keys = ["verify", "witness", "refuse"];
+    if (
+      !a ||
+      a.type !== "choice" ||
+      !keys.includes(a.choice) ||
+      !Number.isFinite(a.confidence) ||
+      a.confidence < 0 ||
+      a.confidence > 1 ||
+      !a.probabilities ||
+      Object.keys(a.probabilities).length !== 3 ||
+      !keys.every(
+        (k) =>
+          Number.isFinite(a.probabilities[k]) &&
+          a.probabilities[k] >= 0 &&
+          a.probabilities[k] <= 1,
+      ) ||
+      Math.abs(Object.values(a.probabilities).reduce((a, b) => a + b, 0) - 1) >
+        0.02
+    )
+      throw Error("invalid decision");
+    return {
+      public: { choice: a.choice },
+      diagnostic: { confidence: a.confidence, probabilities: a.probabilities },
+    };
+  }
+  const data = JSON.parse(j.choices?.[0]?.message?.content || "null");
+  if (input.intent === "director") {
+    if (!input.eligible.includes(data?.index)) throw Error("invalid selection");
+    return { public: { index: data.index } };
+  }
+  if (
+    ![0, 1].includes(data?.variant) ||
+    data.line !==
+      approved[
+        input.intent === "reaction" ? "r" + input.reaction : "p" + input.person
+      ][input.lang]
+  )
+    throw Error("invalid line");
+  return { public: { variant: data.variant, line: data.line } };
+}
+export async function callProvider(
+  kind,
+  input,
+  { ledger, key, approved, fetcher = fetch, getModel = catalogue },
+) {
+  if (!key) throw Error("missing credentials");
+  if (!/^[a-zA-Z0-9-]{8,90}$/.test(input.event || "")) throw Error("event");
+  const model = await getModel(kind, fetcher),
+    body = prepare(kind, input, approved, model),
+    upper = boundedRate(model, kind, body),
+    event = createHash("sha256").update(input.event).digest("hex"),
+    row = ledger.reserve(event, kind, upper, model.id);
+  if (!row) throw Error("budget or repeated request");
+  try {
+    const path = {
+      dialogue: "v1/chat/completions",
+      decision: "alpha/decisions",
+      speech: "v1/audio/speech",
+    }[kind];
+    const r = await fetcher(API + path, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + key,
+        "Content-Type": "application/json",
+        Accept: kind === "speech" ? "audio/mpeg" : "application/json",
+      },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(5500),
+      redirect: "manual",
+    });
+    if (!r.ok) throw Error("provider " + r.status);
+    const limit = kind === "speech" ? 1200000 : 32000;
+    const reader = r.body.getReader(),
+      parts = [];
+    let n = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      n += value.length;
+      if (n > limit) {
+        await reader.cancel();
+        throw Error("oversize");
+      }
+      parts.push(value);
+    }
+    const bytes = Buffer.concat(parts),
+      ct = r.headers.get("content-type") || "";
+    if (kind === "speech") {
+      if (
+        !ct.startsWith("audio/") ||
+        bytes.length < 96 ||
+        !(
+          bytes.toString("ascii", 0, 3) === "ID3" ||
+          (bytes[0] === 255 && (bytes[1] & 224) === 224)
+        )
+      )
+        throw Error("invalid speech");
+      ledger.finish(row, null, Buffer.byteLength(body.input), "conservative");
+      return { audio: bytes };
+    }
+    if (!ct.includes("json")) throw Error("invalid content type");
+    const j = JSON.parse(bytes.toString()),
+      v = decode(kind, j, input, approved);
+    if (v.diagnostic) row.diagnostic = v.diagnostic;
+    ledger.finish(row, j.usage?.cost, j.usage?.input_tokens || 0, "completed");
+    return v.public;
+  } catch (e) {
+    ledger.finish(row, null, 0, "uncertain");
+    throw e;
+  }
+}

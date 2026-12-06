@@ -1,0 +1,31 @@
+{
+  "name": "veynholm-live",
+  "main": "index.mjs",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "PAYER",
+        "class_name": "Payer"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "Payer"
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "veynholm-live.vitautas.eu",
+      "custom_domain": true
+    }
+  ]
+}

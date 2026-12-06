@@ -1,0 +1,286 @@
+{
+  "seed": 122,
+  "days": 30,
+  "offers": [
+    {
+      "day": 2,
+      "cause": "hearing/endP",
+      "pattern": 5,
+      "method": 5,
+      "trace": "lodgings",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 3,
+      "cause": "packet/2",
+      "pattern": 8,
+      "method": 2,
+      "trace": "ferry",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 4,
+      "cause": "packet/3",
+      "pattern": 0,
+      "method": 0,
+      "trace": "bakery",
+      "copy": "hall",
+      "decision": "declined"
+    },
+    {
+      "day": 5,
+      "cause": "packet/4",
+      "pattern": 3,
+      "method": 3,
+      "trace": "market",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 6,
+      "cause": "packet/5",
+      "pattern": 7,
+      "method": 1,
+      "trace": "inn",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 7,
+      "cause": "packet/6",
+      "pattern": 4,
+      "method": 4,
+      "trace": "guild",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 8,
+      "cause": "packet/7",
+      "pattern": 11,
+      "method": 5,
+      "trace": "cooper",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 9,
+      "cause": "packet/8",
+      "pattern": 2,
+      "method": 2,
+      "trace": "guild",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 10,
+      "cause": "packet/9",
+      "pattern": 6,
+      "method": 0,
+      "trace": "carver",
+      "copy": "hall",
+      "decision": "declined"
+    },
+    {
+      "day": 11,
+      "cause": "packet/10",
+      "pattern": 9,
+      "method": 3,
+      "trace": "weaver",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 12,
+      "cause": "packet/11",
+      "pattern": 1,
+      "method": 1,
+      "trace": "cathedral",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 13,
+      "cause": "packet/12",
+      "pattern": 10,
+      "method": 4,
+      "trace": "keeper",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 14,
+      "cause": "packet/13",
+      "pattern": 5,
+      "method": 5,
+      "trace": "lodgings",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 15,
+      "cause": "packet/14",
+      "pattern": 8,
+      "method": 2,
+      "trace": "ferry",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 16,
+      "cause": "packet/15",
+      "pattern": 0,
+      "method": 0,
+      "trace": "bakery",
+      "copy": "hall",
+      "decision": "declined"
+    },
+    {
+      "day": 17,
+      "cause": "packet/16",
+      "pattern": 3,
+      "method": 3,
+      "trace": "market",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 18,
+      "cause": "packet/17",
+      "pattern": 7,
+      "method": 1,
+      "trace": "inn",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 19,
+      "cause": "packet/18",
+      "pattern": 4,
+      "method": 4,
+      "trace": "guild",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 20,
+      "cause": "packet/19",
+      "pattern": 11,
+      "method": 5,
+      "trace": "cooper",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 21,
+      "cause": "packet/20",
+      "pattern": 6,
+      "method": 0,
+      "trace": "carver",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 22,
+      "cause": "packet/21",
+      "pattern": 9,
+      "method": 3,
+      "trace": "weaver",
+      "copy": "hall",
+      "decision": "declined"
+    },
+    {
+      "day": 23,
+      "cause": "packet/22",
+      "pattern": 1,
+      "method": 1,
+      "trace": "cathedral",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 24,
+      "cause": "packet/23",
+      "pattern": 10,
+      "method": 4,
+      "trace": "keeper",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 25,
+      "cause": "packet/24",
+      "pattern": 8,
+      "method": 2,
+      "trace": "ferry",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 26,
+      "cause": "packet/25",
+      "pattern": 5,
+      "method": 5,
+      "trace": "lodgings",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 27,
+      "cause": "packet/26",
+      "pattern": 0,
+      "method": 0,
+      "trace": "bakery",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 28,
+      "cause": "packet/27",
+      "pattern": 3,
+      "method": 3,
+      "trace": "market",
+      "copy": "hall",
+      "decision": "declined"
+    },
+    {
+      "day": 29,
+      "cause": "packet/28",
+      "pattern": 7,
+      "method": 1,
+      "trace": "inn",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 30,
+      "cause": "packet/29",
+      "pattern": 4,
+      "method": 4,
+      "trace": "guild",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 31,
+      "cause": "packet/30",
+      "pattern": 11,
+      "method": 5,
+      "trace": "cooper",
+      "copy": "hall",
+      "decision": "public"
+    },
+    {
+      "day": 32,
+      "cause": "packet/31",
+      "pattern": 6,
+      "method": 0,
+      "trace": "carver",
+      "copy": "hall",
+      "decision": "public"
+    }
+  ],
+  "firstTenMethods": 6
+}
