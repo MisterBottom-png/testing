@@ -16,6 +16,7 @@ import {
   familyGraves,
 } from "./places.ts";
 import { openingRoom, type Win } from "./rooms.ts";
+import { townBuilding, outerHouse } from "./houses.ts";
 import {
   Kit,
   rnd,
@@ -33,154 +34,9 @@ import {
   sign,
 } from "./kit.ts";
 void brick;
-export function building(k: Kit, s: Site, i: number) {
-  if (s.id !== "outer" && openingOutside(k, s)) return;
-  const { x, z, door } = s,
-    f = foot(s.id),
-    outer = s.id === "outer",
-    w = outer ? 9 : f.d,
-    d = outer ? 10 + (i % 3) : f.w,
-    h = outer ? 5.7 + (i % 3) : s.id === "cathedral" ? 13 : f.h,
-    r = s.id === "cathedral" ? 6 : 4.2 + (i % 3) * 0.55,
-    c = s.colour;
-  k.box(x, 0.45, z, w + 0.25, 0.9, d + 0.2, stone);
-  k.box(x, h / 2 + 0.5, z, w, h - 1, d, c);
-  k.box(x, h * 0.72, z, w + 0.35, h * 0.51, d + 0.35, c);
-  gable(k, x, z, w + 0.3, d + 0.4, h, r, c);
-  for (const sx of [-1, 1]) {
-    const xx = x + sx * (w / 2 + 0.22);
-    for (let zi = -d / 2; zi <= d / 2 + 0.2; zi += d / 4) {
-      k.box(xx, h / 2, z + zi, 0.2, h, 0.17, oak);
-      if (zi < d / 2)
-        k.beam([xx, h * 0.52, z + zi], [xx, h - 0.18, z + zi + d / 4], 0.17);
-    }
-    for (const yy of [1, h * 0.49, h - 0.2])
-      k.box(xx, yy, z, 0.18, 0.21, d + 0.4, oak);
-    for (const dz of [-d * 0.3, 0, d * 0.3])
-      windowKit(k, xx, h * 0.72, z + dz, sx, (i + dz) % 2 < 1);
-    for (const dz of [-d * 0.32, d * 0.32])
-      windowKit(k, xx, 2.1, z + dz, sx, false);
-  }
-  for (const zz of [z - d / 2 - 0.18, z + d / 2 + 0.18]) {
-    for (const yy of [h * 0.5, h]) k.box(x, yy, zz, w + 0.3, 0.2, 0.17, oak);
-    for (const dx of [-3, -1.5, 0, 1.5, 3]) {
-      const ht = r * (1 - Math.abs(dx) / (w / 2));
-      k.box(x + dx, h + ht / 2, zz, 0.17, ht + 0.08, 0.16, oak);
-    }
-    k.box(x, h + 1.4, zz, 0.98, 1.15, 0.22, 0x394444);
-  }
-  const dx = x + door * (w / 2 + 0.28);
-  k.box(dx, 1.4, z, 0.22, 2.8, 1.65, 0x41392f);
-  for (let j = 0; j < 5; j++)
-    k.box(
-      dx + door * 0.14,
-      1.36,
-      z - 0.6 + j * 0.3,
-      0.13,
-      2.56,
-      0.265,
-      0x765034,
-    );
-  for (const yy of [0.67, 2.03])
-    k.box(dx + door * 0.25, yy, z, 0.08, 0.105, 1.48, 0x383c37);
-  k.box(dx + door * 0.34, 1.32, z + 0.45, 0.15, 0.13, 0.16, brass);
-  k.box(dx + door * 0.4, 0.12, z, 1.1, 0.24, 2.3, stone);
-  lantern(k, dx + door * 0.4, 2.75, z + 1.35);
-  sign(k, dx + door * 0.65, 3.8, z - 1.6, i);
-  barrel(k, dx + door * 0.72, z + d * 0.35);
-  k.box(x + 2, h + r * 0.8, z - 2, 0.94, 3.6, 0.89, 0x976e54);
-  k.box(x + 2, h + r * 0.8 + 1.8, z - 2, 1.13, 0.25, 1.05, 0x705543);
-  for (const sign of [-1, 1]) {
-    const zz = z + sign * (d / 2 + 0.24);
-    k.box(
-      x,
-      h + 1.4,
-      zz + sign * 0.04,
-      0.76,
-      1.01,
-      0.12,
-      0x966f40,
-      0,
-      0,
-      0,
-      "light",
-    );
-    k.box(x, h + 1.4, zz + sign * 0.13, 0.09, 1.14, 0.11, oak);
-    k.box(x, h + 1.36, zz + sign * 0.11, 0.95, 0.095, 0.13, oak);
-    for (const off of [-2.45, 2.45]) {
-      k.box(x + off, h * 0.7, zz, 1.14, 1.4, 0.15, trim);
-      k.box(x + off, h * 0.7, zz + sign * 0.095, 0.88, 1.13, 0.09, 0x677873);
-      k.box(x + off, h * 0.7, zz + sign * 0.17, 0.08, 1.2, 0.1, oak);
-      k.box(x + off, h * 0.7, zz + sign * 0.17, 0.9, 0.09, 0.1, oak);
-    }
-  }
-  if (["inn", "hall", "guild", "apothecary"].includes(s.id)) {
-    const a = x + door * 6;
-    for (const z1 of [-3.6, 0, 3.6]) {
-      k.box(a, 0.18, z + z1, 0.6, 0.35, 0.6, stone);
-      k.box(a, 1.75, z + z1, 0.24, 3.1, 0.24, trim);
-      k.beam([a, 2.65, z + z1], [a, 3.4, z + z1 + 0.65], 0.13);
-    }
-    k.box(
-      a - door * 0.7,
-      3.55,
-      z,
-      2.5,
-      0.18,
-      8.2,
-      s.id === "inn" ? 0x8e4632 : slate,
-      0,
-      0,
-      -door * 0.15,
-    );
-    k.box(a, 3.28, z, 0.19, 0.23, 8, oak);
-  }
-  if (s.id === "inn") {
-    for (const dz of [-2.7, 2.5]) {
-      lantern(k, x + door * 6.2, 2.65, z + dz);
-      k.box(
-        x + door * 6.2,
-        2.65,
-        z + dz,
-        0.42,
-        0.55,
-        0.42,
-        0xba4f32,
-        0,
-        0,
-        0,
-        "light",
-      );
-    }
-  }
-  if (s.id === "bakery" || s.id === "bath") {
-    k.cyl(x + 2, h + r - 0.2, z + 2, 0.65, 0.83, 3.6, 0x987357, 9);
-    k.cyl(x + 2, h + r + 1.6, z + 2, 0.82, 0.78, 0.28, trim, 9);
-  }
-  if (["scribe", "weaver", "lodgings", "widow"].includes(s.id)) {
-    const a = x + door * 4.85;
-    for (const z1 of [-2.5, 2.5])
-      k.beam([a, 3.2, z + z1], [a + door * 1.1, 4.14, z + z1], 0.18);
-    k.box(a + door * 0.5, 4.05, z, 1.4, 0.2, 6.1, oak);
-    k.box(a + door * 1.14, 4.73, z, 0.12, 0.14, 6, trim);
-    for (let z1 = -2.8; z1 < 3; z1 += 0.66)
-      k.box(a + door * 1.14, 4.42, z + z1, 0.095, 0.65, 0.095, trim);
-  }
-  if (s.id === "cathedral") {
-    for (const dx of [-3.6, 3.6]) {
-      k.box(x + dx, 9, z + 8, 4.2, 18, 4.2, 0xab9d80);
-      k.box(x + dx, 17, z + 8, 4.7, 0.45, 4.7, slate);
-      k.cyl(x + dx, 22.4, z + 8, 0.01, 3.3, 10.7, slate, 4);
-      k.beam([x + dx, 27, z + 8], [x + dx, 29, z + 8], 0.12, brass);
-      k.beam(
-        [x + dx - 0.5, 28.5, z + 8],
-        [x + dx + 0.5, 28.5, z + 8],
-        0.12,
-        brass,
-      );
-      k.box(x + dx, 15, z + 10.1, 0.9, 2.1, 0.15, 0x414741);
-    }
-  }
+/** One enterable building: the opening five or one of the town's trades. */
+export function building(k: Kit, s: Site, group: T.Group) {
+  if (!openingOutside(k, s)) townBuilding(k, s, group);
 }
 export function tree(k: Kit, x: number, z: number, h: number) {
   const far = Math.abs(x) > 43;
@@ -244,15 +100,13 @@ export function buildTown(k: Kit, group: T.Group, floorTex: T.Texture) {
     hill.scale(27, h, 17);
     k.add(hill, xx, 0, -103 - rnd() * 19, 0x819080);
   }
-  for (const s of sites) building(k, s, sites.indexOf(s));
-  for (let i = 0; i < 26; i++) {
-    let x = i % 2 ? -72 : 70,
-      z = -78 + Math.floor(i / 2) * 13;
-    building(
-      k,
-      { ...sites[i % 18], x, z, id: "outer", door: x < 0 ? 1 : -1 },
-      i,
-    );
+  for (const s of sites) building(k, s, group);
+  // fewer, varied houses outside the walls
+  for (let i = 0; i < 16; i++) {
+    const side = i % 2 ? -1 : 1,
+      x = side * (71 + ((i * 5) % 7)),
+      z = -80 + Math.floor(i / 2) * 19 + ((i * 7) % 5);
+    outerHouse(k, x, z, -side, i);
   }
   for (let i = 0; i < 15; i++) {
     const x = -87 + i * 12;

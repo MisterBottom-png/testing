@@ -226,21 +226,22 @@ export function southGate(k: Kit, group: T.Group) {
       "slate",
     );
     k.beam([x, 19.6, 76], [x, 21.2, 76], 0.08, brass);
+    // arrow slits on the town side of each tower
     for (const [y, a] of [
-      [4.5, 0.4],
-      [8.2, -0.5],
-      [11.3, 0.2],
+      [4.5, 0.5],
+      [8.2, -0.4],
+      [11.3, 0.1],
     ])
       k.box(
-        x - sx * 2.9 * Math.cos(a + Math.PI / 2),
+        x + 3.38 * Math.sin(a * sx),
         y,
-        76 - 3.05 * Math.cos(a),
-        0.18,
-        0.95,
-        0.3,
+        76 - 3.38 * Math.cos(a * sx),
+        0.26,
+        1.0,
+        0.2,
         0x2b2622,
         0,
-        a,
+        -a * sx,
       );
   }
   // town walls either side, with a walkway and crenels
@@ -1133,7 +1134,53 @@ function lodgeOutside(L: Lot, s: Site) {
   L.cyl(hu - 0.3, f.h + 1.6, -hv + 1.4, 0.08, 0.25, 0.35, brass, 10);
   // arched door with a stone surround, slit windows, a lantern
   doorway(L, front, f.dz!, 1.2, 2.3, 0x4b3427);
-  L.cyl(hu + 0.05, 2.55, f.dz!, 0.8, 0.8, 0.2, 0xb3a891, 12, Math.PI / 2, 0);
+  L.add(
+    new T.TorusGeometry(0.78, 0.16, 5, 12, Math.PI),
+    hu + 0.06,
+    2.3,
+    f.dz!,
+    0xb3a891,
+    0,
+    Math.PI / 2,
+    0,
+    "stone",
+  );
+  // a round stair turret at the corner with a slate cap
+  const tv = -hv + 0.4;
+  L.add(
+    new T.CylinderGeometry(1.25, 1.35, f.h + 2.2, 12),
+    hu - 0.4,
+    (f.h + 2.2) / 2,
+    tv,
+    ashlar,
+    0,
+    0,
+    0,
+    "stone",
+  );
+  L.add(
+    new T.ConeGeometry(1.6, 2.6, 12),
+    hu - 0.4,
+    f.h + 3.5,
+    tv,
+    slateCol,
+    0,
+    0,
+    0,
+    "slate",
+  );
+  for (const y of [2.2, 4.4, 6.6])
+    fbox(
+      L,
+      { axis: "u", at: hu + 0.82, n: 1 },
+      tv,
+      y,
+      0,
+      0.18,
+      0.7,
+      0.1,
+      0x222a2b,
+    );
   for (const a of [-4.2, 3.4]) {
     fbox(L, front, a, 2.2, 0.03, 0.5, 1.2, 0.1, 0xb3a891, "stone");
     fbox(L, front, a, 2.2, 0.08, 0.2, 0.9, 0.06, 0x222a2b);

@@ -427,23 +427,23 @@ export type Foot = {
 };
 export const feet: Record<string, Foot> = {
   mortuary: { w: 10, d: 8, h: 3.3, out: 1.9 },
-  mill: { w: 14, d: 9, h: 6.6, dz: 2.6 },
+  mill: { w: 14, d: 9, h: 6.6, dz: 2.6, extra: [[4.6, 7.2, -8.2, -1.4]] },
   hall: { w: 16, d: 10, h: 7.6, out: 2.6 },
   inn: { w: 14, d: 9, h: 6.2, extra: [[4.5, 7.4, -7, -2.2]] },
-  cathedral: { w: 21, d: 10, h: 12.5, dz: 2 },
+  cathedral: { w: 21, d: 10, h: 12.5, dz: 2, out: 2.5 },
   lodgings: { w: 9, d: 8, h: 6.6 },
   apothecary: { w: 8, d: 8, h: 6.2, dz: 1.2 },
-  bath: { w: 13, d: 10, h: 4.1, dz: -2 },
-  cooper: { w: 7, d: 7, h: 4.6, dz: -0.8 },
-  bakery: { w: 9, d: 8, h: 4.8, dz: 1.6 },
+  bath: { w: 13, d: 10, h: 4.1, dz: -2, extra: [[-5, 5, 6.5, 8.2]] },
+  cooper: { w: 7, d: 7, h: 4.6, dz: -0.8, extra: [[-3.5, 3.5, 3.5, 6.9]] },
+  bakery: { w: 9, d: 8, h: 4.8, dz: 1.6, extra: [[-2.8, 1.6, -7.2, -4.5]] },
   weaver: { w: 11, d: 7, h: 7.8, dz: 1.5 },
   house: { w: 7, d: 9, h: 5.6 },
   scribe: { w: 8, d: 7, h: 6.9, dz: -1.6 },
   guild: { w: 12, d: 10, h: 6.2, out: 1.2 },
   widow: { w: 6, d: 9, h: 6.4 },
   ferry: { w: 8, d: 7, h: 5.2, out: 1.6 },
-  carver: { w: 8, d: 7, h: 4.9, dz: -1.5 },
-  keeper: { w: 9, d: 9, h: 6.4, dz: 0.5 },
+  carver: { w: 8, d: 7, h: 4.9, dz: -1.5, extra: [[-3.5, 3.5, 4, 6.6]] },
+  keeper: { w: 12, d: 9, h: 6.4, dz: 0.5, extra: [[-4.5, 4.5, 6, 9.9]] },
 };
 const plainFoot: Foot = { w: 10, d: 9, h: 6 };
 export const foot = (id: string) => feet[id] ?? plainFoot;

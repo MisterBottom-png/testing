@@ -146,7 +146,7 @@ export function shell(
 }
 
 /** Linen that lifts in a draught: plane with folds and a moving hem. */
-function cloth(w: number, h: number, col: number, amp = 0.06) {
+export function cloth(w: number, h: number, col: number, amp = 0.06) {
   const g = new T.PlaneGeometry(w, h, 30, 6),
     p = g.getAttribute("position");
   for (let i = 0; i < p.count; i++) {
@@ -177,7 +177,7 @@ transformed.z += (sin(time * 1.3 + position.x * 2.1) * 0.6 + sin(time * 0.53 + p
   };
   return mesh;
 }
-function shelf(
+export function shelf(
   k: Kit,
   x: number,
   z: number,
@@ -224,7 +224,14 @@ function shelf(
     }
   }
 }
-function bench(k: Kit, x: number, z: number, len: number, ry = 0, h = 0.48) {
+export function bench(
+  k: Kit,
+  x: number,
+  z: number,
+  len: number,
+  ry = 0,
+  h = 0.48,
+) {
   k.box(x, h, z, len, 0.08, 0.38, 0x7a5a3e, 0, ry);
   for (const s of [-1, 1]) {
     const a = s * (len / 2 - 0.15),
@@ -233,11 +240,11 @@ function bench(k: Kit, x: number, z: number, len: number, ry = 0, h = 0.48) {
     k.box(bx, h / 2, bz, 0.08, h, 0.34, oak, 0, ry);
   }
 }
-function candle(k: Kit, x: number, y: number, z: number) {
+export function candle(k: Kit, x: number, y: number, z: number) {
   k.cyl(x, y + 0.08, z, 0.03, 0.03, 0.16, 0xeee2c4, 6);
   k.box(x, y + 0.2, z, 0.03, 0.06, 0.03, 0xffd27a, 0, 0, 0, "light");
 }
-function sack(k: Kit, x: number, y: number, z: number, s = 1) {
+export function sack(k: Kit, x: number, y: number, z: number, s = 1) {
   k.add(
     new T.SphereGeometry(0.32 * s, 8, 6).scale(1, 1.3, 0.85),
     x,
