@@ -179,11 +179,12 @@ try {
   await walkTo(curtain[0], curtain[2], 1.9);
   await face(curtain);
   await tapWorld(curtain);
-  await tap("do/alone");
+  // With two choices open the tap shows a sheet; with one, it acts at once.
+  if (await el("do/alone").count()) await tap("do/alone");
   await page.waitForTimeout(500);
   while (await page.locator(".layer").count()) await tap("back");
   assert.equal((await state()).flags.curtain, "alone");
-  console.log("Drew the curtain from the object sheet.");
+  console.log("Drew the curtain with a tap.");
 
   // The tally has one action, so a tap does it.
   const tally = await targetPos("mortuary:tally");

@@ -41,23 +41,22 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 - Review notes: faces and portraits match their turnaround sheets. Several younger women (residents 6, 7, 9, 10) came out with nearly the same face in their sheets, so their portraits look alike; redo those sheets first when there is money. Dialogue cards hide a missing portrait instead of showing an empty frame.
 - Resume (owner, with fresh credit): `ART_BUDGET_USD=<new total, e.g. 8> node --env-file=.env scripts/art.mjs generate all` — the ledger skips everything already made. Then `node scripts/art.mjs validate && node scripts/art.mjs provenance`, rebuild.
 
+## Phase 2b and touch (done)
+- Bodies: smooth lofted torso, arms and legs from per-resident body numbers (`src/anatomy.ts`, `looks.ts` `body`), hanging skirts with folds, belts, aprons with bibs, drapes for hoods and wimples, shoulder caps, mitt hands, second hand under carried things. Painted face textures on the heads.
+- All 32 residents rendered front/side/back and checked against their sheets. Fixed headwear (flat caps and berets instead of tall hats for Sander, Jaan, Pärt, Ada, Toivo; kerchief for Mina) and colours (Tomas, Otto, Sander, Karel, Mina, Toivo, Henrik). Buns stay under caps and hoods.
+- Not done: cloth painting from the sheets (seams, patches); men's breeches and light hose (sheets) are still one long leg colour. Near figures are 2,200–2,900 triangles, above the 2,500 target; handled with the Phase 8 budgets.
+- Touch: taps now act on what is under the finger (a ray through the tap point), and a tap counts a person only when it lands on them. `tests/touch.mjs` plays the opening with taps and the stick only (Leena, gate hand, walk, mortuary door, curtain, tally), never the "Look around" panel or the map.
+- Doors are aimed at eye level, so standing close to a door no longer hides it from the aim (this broke streets after the town merge).
+
 ## In progress
-- The server branch is not merged yet (the town branch was merged in 9c04ebb). It is kept in `docs/pending/unmerged-branches.bundle`:
-  - server (4.6, 4.3, 4.4): `git fetch docs/pending/unmerged-branches.bundle worktree-agent-ade41db4c29460b3f:server`
+- Server branch merged on `merge-server` (b59e8fd): paid-player allow-list, daily cap, live small talk (wired into dialogue for greet/work/weather/hour/people/place when live play is on; authored line after 2.5 s or on any failure) and decision points (Eda's answer to a conditional offer now goes through `decide()`; offline it is the same authored rule). 69 unit tests pass. Being brought into fix-plan after the browser run.
 - Do not start the server with `npm start` while `.env` holds the OpenRouter key: it would load the key for live calls. Use `node server/index.mjs` for tests.
 
 ## Open issues
-- Town branch notes for the merge: `hears()` uses `screened(s)`; wet flag lives in `src/terrain.ts`; actors should use `doorPoint(site, k)` in `World.sync`; remove the `globalThis.veyWorld` set in `makeTown` (main has a `?debug` hook); trade rooms have no aim ids; the north gate view uses 193 draw calls; night rain sky is too bright blue.
+- Trade rooms have no aim ids; the north gate view uses 193 draw calls; night rain sky is too bright blue.
+- Only Eda's conditional offer is wired to `decide()`. The other nine decision points in `src/decisions.ts` (Marta, Ivo, Tomas, Anu, household doors, side cases) have rules and tests but no UI trigger yet.
 
 ## Next step
-1. Finish the art batch within budget, look at every image, redo bad ones, wire faces and portraits (phase 2), run `node scripts/art.mjs validate` and `provenance`.
-2. **Phase 2b Human bodies** (added by the owner, after the art batch, before the town merge). No paid calls.
-   - One smooth skinned body mesh built in code, replacing the jointed tubes: real proportions (about 7.5 heads tall, shoulders about two heads wide, elbows at the waist, fingertips at mid-thigh), neck, sloped shoulders, oval cross-sections, mitt hands with a thumb.
-   - Body sliders per resident in `looks.ts`: thin–heavy, belly, shoulders, hips, stoop, age, man/woman.
-   - Fit the sliders to each resident's turnaround sheet (`docs/art-source/residents/`): render front and side with the sheet's framing, compare outlines, adjust; then check every resident by eye side by side.
-   - Clothes that hang: skirts flare from the hips with folds, belts cinch, aprons and cloaks have thickness, sleeves widen.
-   - Cloth painting guided by the sheets' front and back views (seams, patches, dirt, flour).
-   - Natural standing pose: weight on one leg, arms slightly bent and close, small sway; old residents with bent knees.
-   - Budget about 2,000–2,500 triangles near, with a simpler far version. Done when the 400×800 screenshots and a new cast sheet are reviewed next to the sheets.
-3. Merge the town branch, wire textures/decals/signs/backdrops, write `tests/touch.mjs`.
-4. Merge the server branch and wire 4b; 4.5.1–2 voice plan; Phases 7, 8, 9; final report.
+1. Bring `merge-server` into fix-plan, rebuild, restart the server with `node server/index.mjs`, run browser, streets, touch, alternate-routes, journal-cases and spending-hour.
+2. 4.5.1–2 voice plan (owner commands only; no paid calls here).
+3. Phases 7, 8 (adaptive resolution, presets, shadow box, budgets incl. figure triangles), 9 (PLAYTEST.md, all tests, screenshots, VERIFICATION); final report.
