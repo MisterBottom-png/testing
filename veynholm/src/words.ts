@@ -1,4 +1,5 @@
 import { cast } from "./content.ts";
+import { ties } from "./life.ts";
 import { has, type State } from "./sim.ts";
 export const ui = {
   title: "The Plague Doctor|Чумной доктор|Katkuarst",
@@ -180,6 +181,8 @@ export function replyLine(intent: string, s: State) {
   switch (intent) {
     case "conditional":
       return "“If the claim is wrong, who keeps the two pennies? Let us settle the terms first.”|«Если разрешения не было, кому останутся два пенни? Сначала уточним условие».|„Kui luba polnud, kellele jäävad kaks penni? Lepime enne tingimustes kokku.”";
+    case "work":
+      return ties[s.dialogue] || p.line;
     case "brother":
       return "“Ask at the bread counter. Then ask in a kitchen. You may hear the same word twice.”|«Спроси у хлебного стола. Потом на кухне. Возможно, услышишь то же слово».|„Küsi leivalauast. Siis küsi köögist. Võid sama sõna kaks korda kuulda.”";
     case "wage":
@@ -202,3 +205,10 @@ export const reactions: Record<string, string> = {
   refuse:
     "“Keep your pennies. Come with the guild tomorrow.”|«Оставь пенни себе. Приходи завтра с цехом».|„Hoia oma pennid. Tule homme koos gildiga.”",
 };
+
+const outer = /^[\s“”«»„"]+|[\s“”«»„"]+$/g;
+/** Wrap a spoken line in quotes once, whatever marks it already carries. */
+export function quote(line: string, lang: string) {
+  const t = line.replace(outer, "");
+  return lang === "ru" ? "«" + t + "»" : lang === "et" ? "„" + t + "”" : "“" + t + "”";
+}

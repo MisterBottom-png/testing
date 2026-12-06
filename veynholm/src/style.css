@@ -1262,3 +1262,14 @@ input:not([type="range"], [type="checkbox"]) {
     height: 62px;
   }
 }
+.mapdraw .mapnum {
+  font-size: 4.6px;
+  font-weight: 700;
+  fill: #fff6df;
+}
+.maplink .num {
+  min-width: 1.6em;
+  margin-right: 0.35em;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}

@@ -38,6 +38,7 @@ import {
   feedback,
   reactions,
   replyLine,
+  quote,
   localIntent,
 } from "./words.ts";
 import { save, load, parseSave, acquire, slotKey } from "./storage.ts";
@@ -689,7 +690,15 @@ function panel(): { title: string; body: string; wide: boolean } {
           ) +
           '</p><div class="maplinks">' +
           town
-            .map((b) => btn("route/" + b.id, tx(b.name), "pin", "maplink"))
+            .map((b, n) =>
+              btn(
+                "route/" + b.id,
+                (n < 4 ? "" : '<span class="num">' + (n + 1) + "</span>") +
+                  tx(b.name),
+                "pin",
+                "maplink",
+              ),
+            )
             .join("") +
           "</div>",
         true,
@@ -843,26 +852,43 @@ function walkCost(id: string) {
   const b = site(id);
   return Math.max(1, Math.ceil(Math.hypot(s.x - b.x, s.z - b.z) / 18));
 }
+/** One building on the paper map: its own outline for the big four, a numbered box for the rest. */
+function mapShape(b: { id: string; x: number; z: number }, n: number) {
+  const fill = b.id === s.place ? "#97522f" : "#8c7151",
+    line = '" fill="' + fill + '" stroke="#514d3a" stroke-width=".6"/>',
+    { x, z } = b;
+  let shape: string;
+  if (b.id === "mill")
+    shape =
+      '<rect x="' + (x - 3) + '" y="' + (z - 4) + '" width="7" height="8' + line +
+      '<circle cx="' + (x - 4.5) + '" cy="' + z + '" r="3.2" fill="none" stroke="#514d3a" stroke-width=".8"/><path d="M' +
+      (x - 7.7) + " " + z + "h6.4M" + (x - 4.5) + " " + (z - 3.2) + 'v6.4" stroke="#514d3a" stroke-width=".5"/>';
+  else if (b.id === "cathedral")
+    shape =
+      '<path d="M' + (x - 2.5) + " " + (z - 9) + "h5v5h4v5h-4v8h-5v-8h-4v-5h4z" + line;
+  else if (b.id === "inn")
+    shape =
+      '<rect x="' + (x - 5) + '" y="' + (z - 3.5) + '" width="10" height="7' + line +
+      '<path d="M' + (x + 5) + " " + (z - 2) + 'h2v3" fill="none" stroke="#514d3a" stroke-width=".6"/>';
+  else if (b.id === "hall")
+    shape =
+      '<rect x="' + (x - 4.5) + '" y="' + (z - 3.5) + '" width="9" height="7' + line +
+      '<rect x="' + (x - 1.5) + '" y="' + (z - 7.5) + '" width="3" height="4' + line;
+  else
+    shape =
+      '<rect x="' + (x - 3.5) + '" y="' + (z - 4) + '" width="7" height="8' + line;
+  return (
+    "<g>" + shape +
+    '<text class="mapnum" x="' + x + '" y="' + (z + 1.6) + '" text-anchor="middle">' + n + "</text></g>"
+  );
+}
 function mapArt() {
   return (
     '<svg class="mapdraw" viewBox="-83 -98 166 188" role="img" aria-label="' +
     u("map") +
     '"><defs><pattern id="grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" stroke="#847958" stroke-opacity=".16" stroke-width=".4"/></pattern></defs><rect x="-84" y="-100" width="168" height="196" fill="url(#grid)"/><path d="M-39-98Q-30-50-36-8T-38 90" fill="none" stroke="#68877f" stroke-width="8"/><path d="M0 75V-69M-48-4H28M-48 43H48M-32-53H42" fill="none" stroke="#e4d7b6" stroke-width="4"/><path d="M-59 70V-82L51-85 61-65 61 63 48 73z" fill="none" stroke="#817457" stroke-dasharray="2 1" stroke-width="1"/>' +
-    sites
-      .map(
-        (b) =>
-          '<g><rect x="' +
-          (b.x - 3.5) +
-          '" y="' +
-          (b.z - 4) +
-          '" width="7" height="8" fill="' +
-          (b.id === s.place ? "#97522f" : "#8c7151") +
-          '" stroke="#514d3a" stroke-width=".6"/><path d="m' +
-          (b.x - 3.5) +
-          " " +
-          (b.z - 4) +
-          ' 3.5 2 3.5-2" fill="none" stroke="#514d3a" stroke-width=".5"/></g>',
-      )
+    town
+      .map((b, n) => (n < 4 ? "" : mapShape(b, n + 1)))
       .join("") +
     '<circle cx="' +
     s.x +
@@ -1029,7 +1055,7 @@ function dialoguePanel() {
         "copy",
       ].includes(k) && !k.startsWith("read:"),
   );
-  const opts = [
+  const opts: string[][] = [
     ["work", "What keeps you busy?|Чем ты занимаешься?|Mis sul käsil on?"],
     [
       "kin",
@@ -1039,7 +1065,7 @@ function dialoguePanel() {
       "brother",
       "How is that word used here?|Как здесь употребляют это слово?|Kuidas seda sõna siin kasutatakse?",
     ],
-  ];
+  ].filter(([i]) => i !== "brother" || has(s, "tally"));
   const line = dialogLine || c.line;
   return p(
     esc(personName(c.id)) + " <small>" + tx(c.role) + "</small>",
@@ -1055,9 +1081,9 @@ function dialoguePanel() {
       (s.people["met" + c.id] > 1
         ? tx("Another meeting|Новая встреча|Uus kohtumine")
         : tx("First meeting|Первая встреча|Esmakohtumine")) +
-      '</div><div class="speech">“' +
-      tx(line) +
-      '”</div></div><p class="muted">' +
+      '</div><div class="speech">' +
+      quote(tx(line), settings.lang) +
+      '</div></div><p class="muted">' +
       u("nearby") +
       " · " +
       hears() +
@@ -1868,7 +1894,7 @@ function askReply(intent: string, typed = "") {
           screen === "dialog" &&
           s.dialogue === speaker
         ) {
-          dialogLine = cast[speaker].line;
+          dialogLine = replyLine("work", s);
           paint();
         }
       })
