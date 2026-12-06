@@ -31,6 +31,13 @@ function opening(presence = "stay", seed = 81) {
   s = action(s, presence);
   return action(s, "turn");
 }
+/** Pin two entries, name the theory, and argue from it at a hearing. */
+function argue(s, stage, a, b, name = "My reading") {
+  s = action(s, "link", a + "/" + b + "/supports");
+  const n = s.links.findIndex((l) => l.a === a && l.b === b);
+  s = action(s, "nametheory", name, n);
+  return action(s, "finding", stage, n);
+}
 function run(route, ending) {
   let s = opening();
   s = goto(s, "mill");
@@ -41,15 +48,15 @@ function run(route, ending) {
   s = goto(s, "hall");
   s = action(s, "read:burial");
   s = action(s, "read:repair");
-  s = action(s, "finding", "oren/repair/house");
+  s = argue(s, "oren", "repair", "voice");
   s = action(s, "orenB");
   s = action(s, "read:books");
-  s = action(s, "finding", "fees/books/one");
+  s = argue(s, "fees", "books", "burial");
   s = action(s, ending === "endP" ? "feesP" : "feesQ");
   s = action(s, "read:oath");
   s = goto(s, "lodgings");
   s = action(s, "read:primer");
-  s = action(s, "finding", "memory/primer/prior");
+  s = argue(s, "memory", "primer", "voice");
   s = action(s, "synthesis");
   s = goto(s, "hall");
   s = action(s, ending);
@@ -78,6 +85,10 @@ test("firsthand custody and a late public inventory remain different observation
   assert.ok(!has(s, "coins"));
   s = action(s, "read:burial");
   s = action(s, "read:repair");
+  // The hearing needs a theory of the player's own first.
+  assert.ok(!available(s).includes("orenB"));
+  s = action(s, "link", "repair/voice/supports");
+  s = action(s, "nametheory", "Old promise", s.links.length - 1);
   assert.ok(available(s).includes("orenB"));
   let t = goto(opening(), "mill");
   t = action(action(action(t, "favour"), "search"), "seal");
@@ -104,8 +115,11 @@ test("three disclosure paths and interrupted evening prayers", () => {
 });
 test("correction restores the counter while preserving household memory", () => {
   let s = goto(opening(), "hall");
-  for (const k of ["read:burial", "read:wage", "accuse", "withdraw", "correct"])
-    s = action(s, k);
+  for (const k of ["read:burial", "read:wage", "accuse"]) s = action(s, k);
+  // The household hears of the claim at the next morning petition.
+  assert.equal(s.flags.familyMemory, undefined);
+  s = action(s, "wait", undefined, 1440);
+  for (const k of ["withdraw", "correct"]) s = action(s, k);
   assert.equal(s.flags.familyMemory, "yes");
   assert.equal(s.flags.accused, "corrected");
   assert.ok(available(s).includes("read:receipt"));

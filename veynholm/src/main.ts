@@ -310,6 +310,11 @@ function back() {
   }
   if (screen === "stones" && s.chips) dispatch({ k: "abandon" });
   if (screen === "record") stopVoice();
+  // Closing an overheard scene in any way counts as having seen it.
+  if (screen === "scene") {
+    const sc = sceneAt(s);
+    if (sc) dispatch({ k: "scene", v: sc.id });
+  }
   screen = stack.pop() || "";
   if (world) world.paused = !!screen;
   paint();
@@ -1382,7 +1387,13 @@ function journalPanel() {
         .join("") +
       '</select><select id="pinB" aria-label="B">' +
       opts +
-      '</select></div><div class="actions">' +
+      '</select></div><input id="theoryname" class="theoryname" maxlength="80" placeholder="' +
+      tx(
+        "Name it in your own words|Назови это своими словами|Nimeta see oma sõnadega",
+      ) +
+      '" aria-label="' +
+      tx("Theory name|Название версии|Teooria nimi") +
+      '"><div class="actions">' +
       act("link", u("save"), true) +
       "</div>" +
       s.links
@@ -1391,18 +1402,51 @@ function journalPanel() {
             '<div class="paper"><div class="overline">' +
             u(l.kind as "supports") +
             "</div><h3>" +
+            (l.name
+              ? esc(l.name)
+              : tx(
+                  "Unnamed pair. Name it to make it a theory.|Безымянная пара. Назови её, чтобы она стала версией.|Nimetu paar. Anna sellele nimi, et see saaks teooriaks.",
+                )) +
+            '</h3><p class="muted">' +
             tx(records[l.a][1]) +
             " · " +
             tx(records[l.b][1]) +
-            "</h3><p>" +
+            "</p><p>" +
             tx(records[l.a][2]) +
             "</p><p>" +
             tx(records[l.b][2]) +
-            '</p></div><div class="actions">' +
-            act(
-              "asktheory/" + i,
-              tx("Ask about this|Спросить об этом|Küsi selle kohta"),
-            ) +
+            "</p>" +
+            (l.replies ?? [])
+              .map(
+                (r) =>
+                  '<p class="reply"><b>' +
+                  esc(personName(r.p)) +
+                  ":</b> " +
+                  quote(tx(r.l), settings.lang) +
+                  " <small>" +
+                  tm(r.t) +
+                  "</small></p>",
+              )
+              .join("") +
+            '<div class="inputrow"><input id="tname' +
+            i +
+            '" maxlength="80" value="' +
+            esc(l.name ?? "") +
+            '" aria-label="' +
+            tx("Theory name|Название версии|Teooria nimi") +
+            '"><button data-a="nametheory/' +
+            i +
+            '" aria-label="' +
+            u("save") +
+            '">' +
+            ic("arrow") +
+            '</button></div></div><div class="actions">' +
+            (l.name
+              ? act(
+                  "asktheory/" + i,
+                  tx("Ask about this|Спросить об этом|Küsi selle kohta"),
+                )
+              : "") +
             act(
               "editlink/" + i,
               tx("Change relation|Изменить связь|Muuda seost"),
@@ -2439,20 +2483,10 @@ async function handle(a: string) {
         : hearingAction.startsWith("fees")
           ? "fees"
           : "oren";
-    if (!argumentKeys.length) {
+    if (!dispatch({ k: "finding", v: stage, n: Number(v) })) {
       toast(
         tx(
-          "Select a passage first.|Сначала выбери отрывок.|Vali esmalt üks lõik.",
-        ),
-      );
-      return;
-    }
-    if (
-      !dispatch({ k: "finding", v: stage + "/" + argumentKeys[0] + "/" + v })
-    ) {
-      toast(
-        tx(
-          "That reading leaves the dated record unexplained.|При таком чтении дата остаётся необъяснимой.|See tõlgendus ei selgita kuupäevaga kannet.",
+          "That theory leaves the dated record unexplained.|Эта версия оставляет дату необъяснённой.|See teooria ei selgita kuupäevaga kannet.",
         ),
       );
       return;
@@ -2490,19 +2524,44 @@ async function handle(a: string) {
   if (k === "link") {
     const val = (id: string) =>
       document.querySelector<HTMLSelectElement>("#" + id)!.value;
+    const name = document
+      .querySelector<HTMLInputElement>("#theoryname")!
+      .value.trim();
+    if (!name) {
+      toast(
+        tx(
+          "Give the theory a name first.|Сначала дай версии название.|Anna teooriale kõigepealt nimi.",
+        ),
+      );
+      return;
+    }
+    const kind = val("rel");
     if (
       dispatch({
         k: "link",
-        v: val("pinA") + "/" + val("pinB") + "/" + val("rel"),
+        v: val("pinA") + "/" + val("pinB") + "/" + kind,
       })
-    )
+    ) {
+      const i = s.links.findIndex(
+        (l) => l.a === val("pinA") && l.b === val("pinB") && l.kind === kind,
+      );
+      dispatch({ k: "nametheory", n: i, v: name });
       paint();
+    }
     else
       toast(
         tx(
           "Choose two different entries.|Выбери две разные записи.|Vali kaks eri sissekannet.",
         ),
       );
+    return;
+  }
+  if (k === "nametheory") {
+    const el = document.querySelector<HTMLInputElement>("#tname" + n);
+    if (el && dispatch({ k: "nametheory", n, v: el.value })) {
+      toast(u("saved"));
+      paint();
+    }
     return;
   }
   if (k === "editlink") {
@@ -2561,14 +2620,26 @@ async function handle(a: string) {
         "<br>" +
         u("nearby") +
         " · " +
-        hears(),
+        hears() +
+        (residents(s).length <= 1 ||
+        (s.flags.privacy === s.place && s.inside)
+          ? "<br>" +
+            tx(
+              "A private question costs two town minutes.|Разговор наедине займёт две городские минуты.|Privaatne küsimus võtab kaks linnaminutit.",
+            )
+          : ""),
       () => {
-        if (dispatch({ k: "talk", n })) {
-          dispatch({ k: "disclose", n: selectedTheory });
-          dialogLine = n === 4 ? records.custom[2] : replyLine("clarify", s);
-          dispatch({ k: "reply", v: dialogLine });
+        if (!dispatch({ k: "talk", n })) return;
+        if (!dispatch({ k: "asktheory", n: selectedTheory, v: String(n) })) {
+          dialogLine =
+            "“Not with others listening. Close the door, and ask me again.”|«Не при чужих ушах. Закрой дверь и спроси снова».|„Mitte teiste kuuldes. Sulge uks ja küsi uuesti.”";
           show("dialog");
+          return;
         }
+        const r = s.links[selectedTheory].replies!.at(-1)!;
+        dialogLine = r.l;
+        dispatch({ k: "reply", v: dialogLine });
+        show("dialog");
       },
     );
     return;
@@ -3286,66 +3357,45 @@ function findingPanel() {
         ? "memory"
         : hearingAction.startsWith("fees")
           ? "fees"
-          : "oren",
-    keys =
-      stage === "memory"
-        ? ["primer", "memory", "swatch"]
-        : stage === "fees"
-          ? ["books", "halves"]
-          : ["wage", "repair", "sander", "receipt", "doors", "tie", "rota"];
-  const readings: Record<string, string> =
-    stage === "memory"
-      ? {
-          prior:
-            "The words were taken down while he lived.|Слова записали ещё при его жизни.|Sõnad pandi kirja tema eluajal.",
-          later:
-            "The apology was first written after burial.|Извинение впервые записано после похорон.|Vabandus pandi kirja alles pärast matust.",
-        }
-      : stage === "fees"
-        ? {
-            two: "Two separate payments|Два разных платежа|Kaks eraldi makset",
-            one: "One payment appears on both slips.|Один платёж повторён на двух листках.|Üks makse esineb mõlemal sedelil.",
-          }
-        : {
-            family:
-              "The wage name belongs to a living relative.|Имя в ведомости принадлежит живому родственнику.|Palganimi kuulub elavale sugulasele.",
-            house:
-              "The address could belong to the lay house.|Обращение могло относиться к члену общины.|Pöördumine võib tähendada vennaskonna liiget.",
-            old: "The promise is older than the deposit.|Обещание старше вклада.|Lubadus on rahast vanem.",
-            lie: "Oren gave misleading directions.|Орен намеренно запутал путь.|Oren andis eksitavaid juhiseid.",
-          };
+          : "oren";
+  // The player's own named theories. Which reading each amounts to stays internal.
+  const named = s.links
+    .map((l, i) => [l, i] as const)
+    .filter(([l]) => l.name && has(s, l.a) && has(s, l.b));
   let b =
     "<p>" +
     tx(
       stage === "memory"
-        ? "Your hand finds the notches before you look down. Which account explains that familiarity?|Рука находит насечки прежде, чем ты опускаешь взгляд. Какая запись это объясняет?|Su käsi leiab sälgud juba enne pilku. Milline ütlus seletab tuttavlikkust?"
+        ? "Your hand finds the notches before you look down. Which of your theories explains that familiarity?|Рука находит насечки прежде, чем ты опускаешь взгляд. Какая из твоих версий это объясняет?|Su käsi leiab sälgud juba enne pilku. Milline sinu teooriatest seletab tuttavlikkust?"
         : stage === "fees"
-          ? "Alma sets her receipts side by side. What should the balance show?|Альма кладёт расписки рядом. Каким должен быть итог?|Alma paneb kviitungid kõrvuti. Milline peab olema saldo?"
-          : "Ivo lays the book open. “Which line should we put beside the name?”|Иво раскрывает книгу. «Какую строку поставить рядом с именем?»|Ivo avab raamatu. „Millise rea paneme nime kõrvale?”",
+          ? "Alma sets her receipts side by side. Which of your theories should the balance follow?|Альма кладёт расписки рядом. Какой из твоих версий должен следовать итог?|Alma paneb kviitungid kõrvuti. Millist sinu teooriat peab saldo järgima?"
+          : "Ivo lays the book open. “Which of your theories do we put beside the name?”|Иво раскрывает книгу. «Какую из твоих версий поставим рядом с именем?»|Ivo avab raamatu. „Millise sinu teooria paneme nime kõrvale?”",
     ) +
-    '</p><div class="overline">' +
-    u("sources") +
-    "</div>" +
-    keys
-      .filter((k) => has(s, k))
-      .map((k) =>
-        btn(
-          "evidencearg/" + k,
-          (argumentKeys[0] === k ? "✓ " : "") + tx(records[k][1]),
-          "book",
-          "choice",
-        ),
-      )
-      .join("");
-  if (argumentKeys[0])
-    b +=
-      '<div class="paper"><p>' +
-      tx(records[argumentKeys[0]][2]) +
-      '</p></div><div class="choices">' +
-      Object.entries(readings)
-        .map(([k, l]) => btn("argue/" + k, tx(l), "feather", "choice"))
+    "</p>";
+  b += named.length
+    ? '<div class="choices">' +
+      named
+        .map(([l, i]) =>
+          btn(
+            "argue/" + i,
+            esc(l.name!) +
+              " <small>" +
+              tx(records[l.a][1]) +
+              " · " +
+              tx(records[l.b][1]) +
+              "</small>",
+            "feather",
+            "choice",
+          ),
+        )
         .join("") +
-      "</div>";
+      "</div>"
+    : '<p class="inset">' +
+      tx(
+        "You have no theory to put forward yet. In the journal, pin two entries, say how they relate, and name it.|У тебя пока нет версии. В дневнике закрепи две записи, укажи связь и дай название.|Sul pole veel teooriat. Kinnita päevikus kaks sissekannet, ütle, kuidas need seotud on, ja anna nimi.",
+      ) +
+      "</p>" +
+      act("journal", u("journal"));
   return p(actionNameText(hearingAction), b, true);
 }
 

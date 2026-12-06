@@ -110,6 +110,8 @@ export const terms: Record<string, string> = {
     "Say “Tomas already authorised me.” Eda can check this claim.|Сказать: «Томас уже разрешил». Эда может это проверить.|Ütle: „Tomas juba lubas.” Eda võib väidet kontrollida.",
   pocket:
     "Carry seven entrusted pennies. The household retains its claim.|Взять на хранение семь пенни. Семья сохраняет право требования.|Võta enda hoida seitse penni. Pere nõue jääb alles.",
+  persist:
+    "Tomas taps the blank complaint. “Sign it, and bring something new. Until then my answer stands.”|Томас стучит по чистому бланку жалобы. «Подпиши и принеси что-то новое. До тех пор мой ответ тот же».|Tomas koputab tühjale kaebuslehele. „Kirjuta alla ja too midagi uut. Seni jääb mu vastus samaks.”",
   accuse:
     "“Tomas entered a false burial.” The household will hear who made the complaint.|«Томас внёс ложную запись о погребении». Семья узнает, кто подал жалобу.|„Tomas tegi vale matusekande.” Pere kuuleb, kes kaebas.",
   feesP:

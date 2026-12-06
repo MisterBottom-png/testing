@@ -41,16 +41,29 @@ const read = async (id) => {
   await click("do/read:" + id);
   await back();
 };
+// Pin two journal entries, name the theory, then reopen the place panel.
+const theories = {
+  orenB: ["repair", "voice", "An old promise"],
+  feesP: ["books", "burial", "One payment"],
+  synthesis: ["primer", "voice", "Written while he lived"],
+};
 const take = async (k) => {
+  if (theories[k]) {
+    const [a, b, name] = theories[k];
+    await top();
+    await click("journal");
+    await click("tab/theories");
+    await page.selectOption("#pinA", a);
+    await page.selectOption("#pinB", b);
+    await page.fill("#theoryname", name);
+    await click("link");
+    await top();
+    await click("context");
+  }
   await click("do/" + k);
-  if (["orenB", "feesP", "synthesis"].includes(k)) {
-    const [entry, reading] = {
-      orenB: ["repair", "house"],
-      feesP: ["books", "one"],
-      synthesis: ["primer", "prior"],
-    }[k];
-    await click("evidencearg/" + entry);
-    await click("argue/" + reading);
+  if (theories[k]) {
+    const i = (await state()).links.findIndex((l) => l.name === theories[k][2]);
+    await click("argue/" + i);
   }
   if (await el("yes").count()) await click("yes");
   if (

@@ -1,9 +1,16 @@
 import { trades } from "./life.ts";
 import { cast, site, town, sites } from "./content.ts";
 import { records } from "./internal/records.ts";
+import {
+  readingOf,
+  proofOf,
+  closable,
+  witnessReply,
+  type Stage,
+} from "./internal/theories.ts";
 import { patterns, dilemmas } from "./internal/patterns.ts";
 import { scenes, sceneFlag, sceneLive, sceneDuty } from "./scenes.ts";
-export const version = 4;
+export const version = 5;
 export type Fact = {
   id: string;
   t: number;
@@ -11,7 +18,27 @@ export type Fact = {
   from: string;
   witness: number[];
 };
-export type Link = { a: string; b: string; kind: string };
+/** A pinned pair. It becomes a theory once the player names it. */
+export type Link = {
+  a: string;
+  b: string;
+  kind: string;
+  /** The player's own words. Empty until named. */
+  name?: string;
+  /** Witness answers kept beside the theory, never scored. */
+  replies?: { p: number; l: string; t: number }[];
+};
+/** A named theory that, at this stage, amounts to a reading the evidence allows. */
+export function qualifying(s: State, stage: Stage) {
+  for (let i = 0; i < s.links.length; i++) {
+    const l = s.links[i];
+    if (!l.name || !has(s, l.a) || !has(s, l.b)) continue;
+    const reading = readingOf(stage, l.a, l.b),
+      proof = proofOf(stage, l.a, l.b);
+    if (reading && proof && closable[stage].includes(reading)) return i;
+  }
+  return -1;
+}
 export type Offer = {
   id: string;
   p: number;
@@ -313,6 +340,13 @@ export function advance(s: State, minutes: number) {
       if (s.place === "cathedral") s.flags.sawPrayers = "yes";
       note(s, "prayers", "marta→ivo");
     }
+    if (pass(490) && d > 0 && s.flags.claimHeard === "pending") {
+      s.flags.claimHeard = "yes";
+      s.flags.familyMemory = "yes";
+      s.flags.privateOnly = "yes";
+      s.people.householdStanding = -1;
+      note(s, "petition", "claim heard");
+    }
     if (pass(490) && d > 0) {
       if (s.flags.bluff === "accepted") {
         s.flags.bluff = "discovered";
@@ -431,6 +465,8 @@ export const actions: Record<string, string> = {
   correct:
     "File a public correction|Внести публичное исправление|Paranda avalikku kannet",
   withdraw: "Withdraw the complaint|Отозвать жалобу|Võta kaebus tagasi",
+  persist:
+    "Stand by the complaint|Настаивать на жалобе|Jää kaebuse juurde",
   orenH:
     "File the household’s claim|Записать требование семьи|Kanna kirja pere nõue",
   orenB:
@@ -534,7 +570,7 @@ export function available(s: State): string[] {
       if (s.heard.tomas && !f.traced) a.push("source");
       if (f.promise === "owed") a.push("deliver");
       if (!f.accused && has(s, "burial") && has(s, "wage")) a.push("accuse");
-      if (f.accused === "yes") a.push("withdraw", "correct");
+      if (f.accused === "yes") a.push("withdraw", "correct", "persist");
       if (f.accused === "withdrawn") a.push("correct");
     }
     if (
@@ -543,7 +579,8 @@ export function available(s: State): string[] {
       !f.oren &&
       (has(s, "coins") || has(s, "sealed") || has(s, "inventory")) &&
       has(s, "burial") &&
-      (has(s, "sander") || has(s, "repair") || has(s, "wage"))
+      (has(s, "sander") || has(s, "repair") || has(s, "wage")) &&
+      (f.argumentoren || qualifying(s, "oren") >= 0)
     )
       a.push(
         "orenH",
@@ -560,7 +597,8 @@ export function available(s: State): string[] {
         a.push("read:halves");
       if (
         ["hall", "widow"].includes(p) &&
-        (has(s, "books") || has(s, "halves"))
+        (has(s, "books") || has(s, "halves")) &&
+        (f.argumentfees || qualifying(s, "fees") >= 0)
       )
         a.push("feesP", "feesQ");
     }
@@ -576,7 +614,8 @@ export function available(s: State): string[] {
           has(s, "memory") ||
           (has(s, "swatch") && has(s, "threadLine"))) &&
         has(s, "tally") &&
-        !f.synthesis
+        !f.synthesis &&
+        (f.argumentmemory || qualifying(s, "memory") >= 0)
       )
         a.push("synthesis");
     }
@@ -736,28 +775,68 @@ export function apply(old: State, a: Action): State {
     if (f[key]) delete f[key];
     else f[key] = "yes";
   } else if (k === "finding") {
-    const [stage, proof, reading] = (a.v ?? "").split("/");
-    if (!has(s, proof)) return old;
-    const rules: Record<string, [string[], string[], string]> = {
-      oren: [
-        ["wage", "repair", "sander", "receipt", "doors", "tie", "rota"],
-        ["family", "house", "old", "lie"],
-        "hall",
-      ],
-      fees: [["books", "halves"], ["one"], ""],
-      memory: [["primer", "memory", "swatch"], ["prior"], "lodgings"],
-    };
-    const rule = rules[stage];
+    // v = stage, n = theory index. The theory's pair decides the reading.
+    const stage = a.v as Stage,
+      l = s.links[a.n!],
+      places: Record<string, string> = {
+        oren: "hall",
+        fees: "",
+        memory: "lodgings",
+      };
+    if (!l || !l.name || !(stage in places)) return old;
+    const reading = readingOf(stage, l.a, l.b),
+      proof = proofOf(stage, l.a, l.b);
     if (
-      !rule ||
-      !rule[0].includes(proof) ||
-      !rule[1].includes(reading) ||
-      (rule[2] && s.place !== rule[2]) ||
+      !reading ||
+      !proof ||
+      !has(s, l.a) ||
+      !has(s, l.b) ||
+      !closable[stage].includes(reading) ||
+      (places[stage] && s.place !== places[stage]) ||
       !s.inside ||
       (stage === "fees" && !["hall", "widow"].includes(s.place))
     )
       return old;
     f["argument" + stage] = proof + "/" + reading;
+    // What the player believes, kept apart from what the town records.
+    f["belief" + stage] = reading;
+  } else if (k === "nametheory") {
+    const l = s.links[a.n!],
+      name = (a.v ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+    if (!l || !name) return old;
+    l.name = name;
+  } else if (k === "asktheory") {
+    // Put a named theory to a witness who is here. The reply is kept beside it.
+    const l = s.links[a.n!],
+      who = Number(a.v);
+    if (
+      !l ||
+      !l.name ||
+      !cast[who] ||
+      residentPlace(s, who) !== s.place ||
+      !has(s, l.a) ||
+      !has(s, l.b)
+    )
+      return old;
+    const ears = cast.filter(
+        (c) => c.id !== who && residentPlace(s, c.id) === s.place,
+      ),
+      alone = (f.privacy === s.place && s.inside) || ears.length === 0;
+    // After a public claim, Alma will only answer behind a closed door.
+    if (f.privateOnly && !alone && who === 14) return old;
+    const r = witnessReply(who, l.a, l.b);
+    l.replies = [...(l.replies ?? []), { p: who, l: r.line, t: s.time }].slice(
+      -12,
+    );
+    f["shown" + who + l.a] = String(s.time);
+    f["shown" + who + l.b] = String(s.time);
+    for (const id of [l.a, l.b])
+      if (id === "voice" && [0, 2, 4].includes(who))
+        s.heard[
+          ({ 0: "marta", 2: "tomas", 4: "ivo" } as Record<number, string>)[who]
+        ] ??= "physician";
+    note(s, "theory asked", who + "/" + l.a + "/" + l.b);
+    if (alone) advance(s, 2);
   } else if (k === "notes") {
     s.notes = (a.v ?? "").slice(0, 6000);
   } else if (k === "stone") {
@@ -916,10 +995,11 @@ export function apply(old: State, a: Action): State {
           );
           break;
         case "accuse":
+          // Entered as said. The clerk wants a signed complaint now; the
+          // household hears at the next morning petition.
           f.accused = "yes";
-          f.familyMemory = "yes";
+          f.claimHeard = "pending";
           s.people.clerkSuspicion = 2;
-          s.people.householdStanding = -1;
           break;
         case "correct":
           f.accused = "corrected";
@@ -927,6 +1007,10 @@ export function apply(old: State, a: Action): State {
           break;
         case "withdraw":
           f.accused = "withdrawn";
+          break;
+        case "persist":
+          // Without a new fact, persisting gets the same answer.
+          f.persisted = String(Number(f.persisted || 0) + 1);
           break;
         case "orenH":
         case "orenB":

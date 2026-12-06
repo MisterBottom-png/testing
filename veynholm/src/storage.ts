@@ -18,7 +18,9 @@ const dict = (v: unknown, type: string) =>
 export function parseSave(raw: string): State {
   if (raw.length > 1500000) throw Error("size");
   const v = JSON.parse(raw);
-  if (!plain(v) || ![1, 2, 3, 4].includes(v.version)) throw Error("format");
+  if (!plain(v) || ![1, 2, 3, 4, 5].includes(v.version)) throw Error("format");
+  // Version 5: links may carry a player-given name and witness replies.
+  // Older links stay unnamed pairs; nothing else changes.
   if (v.version < version) {
     const base = fresh(v.seed);
     for (const [k, val] of Object.entries(base))
@@ -90,7 +92,20 @@ export function parseSave(raw: string): State {
         l &&
         Object.hasOwn(records, l.a) &&
         Object.hasOwn(records, l.b) &&
-        ["supports", "conflicts", "may"].includes(l.kind),
+        ["supports", "conflicts", "may"].includes(l.kind) &&
+        (l.name === undefined ||
+          (typeof l.name === "string" && l.name.length <= 80)) &&
+        (l.replies === undefined ||
+          (Array.isArray(l.replies) &&
+            l.replies.length <= 12 &&
+            l.replies.every(
+              (r) =>
+                plain(r) &&
+                Number.isInteger(r.p) &&
+                typeof r.l === "string" &&
+                r.l.length <= 1200 &&
+                typeof r.t === "number",
+            ))),
     ) ||
     !Array.isArray(v.offers) ||
     !v.offers.every(

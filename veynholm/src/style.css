@@ -1293,3 +1293,18 @@ input:not([type="range"], [type="checkbox"]) {
 .maplink.unvisited {
   opacity: 0.55;
 }
+.theoryname {
+  width: 100%;
+  margin-top: 8px;
+}
+.paper .muted {
+  color: #6b5a3e;
+}
+.paper .reply {
+  border-left: 3px solid #b08b52;
+  padding-left: 10px;
+}
+.paper .inputrow input {
+  background: #fffaf0;
+  color: #2a241a;
+}

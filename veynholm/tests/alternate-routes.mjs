@@ -40,11 +40,23 @@ try {
       await click("do/read:" + key);
       await click("back");
     };
-    const doAct = async (k, proof, reason) => {
+    // Pin two journal entries, name the theory, then open the place panel again.
+    const theory = async (a, b, name) => {
+      await top();
+      await click("journal");
+      await click("tab/theories");
+      await p.selectOption("#pinA", a);
+      await p.selectOption("#pinB", b);
+      await p.fill("#theoryname", name);
+      await click("link");
+      await top();
+      await click("context");
+    };
+    const doAct = async (k, theoryName) => {
       await click("do/" + k);
-      if (proof) {
-        await click("evidencearg/" + proof);
-        await click("argue/" + reason);
+      if (theoryName) {
+        const i = (await state()).links.findIndex((l) => l.name === theoryName);
+        await click("argue/" + i);
       }
       if (await el("yes").count()) await click("yes");
       if (
@@ -54,6 +66,11 @@ try {
         await click("back");
     };
     await p.goto(base);
+    // This run checks story routes through the panels, so map travel may go anywhere.
+    await p.evaluate(() =>
+      localStorage.setItem("vey.settings", JSON.stringify({ travelAny: true })),
+    );
+    await p.reload();
     await click("language");
     await p.selectOption('[data-pref="lang"]', lang);
     await click("back");
@@ -77,12 +94,23 @@ try {
     if (mill === "favour") await doAct("deliver");
     await read("burial");
     await read("repair");
-    await doAct("orenB", "repair", "house");
+    if (mill === "pay") {
+      // A flawed conclusion the evidence does not rule out: it closes the stage,
+      // and the belief is kept apart from the town record.
+      await read("wage");
+      await theory("wage", "burial", "Wages after the burial");
+      await doAct("orenB", "Wages after the burial");
+    } else {
+      await theory("repair", "voice", "An old promise");
+      await doAct("orenB", "An old promise");
+    }
     await read("books");
-    await doAct(ending === "endP" ? "feesP" : "feesQ", "books", "one");
+    await theory("books", "burial", "One payment");
+    await doAct(ending === "endP" ? "feesP" : "feesQ", "One payment");
     await go("lodgings");
     await read("primer");
-    await doAct("synthesis", "primer", "prior");
+    await theory("primer", "voice", "Written while he lived");
+    await doAct("synthesis", "Written while he lived");
     await go("hall");
     await doAct(ending);
     await top();
@@ -101,6 +129,7 @@ try {
     if (ending === "endS") await doAct("consultArchive");
     const snapshot = await state();
     assert.equal(snapshot.flags.finale, ending);
+    assert.equal(snapshot.flags.belieforen, mill === "pay" ? "family" : "old");
     assert.ok(snapshot.flags.afterDuty);
     assert.equal(
       snapshot.money,
