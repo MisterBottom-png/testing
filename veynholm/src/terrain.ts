@@ -1,7 +1,9 @@
 import * as T from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { Kit, rnd, stone } from "./kit.ts";
 import { blocked, foot, sites } from "./content.ts";
-import { flagTexture, gravelTexture, river as riverCol } from "./art.ts";
+import { gravelTexture, river as riverCol } from "./art.ts";
+import { texture } from "./environment.ts";
 
 /**
  * How wet the ground is, 0 dry to 1 soaked. Ground, paving, puddles and
@@ -219,15 +221,114 @@ function keepWater(
   };
 }
 
-/** Three flat hill layers round the town, fading into the mist. */
+function cathedralMist() {
+  const t = new T.TextureLoader().load("/art/backdrops/backdrop-cathedral-mist.webp");
+  t.colorSpace = T.SRGBColorSpace;
+  t.wrapS = T.RepeatWrapping;
+  return t;
+}
+/**
+ * Three flat hill layers round the town, fading into the mist. Each is a
+ * ring carrying a painted backdrop strip (public/art/backdrops); the ridge
+ * line comes from the picture's transparency.
+ */
 function hills(group: T.Group) {
   const layers = [
-    { r: 112, h0: 9, amp: 9, col: 0x5c6650, fade: 0.3, seed: 1.3 },
-    { r: 142, h0: 17, amp: 13, col: 0x6b7876, fade: 0.52, seed: 4.1 },
-    { r: 175, h0: 26, amp: 18, col: 0x8a979a, fade: 0.72, seed: 7.7 },
+    { r: 175, h: 46, rep: 8, file: "hills-far", fade: 0.6, shift: 0 },
+    { r: 142, h: 38, rep: 7, file: "hills-near", fade: 0.42, shift: 0.37 },
+    { r: 112, h: 30, rep: 6, file: "hills-near", fade: 0.22, shift: 0.71 },
   ];
   const fogc = air.fog,
-    pos: number[] = [],
+    light = { value: 1 };
+  for (const L of layers) {
+    const pos: number[] = [],
+      uv: number[] = [],
+      idx: number[] = [],
+      n = 160;
+    for (let j = 0; j <= n; j++) {
+      const a = (j / n) * Math.PI * 2,
+        x = Math.sin(a) * L.r,
+        z = -5 - Math.cos(a) * L.r,
+        u = (j / n) * L.rep + L.shift;
+      pos.push(x, -2, z, x, L.h - 2, z);
+      uv.push(u, 0, u, 1);
+      if (j) {
+        const p = j * 2 - 2;
+        idx.push(p, p + 1, p + 3, p, p + 3, p + 2);
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    const map = new T.TextureLoader().load(`/art/backdrops/backdrop-${L.file}.webp`);
+    map.colorSpace = T.SRGBColorSpace;
+    map.wrapS = T.RepeatWrapping;
+    const m = new T.ShaderMaterial({
+      side: T.DoubleSide,
+      uniforms: { fogc, light, map: { value: map }, fade: { value: L.fade } },
+      vertexShader:
+        "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader: `varying vec2 vUv;uniform vec3 fogc;uniform float light;uniform float fade;uniform sampler2D map;
+void main(){vec4 t=texture2D(map,vUv);if(t.a<.4)discard;
+float f=fade+(1.-fade)*.7*(1.-smoothstep(.0,.45,vUv.y));
+gl_FragColor=vec4(mix(t.rgb*light,fogc,f),1.);
+#include <colorspace_fragment>
+}`,
+    });
+    const mesh = new T.Mesh(g, m);
+    mesh.renderOrder = -1;
+    mesh.frustumCulled = false;
+    group.add(mesh);
+  }
+  air.tickers.push(() => (light.value = Math.min(1.1, air.light)));
+  // a low ring of painted mist in front of the nearest hills
+  {
+    const pos: number[] = [],
+      uv: number[] = [],
+      idx: number[] = [],
+      n = 96,
+      r = 104;
+    for (let j = 0; j <= n; j++) {
+      const a = (j / n) * Math.PI * 2,
+        x = Math.sin(a) * r,
+        z = -5 - Math.cos(a) * r,
+        u = (j / n) * 6;
+      pos.push(x, -1, z, x, 11, z);
+      uv.push(u, 0, u, 1);
+      if (j) {
+        const p = j * 2 - 2;
+        idx.push(p, p + 1, p + 3, p, p + 3, p + 2);
+      }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    const map = new T.TextureLoader().load("/art/backdrops/backdrop-mist.webp");
+    map.colorSpace = T.SRGBColorSpace;
+    map.wrapS = T.RepeatWrapping;
+    const band = new T.Mesh(
+      g,
+      new T.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        side: T.DoubleSide,
+        uniforms: { fogc, map: { value: map } },
+        vertexShader:
+          "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+        fragmentShader: `varying vec2 vUv;uniform vec3 fogc;uniform sampler2D map;
+void main(){vec4 t=texture2D(map,vUv);
+gl_FragColor=vec4(mix(t.rgb,fogc,.6),t.a*.7);
+#include <colorspace_fragment>
+}`,
+      }),
+    );
+    band.renderOrder = 2;
+    band.frustumCulled = false;
+    group.add(band);
+  }
+  const pos: number[] = [],
     uv: number[] = [],
     tint: number[] = [],
     idx: number[] = [],
@@ -238,30 +339,6 @@ function hills(group: T.Group) {
     tint.push(c.r, c.g, c.b);
     return pos.length / 3 - 1;
   };
-  // one strip per layer: foot at -2 m, ridge line on top
-  for (const L of layers) {
-    c.set(L.col);
-    const n = 160;
-    let prev: number[] = [];
-    for (let j = 0; j <= n; j++) {
-      const a = (j / n) * Math.PI * 2,
-        h =
-          L.h0 +
-          L.amp *
-            (0.55 * Math.sin(a * 3 + L.seed) +
-              0.3 * Math.sin(a * 7 + L.seed * 2.3) +
-              0.15 * Math.sin(a * 17 + L.seed * 5.1)),
-        top = Math.max(3, h),
-        x = Math.sin(a) * L.r,
-        z = -5 - Math.cos(a) * L.r,
-        now = [
-          vert(x, -2, z, 0, L.fade),
-          vert(x, top, z, (top + 2) / (L.h0 + L.amp + 2), L.fade),
-        ];
-      if (j) idx.push(prev[0], prev[1], now[1], prev[0], now[1], now[0]);
-      prev = now;
-    }
-  }
   // the low land between the town's edge and the first hills
   c.set(0x565c48);
   const n = 96;
@@ -282,7 +359,6 @@ function hills(group: T.Group) {
   g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   g.setAttribute("tint", new T.Float32BufferAttribute(tint, 3));
   g.setIndex(idx);
-  const light = { value: 1 };
   const m = new T.ShaderMaterial({
     side: T.DoubleSide,
     uniforms: { fogc, light },
@@ -297,7 +373,6 @@ gl_FragColor=vec4(mix(vTint*light,fogc,f),1.);
   const mesh = new T.Mesh(g, m);
   mesh.renderOrder = -1;
   mesh.frustumCulled = false;
-  air.tickers.push(() => (light.value = Math.min(1.1, air.light)));
   group.add(mesh);
   // a low band of mist behind the cathedral and the north wall
   const mist = new T.Mesh(
@@ -305,12 +380,13 @@ gl_FragColor=vec4(mix(vTint*light,fogc,f),1.);
     new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { fogc },
+      uniforms: { fogc, map: { value: cathedralMist() } },
       vertexShader:
         "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `varying vec2 vUv;uniform vec3 fogc;
-void main(){float a=pow(1.-smoothstep(.05,1.,vUv.y),1.6)*.82*smoothstep(0.,.25,vUv.x)*smoothstep(1.,.75,vUv.x);
-gl_FragColor=vec4(fogc*1.04,a);
+      fragmentShader: `varying vec2 vUv;uniform vec3 fogc;uniform sampler2D map;
+void main(){vec4 t=texture2D(map,vec2(vUv.x*2.,vUv.y));
+float a=t.a*.85*smoothstep(0.,.25,vUv.x)*smoothstep(1.,.75,vUv.x);
+gl_FragColor=vec4(mix(t.rgb,fogc*1.04,.55),a);
 #include <colorspace_fragment>
 }`,
     }),
@@ -475,7 +551,7 @@ export function buildGround(
     if (Math.abs(x + 1) > 3) grav.push([x, 72, x + 2, 74.7]);
   }
   group.add(overlay(sett, 0.006, 2, settTexture(), 0xd8d2c4));
-  group.add(overlay(flag, 0.007, 6.4, flagTexture(), 0xe0d8c8));
+  group.add(overlay(flag, 0.007, 6.4, texture("/art/textures/tex-paving.webp"), 0xe0d8c8));
   group.add(overlay(grav, 0.006, 3, gravelTexture(), 0xd0c8b0));
 
   // gutters down the middle of every lane and cross lane, kerbs at the edges
@@ -617,6 +693,7 @@ export function buildGround(
   puddles.renderOrder = 1;
   keepWater(puddles, pw, still);
   group.add(puddles);
+  decals(group, rainy);
   let lastRain: boolean | null = null;
   air.tickers.push(() => {
     const r = rainy();
@@ -768,4 +845,95 @@ function mergeFlat(list: T.BufferGeometry[]) {
   out.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   out.setIndex(idx);
   return out;
+}
+
+/**
+ * Painted decals (public/art/decals): wheel ruts down the gate road, rain
+ * stains in the square, moss at the front corners of buildings, damp low on
+ * their side walls, and painted hands on the wall the gate route leads to.
+ * One mesh per picture.
+ */
+function decals(group: T.Group, rainy: () => boolean) {
+  const sets: Record<string, T.BufferGeometry[]> = {
+    ruts: [],
+    puddle: [],
+    moss: [],
+    damp: [],
+    hands: [],
+  };
+  const ground = (name: string, x: number, z: number, size: number, turn: number, y: number) => {
+    const g = new T.PlaneGeometry(size, size);
+    g.rotateX(-Math.PI / 2);
+    g.rotateY(turn);
+    g.translate(x, y, z);
+    sets[name].push(g);
+  };
+  // Ruts: the picture runs corner to corner, so turn it to run along the road.
+  // Pieces overlap end to end so the track reads as one pair of ruts.
+  for (let z = 66; z > -82; z -= 3.6) {
+    if (inSquare(0, z, 1) || blocked(0, z)) continue;
+    ground("ruts", 0.9, z, 3.4, Math.PI / 4, 0.016);
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = square.x0 + 2 + rnd() * (square.x1 - square.x0 - 4),
+      z = square.z0 + 2 + rnd() * (square.z1 - square.z0 - 4);
+    if (blocked(x, z)) continue;
+    ground("puddle", x, z, 1.6 + rnd() * 1.2, rnd() * Math.PI, 0.02);
+  }
+  const wall = (
+    name: string,
+    s: { id: string; x: number; z: number; door: number },
+    face: "front" | "side",
+    along: number,
+    y: number,
+    w: number,
+    h: number,
+    mirror = false,
+  ) => {
+    const f = foot(s.id),
+      g = new T.PlaneGeometry(w, h);
+    if (mirror) g.scale(-1, 1, 1);
+    if (face === "front") {
+      // Faces the street; the picture's right is the viewer's right.
+      g.rotateY((s.door * Math.PI) / 2);
+      g.translate(s.x + s.door * (f.d / 2 + 0.03), y + h / 2, s.z + along);
+    } else {
+      // The +z side wall.
+      g.translate(s.x + along, y + h / 2, s.z + f.w / 2 + 0.03);
+    }
+    sets[name].push(g);
+  };
+  for (const s of sites) {
+    const f = foot(s.id),
+      m = 1.1,
+      edge = f.w / 2 - m / 2;
+    // moss in the lower corners of the front (picture: lower right corner)
+    wall("moss", s, "front", -s.door * edge, 0.02, m, m);
+    wall("moss", s, "front", s.door * edge, 0.02, m, m, true);
+    wall("damp", s, "side", (rnd() - 0.5) * (f.d - 3), 0.05, 2.4, 1.5);
+  }
+  const end = sites.find((s) => s.id === "mortuary");
+  if (end) wall("hands", end, "side", 0, 1.1, 1.4, 1.4);
+  for (const [name, list] of Object.entries(sets)) {
+    if (!list.length) continue;
+    const map = texture(`/art/decals/decal-${name}.webp`);
+    map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
+    const mesh = new T.Mesh(
+      mergeGeometries(list),
+      new T.MeshStandardMaterial({
+        map,
+        transparent: true,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        roughness: name === "puddle" ? 0.2 : 0.9,
+        opacity: name === "ruts" ? 0.5 : 1,
+      }),
+    );
+    mesh.renderOrder = 1;
+    mesh.receiveShadow = true;
+    if (name === "puddle") air.tickers.push(() => (mesh.visible = rainy()));
+    group.add(mesh);
+  }
 }

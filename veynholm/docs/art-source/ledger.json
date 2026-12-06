@@ -1333,56 +1333,102 @@
     },
     "backdrop-hills-far": {
       "id": "backdrop-hills-far",
-      "hash": "e7a7c62e84a663d0",
+      "hash": "46a21a36db682c21",
       "model": "openai/gpt-image-2.6-sunburst",
       "aspect": "3:1",
       "quality": "medium",
       "status": "done",
-      "at": "2026-12-06T20:56:27.815Z",
-      "cost": 0.026488,
+      "at": "2026-12-06T21:02:05.793Z",
+      "cost": 0.01437,
       "size": "1536x512"
     },
     "backdrop-hills-near": {
       "id": "backdrop-hills-near",
-      "hash": "95ec0a24c5254133",
+      "hash": "dbab106c9db600d5",
       "model": "openai/gpt-image-2.6-sunburst",
       "aspect": "3:1",
       "quality": "medium",
       "status": "done",
-      "at": "2026-12-06T20:56:49.714Z",
-      "cost": 0.026483,
+      "at": "2026-12-06T21:02:23.539Z",
+      "cost": 0.014395,
       "size": "1536x512"
     },
     "backdrop-mist": {
       "id": "backdrop-mist",
-      "hash": "851a775ef3992f8b",
+      "hash": "c5c971da138e3f32",
       "model": "openai/gpt-image-2.6-sunburst",
       "aspect": "3:1",
       "quality": "medium",
       "status": "done",
-      "at": "2026-12-06T20:57:06.885Z",
-      "cost": 0.026483,
+      "at": "2026-12-06T21:02:37.823Z",
+      "cost": 0.014415,
       "size": "1536x512"
     },
     "backdrop-cathedral-mist": {
       "id": "backdrop-cathedral-mist",
-      "hash": "1154eaa71c68d2a1",
+      "hash": "1c1ef49670c617bd",
       "model": "openai/gpt-image-2.6-sunburst",
       "aspect": "3:1",
       "quality": "medium",
       "status": "done",
-      "at": "2026-12-06T20:57:29.571Z",
-      "cost": 0.026523,
+      "at": "2026-12-06T21:02:50.190Z",
+      "cost": 0.01444,
       "size": "1536x512"
     },
     "book-paper": {
       "id": "book-paper",
-      "hash": "bd8635faabc917fd",
+      "hash": "f18b8c27afd03f81",
       "model": "openai/gpt-image-2.6-sunburst",
       "aspect": "1:1",
       "quality": "medium",
-      "status": "sent",
-      "at": "2026-12-06T20:57:51.575Z"
+      "status": "done",
+      "at": "2026-12-06T21:10:10.307Z",
+      "cost": 0.04445,
+      "size": "1024x1024"
+    },
+    "book-paper-dark": {
+      "id": "book-paper-dark",
+      "hash": "1bfac88500445890",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T21:10:30.145Z",
+      "cost": 0.04444,
+      "size": "1024x1024"
+    },
+    "book-seal": {
+      "id": "book-seal",
+      "hash": "cb5b8fd68fe32a7f",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T21:10:53.259Z",
+      "cost": 0.04444,
+      "size": "1024x1024"
+    },
+    "book-ornament": {
+      "id": "book-ornament",
+      "hash": "d1d0d398bedfc7a8",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T21:11:11.298Z",
+      "cost": 0.01426,
+      "size": "1536x512"
+    },
+    "book-map": {
+      "id": "book-map",
+      "hash": "b2e47735cd360b40",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
+      "status": "done",
+      "at": "2026-12-06T21:11:24.799Z",
+      "cost": 0.044575,
+      "size": "1024x1024"
     }
   },
   "calls": [
@@ -3452,6 +3498,212 @@
         "docs/art-source/style/style-sheet.png"
       ],
       "at": "2026-12-06T20:57:51.245Z"
+    },
+    {
+      "id": "book-paper",
+      "hash": "bd8635faabc917fd",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
+      "cost": 0.056603,
+      "tokens": {
+        "in": 1705,
+        "out": 1449
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T20:58:24.965Z"
+    },
+    {
+      "id": "book-paper-dark",
+      "hash": "0e92e0b27f548463",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
+      "cost": 0.056593,
+      "tokens": {
+        "in": 1703,
+        "out": 1449
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T20:58:56.513Z"
+    },
+    {
+      "id": "book-seal",
+      "hash": "80a83239c85cab5c",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
+      "cost": 0.056593,
+      "tokens": {
+        "in": 1703,
+        "out": 1449
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T20:59:26.975Z"
+    },
+    {
+      "id": "book-ornament",
+      "hash": "54fe937f2d556d30",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "cost": 0.026413,
+      "tokens": {
+        "in": 1703,
+        "out": 443
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T20:59:54.607Z"
+    },
+    {
+      "id": "book-map",
+      "hash": "b1a5c7e7f1dd5391",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
+      "cost": 0.056728,
+      "tokens": {
+        "in": 1730,
+        "out": 1449
+      },
+      "refs": [
+        "docs/art-source/style/style-sheet.png"
+      ],
+      "at": "2026-12-06T21:00:28.781Z"
+    },
+    {
+      "id": "backdrop-hills-far",
+      "hash": "46a21a36db682c21",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "cost": 0.01437,
+      "tokens": {
+        "in": 216,
+        "out": 443
+      },
+      "refs": [],
+      "at": "2026-12-06T21:02:23.234Z"
+    },
+    {
+      "id": "backdrop-hills-near",
+      "hash": "dbab106c9db600d5",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "cost": 0.014395,
+      "tokens": {
+        "in": 221,
+        "out": 443
+      },
+      "refs": [],
+      "at": "2026-12-06T21:02:37.572Z"
+    },
+    {
+      "id": "backdrop-mist",
+      "hash": "c5c971da138e3f32",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "cost": 0.014415,
+      "tokens": {
+        "in": 225,
+        "out": 443
+      },
+      "refs": [],
+      "at": "2026-12-06T21:02:49.871Z"
+    },
+    {
+      "id": "backdrop-cathedral-mist",
+      "hash": "1c1ef49670c617bd",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "cost": 0.01444,
+      "tokens": {
+        "in": 230,
+        "out": 443
+      },
+      "refs": [],
+      "at": "2026-12-06T21:03:01.525Z"
+    },
+    {
+      "id": "book-paper",
+      "hash": "f18b8c27afd03f81",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
+      "cost": 0.04445,
+      "tokens": {
+        "in": 196,
+        "out": 1449
+      },
+      "refs": [],
+      "at": "2026-12-06T21:10:29.949Z"
+    },
+    {
+      "id": "book-paper-dark",
+      "hash": "1bfac88500445890",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
+      "cost": 0.04444,
+      "tokens": {
+        "in": 194,
+        "out": 1449
+      },
+      "refs": [],
+      "at": "2026-12-06T21:10:53.063Z"
+    },
+    {
+      "id": "book-seal",
+      "hash": "cb5b8fd68fe32a7f",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
+      "cost": 0.04444,
+      "tokens": {
+        "in": 194,
+        "out": 1449
+      },
+      "refs": [],
+      "at": "2026-12-06T21:11:11.183Z"
+    },
+    {
+      "id": "book-ornament",
+      "hash": "d1d0d398bedfc7a8",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "3:1",
+      "quality": "medium",
+      "cost": 0.01426,
+      "tokens": {
+        "in": 194,
+        "out": 443
+      },
+      "refs": [],
+      "at": "2026-12-06T21:11:24.681Z"
+    },
+    {
+      "id": "book-map",
+      "hash": "b2e47735cd360b40",
+      "model": "openai/gpt-image-2.6-sunburst",
+      "aspect": "1:1",
+      "quality": "medium",
+      "cost": 0.044575,
+      "tokens": {
+        "in": 221,
+        "out": 1449
+      },
+      "refs": [],
+      "at": "2026-12-06T21:11:52.550Z"
     }
   ]
 }

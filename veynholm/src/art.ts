@@ -1,5 +1,6 @@
 import * as T from "three";
 import { Kit, oak, trim, brass, rnd } from "./kit.ts";
+import { texture } from "./environment.ts";
 
 /** Palette from the visual direction. */
 export const river = 0x173840,
@@ -76,32 +77,6 @@ export function slateTexture() {
   grain(ctx, 3000, 256);
   return finish(c);
 }
-/** Square paving for the market: big worn flags. */
-export function flagTexture() {
-  const [c, ctx] = canvas(512);
-  ctx.fillStyle = "#4b453d";
-  ctx.fillRect(0, 0, 512, 512);
-  for (let y = 0; y < 512; y += 64)
-    for (let x = 0; x < 512; x += 64) {
-      const split = rnd() > 0.6,
-        parts = split ? 2 : 1;
-      for (let p = 0; p < parts; p++) {
-        const v = 128 + rnd() * 50,
-          w = split ? 32 : 64;
-        ctx.fillStyle = `rgb(${v + 8},${v},${v - 12})`;
-        ctx.beginPath();
-        ctx.roundRect(x + p * w + 3, y + 3, w - 6, 58, 6);
-        ctx.fill();
-        ctx.fillStyle = "rgba(255,240,210,.1)";
-        ctx.fillRect(x + p * w + 6, y + 6, w - 14, 3);
-      }
-    }
-  for (let i = 0; i < 9000; i++) {
-    ctx.fillStyle = rnd() > 0.5 ? "#ffffff0d" : "#1e18100f";
-    ctx.fillRect(rnd() * 512, rnd() * 512, 2, 2);
-  }
-  return finish(c);
-}
 /** Gravel and tufts for the foot of the town wall. */
 export function gravelTexture() {
   const [c, ctx] = canvas();
@@ -125,29 +100,10 @@ export function gravelTexture() {
   }
   return finish(c);
 }
-/** Plain plank floor texture, lighter than the wall wood. */
-export function plankTexture() {
-  const [c, ctx] = canvas();
-  for (let x = 0; x < 256; x += 32) {
-    const v = 120 + rnd() * 40;
-    ctx.fillStyle = `rgb(${v + 30},${v + 4},${v - 24})`;
-    ctx.fillRect(x, 0, 32, 256);
-    ctx.fillStyle = "rgba(40,26,14,.5)";
-    ctx.fillRect(x, 0, 2, 256);
-    const cut = rnd() * 256;
-    ctx.fillRect(x, cut, 32, 2);
-    for (let i = 0; i < 18; i++) {
-      ctx.fillStyle = "rgba(60,36,20,.16)";
-      ctx.fillRect(x + 3 + rnd() * 26, rnd() * 256, 1, 30 + rnd() * 60);
-    }
-  }
-  grain(ctx, 2000, 256);
-  return finish(c);
-}
 
 /**
  * Picture signs, one cell per trade, no lettering. Cells are 128 px in a
- * 4 × 4 atlas; `signCell` maps a trade to its cell.
+ * 8 × 4 atlas; `signCell` maps a trade to its cell.
  */
 export const signCell: Record<string, number> = {
   mortuary: 0,
@@ -167,16 +123,39 @@ export const signCell: Record<string, number> = {
   ferry: 14,
   carver: 15,
 };
+/** Back faces that carry a second picture: front cell -> back cell. */
+export const signBack: Record<number, number> = { 8: 16, 3: 17, 2: 18, 4: 19, 14: 20 };
+/** Painted sign pictures (public/art/signs) laid over the drawn cells. */
+const signArt: [number, string][] = [
+  [1, "wheel"],
+  [5, "jars"],
+  [6, "bath"],
+  [7, "barrels"],
+  [8, "bread"],
+  [9, "cloth"],
+  [11, "desk"],
+  [12, "weights"],
+  [15, "wood"],
+  [16, "oven"],
+  [17, "cups"],
+  [18, "bell"],
+  [19, "keys"],
+  [20, "rope"],
+];
 export function signAtlas() {
-  const [c, x] = canvas(512);
+  // 8 × 4 cells of 128 px.
+  const c = document.createElement("canvas");
+  c.width = 1024;
+  c.height = 512;
+  const x = c.getContext("2d")!;
   const ink = "#2a221b",
     gold = "#e9b866",
     cream = "#efe1bf",
     red = "#a3412a",
     blue = "#2f5f66";
   const cell = (i: number, bg: string, draw: () => void) => {
-    const cx = (i % 4) * 128,
-      cy = Math.floor(i / 4) * 128;
+    const cx = (i % 8) * 128,
+      cy = Math.floor(i / 8) * 128;
     x.save();
     x.translate(cx, cy);
     x.fillStyle = bg;
@@ -401,7 +380,24 @@ export function signAtlas() {
     });
     fill(ink, () => x.roundRect(30, -34, 16, 26, 4));
   });
-  return finish(c, false);
+  const tex = finish(c, false);
+  // Lay the painted boards over their cells as they load (the drawn ones
+  // stay if a file is missing). Only the board is used: the 3D sign has
+  // its own bracket.
+  for (const [i, name] of signArt) {
+    const img = new Image();
+    img.onload = () => {
+      const cx = (i % 8) * 128,
+        cy = Math.floor(i / 8) * 128,
+        h = Math.round(128 * (290 / 380));
+      x.fillStyle = "#3a2b20";
+      x.fillRect(cx, cy, 128, 128);
+      x.drawImage(img, 66, 205, 380, 290, cx, cy + (128 - h) / 2, 128, h);
+      tex.needsUpdate = true;
+    };
+    img.src = "/art/signs/sign-" + name + ".webp";
+  }
+  return tex;
 }
 
 /** Local frame of a lot: u away from the door wall, v along the street. */
@@ -774,14 +770,20 @@ export function pictureSign(
     );
   const g = new T.PlaneGeometry(size, size),
     uv = g.getAttribute("uv"),
-    cx = (cell % 4) / 4,
-    cy = 1 - (Math.floor(cell / 4) + 1) / 4;
-  for (let i = 0; i < uv.count; i++)
-    uv.setXY(i, cx + uv.getX(i) / 4, cy + uv.getY(i) / 4);
+    at = (n: number, geo: T.BufferGeometry) => {
+      const a = geo.getAttribute("uv"),
+        cx = (n % 8) / 8,
+        cy = 1 - (Math.floor(n / 8) + 1) / 4;
+      for (let i = 0; i < a.count; i++)
+        a.setXY(i, cx + uv.getX(i) / 8, cy + uv.getY(i) / 4);
+    };
   const o = arm * 0.62 + 0.1,
     c = p(o, y);
-  // the board stands across the street line so it reads from both ways
+  // the board stands across the street line so it reads from both ways;
+  // some trades show a second picture on the back
   const back = g.clone();
+  at(signBack[cell] ?? cell, back);
+  at(cell, g);
   if (f.axis === "u") {
     L.add(g, c[0], c[1], c[2] + 0.04, 0xffffff, 0, 0, 0, "sign");
     L.add(back, c[0], c[1], c[2] - 0.04, 0xffffff, 0, Math.PI, 0, "sign");
@@ -837,8 +839,8 @@ export function townMats(mats: Record<string, T.Material>) {
   });
   mats.slate = std({ map: slateTexture(), roughness: 0.7 });
   mats.sign = std({ map: signAtlas(), roughness: 0.8 });
-  mats.floor = std({ map: plankTexture(), roughness: 0.82 });
-  mats.flags = std({ map: flagTexture(), roughness: 0.88 });
+  mats.floor = std({ map: texture("/art/textures/tex-floor.webp"), roughness: 0.82 });
+  mats.flags = std({ map: texture("/art/textures/tex-paving.webp"), roughness: 0.88 });
   mats.cloth = std({ roughness: 1, side: T.DoubleSide });
   return mats;
 }

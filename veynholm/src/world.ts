@@ -119,7 +119,7 @@ export class World {
     this.renderer.domElement.setAttribute("aria-label", "Veynholm");
     const rtex = painted("roof"),
       ctex = painted("stone");
-    this.floorTex = texture("/art/material-3.webp");
+    this.floorTex = texture("/art/textures/tex-cobbles.webp");
     this.mats = {
       plain: new T.MeshStandardMaterial({
         vertexColors: true,
@@ -127,7 +127,7 @@ export class World {
         side: T.DoubleSide,
       }),
       roof: new T.MeshStandardMaterial({
-        map: texture("/art/material-2.webp"),
+        map: texture("/art/textures/tex-rooftile.webp"),
         vertexColors: true,
         roughness: 0.78,
       }),
@@ -142,12 +142,12 @@ export class World {
       }),
     };
     this.mats.wood = new T.MeshStandardMaterial({
-      map: texture("/art/material-1.webp"),
+      map: texture("/art/textures/tex-timber.webp"),
       vertexColors: true,
       roughness: 0.87,
     });
     this.mats.plaster = new T.MeshStandardMaterial({
-      map: texture("/art/material-0.webp"),
+      map: texture("/art/textures/tex-plaster.webp"),
       vertexColors: true,
       roughness: 0.96,
       side: T.DoubleSide,

@@ -232,9 +232,9 @@ function items() {
     });
   for (const [k, what] of [
     ["hills-far", "far blue-grey hills fading into haze"],
-    ["hills-near", "nearer wooded hills in autumn colours"],
-    ["mist", "a low band of river mist"],
-    ["cathedral-mist", "a soft band of mist to sit around the base of a large cathedral"],
+    ["hills-near", "nearer low wooded hills in autumn colours, seen from far away"],
+    ["mist", "a low, thin band of pale river mist, fading out at top and bottom"],
+    ["cathedral-mist", "a soft, thick band of pale mist, denser in the middle, fading out at top and bottom"],
   ])
     add({
       id: "backdrop-" + k,
@@ -242,11 +242,14 @@ function items() {
       aspect: "3:1",
       background: "transparent",
       game: { size: [2048, 512] },
-      refs: ["style-sheet"],
+      // No style sheet here: it shows a town, and the model copied it in.
+      refs: [],
       prompt:
         STYLE +
         ` A wide horizontal backdrop layer on a fully transparent background: ${what}, ` +
-        "stretching across the whole width, open sky above left transparent.",
+        "stretching evenly across the whole width with no focal point, open sky above left transparent. " +
+        "Landscape only: no buildings, walls, towers, roofs, boats, people, animals, stalls or foreground objects, " +
+        "and nothing at the left or right edge that would not repeat side by side.",
     });
   const book = [
     ["paper", "1:1", "opaque", [1024, 1024], "a sheet of old handmade paper, warm and slightly uneven, empty"],
@@ -262,8 +265,12 @@ function items() {
       aspect,
       background,
       game: { size },
-      refs: ["style-sheet"],
-      prompt: STYLE + ` For the journal: ${what}.`,
+      // No style sheet: it shows a town scene, and the model copied it in.
+      refs: [],
+      prompt:
+        STYLE +
+        ` A single flat item for a journal page, seen straight on and filling the image: ${what}. ` +
+        "Only that item: no people, buildings, street scene, table, book, hands, frame or border around it.",
     });
   return list;
 }
