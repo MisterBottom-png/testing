@@ -45,6 +45,8 @@ export function painted(mode: string) {
 export class Kit {
   group = new T.Group();
   batches = new Map<string, T.BufferGeometry[]>();
+  /** Lantern glass centres added to this kit, in the kit's coordinates. */
+  lanterns: [number, number, number][] = [];
   mats: Record<string, T.Material>;
   constructor(
     mats: Record<string, T.Material>,
@@ -260,6 +262,7 @@ export function table(k: Kit, x: number, z: number, w = 2, d = 1) {
       );
 }
 export function lantern(k: Kit, x: number, y: number, z: number) {
+  k.lanterns.push([x, y, z]);
   k.box(x, y + 0.4, z, 0.51, 0.12, 0.48, 0x3f3c33);
   k.box(x, y, z, 0.34, 0.65, 0.34, 0xffcb71, 0, 0, 0, "light");
   k.box(x, y - 0.36, z, 0.45, 0.12, 0.46, oak);

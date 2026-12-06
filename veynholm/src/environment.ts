@@ -4,18 +4,41 @@ export function skyDome() {
     haze: { value: new T.Color(0xc9ae8e) },
     zenith: { value: new T.Color(0x758993) },
     light: { value: new T.Color(0xffe2a8) },
+    sunDir: { value: new T.Vector3(-0.72, 0.24, -0.64) },
+    band: { value: 0 },
+    cover: { value: 0.3 },
+    night: { value: 0 },
     time: { value: 0 },
   };
   const mat = new T.ShaderMaterial({
     side: T.BackSide,
     depthWrite: false,
+    fog: false,
     uniforms,
     vertexShader:
       "varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `varying vec3 v;uniform vec3 haze,zenith,light;uniform float time;
+    fragmentShader: `varying vec3 v;uniform vec3 haze,zenith,light,sunDir;uniform float time,band,cover,night;
 float hash(vec2 p){return fract(sin(dot(p,vec2(123.4,79.7)))*43758.54);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-void main(){vec3 dir=normalize(v);float y=max(.015,dir.y);vec2 p=dir.xz/(y+.18)*1.8+vec2(time*.00008,0);float clouds=noise(p)*.5+noise(p*2.1)*.27+noise(p*4.4)*.14+noise(p*8.6)*.08;vec3 sky=mix(haze,zenith,smoothstep(0.,.9,y));float sun=dot(dir,normalize(vec3(-.72,.24,-.64)));sky+=light*.15*pow(max(0.,sun),12.);vec3 c=mix(sky,mix(haze*.65,light*.95,pow(max(0.,sun),3.)),smoothstep(.38,.73,clouds)*smoothstep(0.,.22,y));gl_FragColor=vec4(c,1.);
+void main(){vec3 dir=normalize(v);float y=max(.0,dir.y);
+vec3 sd=normalize(sunDir);float s=max(0.,dot(normalize(vec3(dir.x,max(dir.y,0.),dir.z)),sd));
+vec3 sky=mix(haze,zenith,smoothstep(0.,.62,y));
+float low=1.-smoothstep(0.,.38,y);
+sky+=light*(.55*pow(s,5.)*low+.22*pow(s,32.));
+float strip=exp(-pow((y-.035)/.05,2.));
+sky=mix(sky,light,clamp(band*strip*(.4+.6*pow(s,1.5)),0.,1.));
+float disc=smoothstep(.9994,.9998,s)*step(-.02,sd.y);
+vec2 p=dir.xz/(y+.18)*1.8+vec2(time*.00008,0);
+float clouds=noise(p)*.5+noise(p*2.1)*.27+noise(p*4.4)*.14+noise(p*8.6)*.08;
+float edge=mix(.66,.36,cover);
+float c=smoothstep(edge,edge+.26,clouds)*smoothstep(0.,.16,y)*mix(.85,1.,cover);
+c*=1.-band*.85*(1.-smoothstep(.04,.2,y));
+vec3 cloudCol=mix(haze*.78,zenith*.92+light*.12,smoothstep(.0,.6,y));
+cloudCol=mix(cloudCol,light*.95,pow(s,3.)*.55*(1.-cover*.6));
+vec3 col=mix(sky+light*disc*(1.-cover),cloudCol,c);
+float star=step(.9965,hash(floor(dir.xz/(y+.05)*120.)))*night*smoothstep(.08,.3,y)*(1.-c);
+col+=vec3(star*.8);
+gl_FragColor=vec4(col,1.);
 #include <colorspace_fragment>
 }`,
   });

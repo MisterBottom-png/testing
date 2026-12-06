@@ -20,6 +20,7 @@ import {
 import { person } from "./figures.ts";
 import { cast, sites, site, town, type Site } from "./content.ts";
 import { views } from "./reconstruction.ts";
+import { lightAt, sunVector, skyVector, type Weather } from "./light.ts";
 import { hour, residentPlace, journey, type State } from "./sim.ts";
 export class World {
   renderer: T.WebGLRenderer;
@@ -39,6 +40,18 @@ export class World {
   wheel = new T.Group();
   rain: T.LineSegments;
   sun: T.DirectionalLight;
+  hemi!: T.HemisphereLight;
+  /** Warm lights moved to the lanterns nearest the player after dusk. */
+  lamps: T.PointLight[] = [];
+  roomLamp = new T.PointLight(0xffb066, 0, 11, 1.7);
+  townLanterns: [number, number, number][] = [];
+  roomLanterns: [number, number, number][] = [];
+  private lastSun = new T.Vector3();
+  private pmrem: T.PMREMGenerator | null = null;
+  private envScene = new T.Scene();
+  private envTarget: T.WebGLRenderTarget | null = null;
+  private envKey = "";
+  private ground: T.Mesh | null = null;
   last = "";
   lastResident = "";
   state: State;
@@ -124,9 +137,18 @@ export class World {
       roughness: 0.96,
     });
     this.scene.add(this.sky.g);
+    this.pmrem = new T.PMREMGenerator(this.renderer);
+    const envSky = new T.Mesh(this.sky.g.geometry, this.sky.g.material);
+    this.envScene.add(envSky);
     this.scene.background = new T.Color(0xd0aa85);
     this.scene.fog = new T.FogExp2(0xc3ac91, 0.0085);
-    this.scene.add(new T.HemisphereLight(0xffe6c6, 0x718480, 1.75));
+    this.hemi = new T.HemisphereLight(0xffe6c6, 0x718480, 1.75);
+    this.scene.add(this.hemi, this.roomLamp);
+    for (let i = 0; i < 4; i++) {
+      const l = new T.PointLight(0xffa850, 0, 12, 1.7);
+      this.lamps.push(l);
+      this.scene.add(l);
+    }
     this.sun = new T.DirectionalLight(0xffcf90, 2.25);
     this.sun.position.set(-75, 47, -48);
     this.sun.castShadow = true;
@@ -238,6 +260,18 @@ export class World {
     const k = new Kit(this.mats, true);
     this.exterior.add(k.group);
     buildTown(k, this.exterior, this.floorTex);
+    this.townLanterns = k.lanterns.slice();
+    let biggest = 0;
+    this.exterior.traverse((o) => {
+      const g = (o as T.Mesh).geometry as T.PlaneGeometry | undefined;
+      if (
+        g?.parameters?.width &&
+        g.parameters.width * g.parameters.height > biggest
+      ) {
+        biggest = g.parameters.width * g.parameters.height;
+        this.ground = o as T.Mesh;
+      }
+    });
     const cg = new Kit(this.mats);
     cg.box(0, 0.82, 0, 1.48, 0.21, 2.6, trim);
     for (const d of [-1, 1]) {
@@ -348,6 +382,7 @@ export class World {
       });
     }
     const k = furnishRoom(s, this.mats);
+    this.roomLanterns = k.lanterns.map(([x, y, z]) => [x + s.x, y, z + s.z]);
     const outsideCamera = new T.PerspectiveCamera(67, 1.25, 0.1, 180);
     outsideCamera.position.set(
       s.x,
@@ -479,10 +514,6 @@ export class World {
     this.sky.g.visible = !s.inside && this.quality !== 0;
     this.sky.g.position.set(s.x, 0, s.z);
     this.sky.uniforms.time.value = s.time;
-    this.sky.uniforms.zenith.value.set(
-      h > 1140 || h < 380 ? 0x243b4a : rain ? 0x718189 : 0x81a8bc,
-    );
-    this.sky.uniforms.haze.value.set(h > 1140 || h < 380 ? 0x384e58 : 0xc7b598);
     this.cart.position.set(h >= 1095 ? -11.6 : 4.9, 0, h >= 1095 ? 39 : -5);
     this.cart.rotation.y = h >= 1095 ? 0.6 : 0.18;
     this.awning.rotation.x =
@@ -555,19 +586,114 @@ export class World {
       if (this.motion)
         a.limbs[2].rotation.z = 0.15 + 0.11 * Math.cos(t * 2 + i);
     });
-    const night = hour(s) > 1140 || hour(s) < 390;
-    this.sun.intensity = s.inside ? 0.66 : night ? 0.24 : 2.25;
-    (this.scene.background as T.Color).set(
-      s.inside
-        ? 0x695846
-        : night
-          ? 0x344953
-          : s.weather === "rain"
-            ? 0xbcae97
-            : 0xd7b590,
-    );
-    (this.scene.fog as T.FogExp2).color.copy(this.scene.background as T.Color);
+    this.applyLight();
     this.renderer.render(this.scene, this.camera);
+  }
+  /** Sun, sky, fog, exposure and lamps from the town clock and weather. */
+  applyLight() {
+    const s = this.state,
+      m = hour(s),
+      l = lightAt(m, s.weather as Weather),
+      v = sunVector(l),
+      sky = skyVector(l),
+      fog = this.scene.fog as T.FogExp2,
+      bg = this.scene.background as T.Color,
+      low = this.quality === 0,
+      light = this.mats.light as T.MeshStandardMaterial;
+    this.renderer.toneMappingExposure = l.exposure;
+    this.sun.color.set(l.sun);
+    this.sun.position.set(v[0] * 110, v[1] * 110, v[2] * 110);
+    const dir = new T.Vector3(...v);
+    if (dir.dot(this.lastSun) < Math.cos((2 * Math.PI) / 180)) {
+      this.lastSun.copy(dir);
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    light.emissiveIntensity = 0.42 + 1.6 * l.lamps;
+    const day = Math.max(0, Math.min(1, (l.el + 3) / 15));
+    if (s.inside && !s.flags.tunnel) {
+      // A room: weak window light, low ambient and one warm lamp, so corners stay dark.
+      this.sun.intensity = 0.25 + 0.35 * day * (s.weather === "rain" ? 0.6 : 1);
+      this.hemi.color.set(0xd8c2a4);
+      this.hemi.groundColor.set(0x2a2119);
+      this.hemi.intensity = 0.28 + 0.3 * day;
+      const lamp = this.roomLanterns[0];
+      this.roomLamp.intensity = low ? 0 : 9 + 5 * (1 - day);
+      if (lamp) this.roomLamp.position.set(lamp[0], lamp[1] + 0.05, lamp[2]);
+      this.scene.environmentIntensity = 0.12;
+      bg.set(0x2a2219);
+      fog.color.set(0x2a2219);
+      fog.density = 0.02;
+      this.renderer.toneMappingExposure = 1.12;
+      for (const p of this.lamps) p.intensity = 0;
+      return;
+    }
+    this.roomLamp.intensity = 0;
+    this.scene.environmentIntensity = 0.55;
+    if (s.flags.tunnel) {
+      this.scene.environmentIntensity = 0.05;
+      this.sun.intensity = 0.05;
+      this.hemi.intensity = 0.22;
+      const near = new T.Vector3(-1.69, 2.06, s.z > 0 ? 6.4 : -6.4);
+      this.lamps[0].position.copy(near);
+      this.lamps[0].intensity = low ? 0 : 10;
+      for (const p of this.lamps.slice(1)) p.intensity = 0;
+      bg.set(0x16130f);
+      fog.color.set(0x16130f);
+      fog.density = 0.05;
+      return;
+    }
+    this.sun.intensity = l.sunPower;
+    this.hemi.color.set(l.hemiSky);
+    this.hemi.groundColor.set(l.hemiGround);
+    this.hemi.intensity = l.hemiPower;
+    bg.set(l.fog);
+    fog.color.set(l.fog);
+    fog.density = l.fogDensity;
+    const u = this.sky.uniforms;
+    u.haze.value.set(l.haze);
+    u.zenith.value.set(l.top);
+    u.light.value.set(l.glow);
+    u.sunDir.value.set(...sky);
+    const bump = (c: number, w: number) => Math.exp(-(((m - c) / w) ** 2));
+    u.band.value = Math.min(1, 0.95 * bump(1080, 75) + 0.55 * bump(380, 55));
+    u.cover.value =
+      s.weather === "rain" ? 0.95 : s.weather === "wind" ? 0.55 : 0.2;
+    u.night.value = Math.max(0, Math.min(1, (-l.el - 4) / 8));
+    this.updateEnvironment(m, s.weather);
+    if (this.ground) {
+      const g = this.ground.material as T.MeshStandardMaterial,
+        wet = s.weather === "rain";
+      g.roughness = wet ? 0.36 : 0.74;
+      g.metalness = wet ? 0.12 : 0;
+      g.color.set(wet ? 0x8e8a82 : 0xc2bdb0);
+    }
+    // Lanterns: up to four real lights at the lanterns nearest the player.
+    const on = !low && l.lamps > 0.05;
+    const near = on
+      ? this.townLanterns
+          .map((p) => ({ p, d: (p[0] - s.x) ** 2 + (p[2] - s.z) ** 2 }))
+          .sort((a, b) => a.d - b.d)
+          .slice(0, 4)
+      : [];
+    this.lamps.forEach((lamp, i) => {
+      const n = near[i];
+      lamp.intensity = n ? 26 * l.lamps : 0;
+      if (n) lamp.position.set(n.p[0], n.p[1] - 0.1, n.p[2]);
+    });
+  }
+  /** Sky reflections for wet ground and soft sky fill, refreshed every few town minutes. */
+  updateEnvironment(m: number, weather: string) {
+    if (!this.pmrem || this.quality === 0) {
+      this.scene.environment = null;
+      return;
+    }
+    const key = weather + ":" + Math.floor(m / 6);
+    if (key === this.envKey) return;
+    this.envKey = key;
+    const old = this.envTarget;
+    this.envTarget = this.pmrem.fromScene(this.envScene, 0, 0.1, 400);
+    this.scene.environment = this.envTarget.texture;
+    old?.dispose();
   }
   sketch() {
     this.draw(0);
@@ -649,6 +775,8 @@ export class World {
     for (const m of mats) m.dispose();
     for (const t of textures) t.dispose();
     this.sun.shadow.map?.dispose();
+    this.envTarget?.dispose();
+    this.pmrem?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

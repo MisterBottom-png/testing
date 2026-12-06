@@ -1679,6 +1679,8 @@ async function start(v: State) {
       try {
         const { World } = await import("./world.ts");
         world = new World(host, s);
+        if (new URLSearchParams(location.search).has("debug"))
+          (window as unknown as { veyWorld: World }).veyWorld = world;
         world.onPlace = paintHud;
         world.onStep = () => sound.step(s.inside || s.place === "bridge");
         controls(host);
