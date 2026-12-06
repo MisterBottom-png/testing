@@ -1789,8 +1789,12 @@ function context() {
   }
   show("context");
 }
-function enter() {
+function enter(knocked = false) {
   if (!accessible(s, s.place)) {
+    if (!knocked && !settings.offline) {
+      void knock();
+      return;
+    }
     message(
       name(),
       tx(
@@ -1803,8 +1807,74 @@ function enter() {
   sound.door();
   resetScreen("context");
 }
-function runAction(k: string) {
+/** A locked home: in live play the household decides whether to open. */
+async function knock() {
+  const token = session,
+    place = s.place,
+    owner = sites.find((b) => b.id === place)?.owner ?? -1;
+  if (owner < 0) return enter(true);
+  const r = await decide(
+    (op, data, signal) => live(op, data, signal),
+    "household.door",
+    s,
+    { speaker: owner, listeners: listenersOf(s), offline: false },
+    eventIdFor("household.door", s),
+  );
+  if (token !== session || s.place !== place || s.inside) return;
+  if (!r || r.source === "local") return enter(true);
+  dispatch(r.action);
+  if (r.reaction === "invite") enter(true);
+  else message(name(), tx(r.line));
+}
+/** Player actions that put a yes-or-no question to the person answering. */
+const decisionOf: Record<string, string> = {
+  open: "eda.open",
+  favour: "eda.favour",
+  bluff: "eda.bluff",
+  pay: "eda.pay",
+  introduction: "anu.intro",
+  discreet: "marta.entry",
+  share: "marta.entry",
+  direct: "tomas.challenge",
+  source: "tomas.challenge",
+  accuse: "tomas.challenge",
+};
+/** Points where the answer is the whole outcome; for the rest the action follows. */
+const decisionOnly = new Set(["eda.open", "eda.favour", "eda.bluff", "eda.pay", "anu.intro"]);
+/**
+ * In live play Jev answers the point from banded state. Offline, on failure,
+ * or when only one answer is legal, the action runs exactly as authored.
+ */
+async function decideAt(point: string, k: string) {
+  const token = session,
+    uid = s.uid,
+    seq = s.seq;
+  const r = await decide(
+    (op, data, signal) => live(op, data, signal),
+    point,
+    s,
+    { speaker: s.dialogue, listeners: listenersOf(s), offline: false },
+    eventIdFor(point, s),
+  );
+  if (token !== session || uid !== s.uid || seq !== s.seq) return;
+  if (!r || r.source === "local") {
+    runAction(k, true);
+    return;
+  }
+  dispatch(r.action);
+  dialogLine = r.line;
+  dispatch({ k: "reply", v: r.line });
+  paint();
+  if (r.voice) void speech(r.voice);
+  if (!decisionOnly.has(point)) runAction(k, true);
+}
+function runAction(k: string, decided = false) {
   if (!available(s).includes(k)) return;
+  const point = decisionOf[k];
+  if (point && !decided && !settings.offline) {
+    void decideAt(point, k);
+    return;
+  }
   const stage = ["orenB", "orenH"].includes(k)
     ? "oren"
     : ["feesP", "feesQ"].includes(k)
