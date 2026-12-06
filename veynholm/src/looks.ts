@@ -165,6 +165,12 @@ export type Look = {
   cuffs?: boolean;
   /** Build data only: a cord laced up the bodice front (colour). */
   lacing?: number;
+  /** Build data only: a long open cloak reaching down to this height. */
+  cloakHem?: number;
+  /** Build data only: a warm edging on the cloak's front edges (colour). */
+  edging?: number;
+  /** Build data only: colour of a hood worn down, if not the cloak's. */
+  hoodColour?: number;
   /** Build data only: hem height of a long skirt in metres (default 0.12). */
   hem?: number;
   prop: Prop;
@@ -333,10 +339,11 @@ export const looks: Look[] = [
     hairStyle: "curly",
     headwear: "bare",
     hat: c.madder,
-    garment: "cloak",
-    main: c.madder,
-    second: c.leather,
-    under: c.umber,
+    // Sheet A1: long charcoal-brown coat over a rust inner panel, a wine-red hood down.
+    garment: "coat",
+    main: mix(c.umber, c.ash, 0.55),
+    second: c.brick,
+    hem: 0.28,
     cowl: true,
     legs: c.ink,
     prop: "ledger",
@@ -444,8 +451,13 @@ export const looks: Look[] = [
     garment: "cloak",
     main: c.teal,
     second: c.leather,
-    under: c.oat,
-    short: true,
+    // Sheet A3: long open cloak with the hood down, mustard front panel, darker skirt.
+    under: c.umber,
+    skirt: c.ink,
+    apron: c.mustard,
+    sleeve: c.linen,
+    hem: 0.2,
+    cloakHem: 0.28,
     cowl: true,
     legs: c.umber,
     prop: "satchel",
@@ -711,6 +723,10 @@ export const looks: Look[] = [
     garment: "cloak",
     main: c.wine,
     under: c.teal,
+    // Sheet B3: a long wine cloak with warm edging and a folded hood.
+    cloakHem: 0.16,
+    edging: c.mustard,
+    cowl: true,
     second: c.leather,
     apron: c.oat,
     legs: c.wine,
@@ -1181,9 +1197,12 @@ export const looks: Look[] = [
     hat: c.ash,
     cowl: true,
     garment: "cloak",
-    main: c.ash,
+    main: mix(c.charcoal, c.ash, 0.35),
     second: c.leather,
     under: c.wine,
+    // Sheet C3: a long charcoal hooded cloak with warm edging.
+    cloakHem: 0.14,
+    edging: c.leather,
     // Sheet C3: boots with cuffs.
     cuffs: true,
     legs: c.umber,

@@ -170,6 +170,14 @@ if (mode === "sheet" || mode === "silhouette") {
     camera.position.set(0, head.y, 1.6);
     camera.lookAt(0, head.y - 0.02, 0);
   }
+} else if (mode === "spin") {
+  // One resident at a given turn in degrees (?turn=), for a rotating sequence.
+  const f = add(ids[0] ?? 0, 0, 0, (q.get("pose") as Pose) || "idle");
+  f.g.rotation.y = (turn * Math.PI) / 180;
+  ground.visible = true;
+  camera.fov = 16;
+  camera.position.set(0, 1.0, 7.4);
+  camera.lookAt(0, 0.88, 0);
 } else if (mode === "view") viewer();
 camera.aspect = W / H;
 camera.updateProjectionMatrix();

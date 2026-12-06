@@ -412,28 +412,37 @@ const HOLD: Record<string, Hold> = {
   /** A jug hugged to the belly: one palm under it (left), one steadying its front. */
   hug: [-0.7, -0.55, 0.05, 1.6],
   steady: [-0.35, -0.8, 0.5, 1.2],
+  /** Both palms on the sides of something held flat against the chest. */
+  clasp: [0.15, -1.65, 0.35, 0.5],
+  /** Both hands on the rim of a hoop held in front, elbows out. */
+  rim: [0.15, -1.4, 0.25, 0.4],
+  /** Hands together in front of the waist. */
+  waist: [0.15, -1.3, 0.3, 0.7],
+  /** A long roll carried on a diagonal: lower hand and upper hand. */
+  rollLow: [0.15, -1.4, 0.4, 0.5],
+  rollHigh: [0.15, -1.9, 0.5, 0.5],
 };
 /** Which hand holds what: [left hold, right hold] (undefined = free). */
 const holds: Partial<Record<Prop, [string?, string?]>> = {
   linen: ["front", "cradle"],
-  ledger: ["front", "cradle"],
+  ledger: ["clasp", "clasp"],
   jug: ["hug", "steady"],
   lantern: [undefined, "lamp"],
   mortar: ["front", "front"],
   bucket: [undefined, "down"],
-  hoop: ["down", "down"],
+  hoop: ["rim", "rim"],
   peel: [undefined, "pole"],
-  shuttle: [undefined, "front"],
+  shuttle: ["waist", "waist"],
   loaves: ["front", "cradle"],
   board: ["front", "front"],
   scales: [undefined, "raise"],
-  tape: ["front", "cradle"],
+  tape: ["waist", "waist"],
   pole: [undefined, "pole"],
   saw: [undefined, "down"],
   keys: [undefined, "tuck"],
   broom: [undefined, "pole"],
   fiddle: ["down", "down"],
-  bolt: ["tuck"],
+  bolt: ["rollLow", "rollHigh"],
   whip: [undefined, "pole"],
   candles: [undefined, "down"],
   scroll: [undefined, "front"],
@@ -442,7 +451,8 @@ const holds: Partial<Record<Prop, [string?, string?]>> = {
   herbs: ["front", "cradle"],
   staff: [undefined, "pole"],
   bell: ["down", "down"],
-  book: ["front", "pole"],
+  book: ["clasp", "clasp"],
+  rope: ["clasp", "clasp"],
 };
 
 const wood = 0x7a5636,
@@ -484,7 +494,7 @@ export function buildBody(look: Look, id: number, level: Lod | boolean) {
     waistY = 0.98,
     hem =
       g === "coat"
-        ? 0.3
+        ? (look.hem ?? 0.3)
         : g === "tunic"
           ? 0.6
           : g === "dress" || (g === "cloak" && female && !look.short)
@@ -568,7 +578,7 @@ export function buildBody(look: Look, id: number, level: Lod | boolean) {
         0.012 * (1 - t) ** 4 * Math.sin(a * 30)
     : (a: number, t: number) =>
         1 + t * (0.055 * Math.sin(a * 9 + 0.6) + 0.025 * Math.sin(a * 4 + 1.3));
-  const skirtC = g === "dress" ? (look.skirt ?? inner) : inner,
+  const skirtC = look.skirt ?? inner,
     hemRow = skirtRows[skirtRows.length - 1];
   b.add(loft(skirtRows, q(72, 16, 10, 7), { round: 2.1, wobble: folds }), skirtC, skirtW, {
     folds: hero ? 0.06 : 0.12,
@@ -738,8 +748,60 @@ export function buildBody(look: Look, id: number, level: Lod | boolean) {
         );
     }
   }
-  // Cloak: back cape and mantle, or a gathered cowl.
+  // Cloak: open in front, falling from the shoulders to its hem; it always
+  // stands clear of the skirt or coat under it. Long cloaks (cloakHem) are
+  // built from sections so their folds can deepen towards the hem.
   if (g === "cloak") {
+    const ch = look.cloakHem;
+    if (ch !== undefined) {
+      const rows: Section[] = [],
+        n = q(14, 7, 5, 3),
+        under = (y: number) => {
+          const r = skirtRows.reduce((best, x) => (Math.abs(x[1] - y) < Math.abs(best[1] - y) ? x : best));
+          return y < waistY + 0.05 ? [r[3], r[4]] : [0, 0];
+        };
+      for (let i = 0; i <= n; i++) {
+        const t = i / n,
+          y = 1.44 + (ch - 1.44) * t,
+          [ux, uz] = under(y),
+          sh = 0.2 + 0.1 * smooth(t * 3);
+        rows.push([0, y, -0.01, Math.max(sh * w + 0.06 * t, ux + 0.035), Math.max(sh * 0.85 + 0.05 * t, uz + 0.035)]);
+      }
+      b.add(
+        loft(rows, q(56, 20, 10, 5), {
+          phiStart: Math.PI * 0.2,
+          phiLen: Math.PI * 1.6,
+          wobble: (a, t) =>
+            1 + t * (0.05 * Math.sin(a * 7 + 0.4 + 0.6 * Math.sin(a * 2)) + (hero ? 0.02 * Math.sin(a * 17 + t * 2) : 0)),
+        }),
+        look.main,
+        (p) => {
+          // Over the shoulders it moves with the chest, lower down with the hips.
+          const k = smooth((p.y - 0.95) / 0.35);
+          return [
+            [HIPS, CHEST],
+            [1 - k, k],
+          ];
+        },
+        { folds: 0.12 },
+      );
+      // A warm edging down both front edges and round the hem.
+      if (look.edging !== undefined && lod <= 1)
+        for (const s of [-1, 1]) {
+          const a = s > 0 ? Math.PI * 0.2 : Math.PI * 1.8;
+          b.add(
+            tube(
+              V(Math.sin(a) * rows[1][3], rows[1][1], Math.cos(a) * rows[1][4] - 0.01),
+              V(Math.sin(a) * rows[n][3] * 1.05, rows[n][1], Math.cos(a) * rows[n][4] * 1.05 - 0.01),
+              0.008,
+              0.01,
+              4,
+            ),
+            look.edging,
+            byHeight(HIPS, CHEST, 0.95, 1.3),
+          );
+        }
+    } else
     b.add(
       lathe(
         [
@@ -758,26 +820,7 @@ export function buildBody(look: Look, id: number, level: Lod | boolean) {
       byHeight(HIPS, CHEST, 0.75, 1.15),
       { folds: 0.22 },
     );
-    if (look.cowl)
-      b.add(
-        lathe(
-          [
-            [0.075, 1.48],
-            [0.13, 1.515],
-            [0.2, 1.49],
-            [0.245, 1.42],
-            [0.26, 1.33],
-            [0.235, 1.25],
-            [0.18, 1.23],
-          ],
-          q(28, 14, 8, 6),
-          w,
-          0.85,
-        ),
-        look.main,
-        rigid(CHEST),
-      );
-    else
+    if (!look.cowl)
       b.add(
         lathe(
           [
@@ -799,6 +842,60 @@ export function buildBody(look: Look, id: number, level: Lod | boolean) {
         blob(V(0, 1.42, 0.16), V(0.025, 0.025, 0.012)),
         brass,
         rigid(CHEST),
+      );
+  }
+  // A hood worn down: a soft rolled collar round the neck, a short mantle
+  // over the shoulders, and the empty hood lying in folds on the back.
+  if (look.cowl) {
+    const hc = look.hoodColour ?? (g === "cloak" ? look.main : look.hat);
+    if (!tiny)
+    b.add(
+      loft(
+        [
+          [0, 1.53, 0.0, 0.075, 0.072],
+          [0, 1.5, -0.005, 0.105, 0.1],
+          [0, 1.455, -0.01, 0.14, 0.13],
+        ],
+        q(32, 14, 8, 6),
+        { wobble: (a, t) => 1 + 0.05 * t * Math.sin(a * 9) },
+      ),
+      hc,
+      byHeight(CHEST, HEAD, 1.46, 1.53),
+      { flat: 0.9 },
+    );
+    const mantleAll = torsoSections(look, 0.03)
+        .filter(([, y]) => y >= 1.2)
+        .reverse(),
+      mantle = tiny ? thinRows(mantleAll) : mantleAll;
+    b.add(
+      loft(
+        [[0, 1.47, -0.01, 0.13, 0.12] as Section, ...mantle.map(([x, y, z, rx, rz]) => [x, y, z - 0.005, rx * (1 + 0.15 * (1.45 - y)), rz] as Section)].concat(
+          [[0, 1.13, -0.01, mantle[mantle.length - 1][3] * 1.22, mantle[mantle.length - 1][4] * 1.15]],
+        ),
+        q(48, 18, 10, 6),
+        { wobble: (a, t) => 1 + t * t * (0.07 * Math.sin(a * 8 + 0.5) + (hero ? 0.02 * Math.sin(a * 19) : 0)) },
+      ),
+      hc,
+      rigid(CHEST),
+      { folds: 0.14 },
+    );
+    // The hood itself, empty, hanging behind the neck.
+    if (!tiny)
+      b.add(
+        loft(
+          [
+            [0, 1.56, -0.13, 0.08, 0.04],
+            [0, 1.5, -0.165, 0.12, 0.075],
+            [0, 1.42, -0.19, 0.13, 0.08],
+            [0, 1.33, -0.19, 0.1, 0.06],
+            [0, 1.26, -0.175, 0.04, 0.025],
+          ],
+          q(24, 10, 6, 0),
+          { capBottom: true, phiStart: Math.PI * 0.5, phiLen: Math.PI, wobble: (a, t) => 1 + 0.06 * Math.sin(a * 5 + t * 3) },
+        ),
+        hc,
+        rigid(CHEST),
+        { folds: 0.2 },
       );
   }
   // Neck.
@@ -1748,28 +1845,14 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
         chest,
       );
       break;
-    case "ledger":
-      b.add(
-        l(
-          box(V(-0.05, 0.06, 0.04), V(0.22, 0.3, 0.05), new T.Euler(0, 0, 0.1)),
-        ),
-        0x6b2e22,
-        inL,
-        { flat: 0.9 },
-      );
-      b.add(
-        l(
-          box(
-            V(-0.05, 0.06, 0.07),
-            V(0.2, 0.28, 0.012),
-            new T.Euler(0, 0, 0.1),
-          ),
-        ),
-        0xd8c9a4,
-        inL,
-        { flat: 1 },
-      );
+    case "ledger": {
+      // A tall ledger held up against the chest in both hands (HOLD.clasp).
+      const at = (g: T.BufferGeometry) => g.rotateX(-0.18).translate(0, 1.13, 0.27);
+      b.add(at(box(V(0, 0, 0), V(0.22, 0.3, 0.05))), 0x6b2e22, chest, { flat: 0.9 });
+      b.add(at(box(V(0, 0.0, -0.002), V(0.2, 0.285, 0.056))), 0xd8c9a4, chest, { flat: 1 });
+      if (hero) b.add(at(box(V(0, 0.07, 0.027), V(0.12, 0.05, 0.004))), 0xb38a4a, chest, { flat: 1 });
       break;
+    }
     case "jug": {
       // A big earthenware jug nestled against the belly: it hangs from the
       // chest (one stable anchor) and both hands are posed onto it (HOLD.hug,
@@ -1924,30 +2007,10 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
       );
       break;
     case "hoop":
-      b.add(
-        l(
-          ring(
-            V(0, -0.22, 0.03),
-            0.24,
-            0.014,
-            new T.Euler(0, Math.PI / 2, 0),
-            q(32, 18, 10, 6),
-          ),
-        ),
-        iron,
-        inL,
-        { flat: 0.9 },
-      );
-      b.add(
-        r(tube(V(0, 0.03, 0), V(0, -0.24, 0.02), 0.014, 0.014, 5)),
-        wood,
-        inR,
-      );
-      b.add(
-        r(tube(V(-0.06, -0.26, 0.02), V(0.06, -0.26, 0.02), 0.04, 0.04, 6)),
-        darkWood,
-        inR,
-      );
+      // A barrel hoop held upright in front, a hand on each side of the rim.
+      b.add(ring(V(0, 1.0, 0.3), 0.235, 0.014, new T.Euler(0.12, 0, 0), q(32, 18, 10, 6)), iron, chest, { flat: 0.9 });
+      if (b.lod <= 1)
+        b.add(ring(V(0, 1.0, 0.3), 0.222, 0.006, new T.Euler(0.12, 0, 0), q(32, 18, 10, 6)), 0x4a4440, chest, { flat: 0.8 });
       break;
     case "peel":
       shaft(-0.55, 1.15, 0.016, wood);
@@ -2106,14 +2169,8 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
         cloth.flame,
         chest,
       );
-      b.add(l(box(V(0, 0.02, 0.03), V(0.2, 0.05, 0.14))), cloth.sage, inL, {
-        flat: 0.95,
-      });
-      b.add(
-        blob(V(sx + 0.012, 0.93, 0.04), V(0.03, 0.022, 0.03), 6, 4),
-        cloth.tile,
-        inL,
-      );
+      // A rolled spare tape in the apron pocket, hands folded at the waist.
+      b.add(blob(V(-0.11, 0.9, 0.235), V(0.035, 0.035, 0.018), q(10, 6, 5, 4), 3), cloth.flame, hips, { flat: 1 });
       break;
     case "pole":
       shaft(-0.9, 1.9, 0.022, darkWood);
@@ -2201,25 +2258,25 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
         inR,
       );
       break;
-    case "bolt":
-      b.add(
-        l(tube(V(0.0, 0.0, -0.28), V(0.0, 0.0, 0.32), 0.075, 0.075, lim)),
-        0xe4d5b0,
-        inL,
-        { flat: 1 },
-      );
-      b.add(
-        l(
-          box(
-            V(0.0, -0.17, 0.25),
-            V(0.018, 0.32, 0.18),
-            new T.Euler(0.1, 0, 0),
-          ),
-        ),
-        cloth.teal,
-        inL,
-        { flat: 1 },
-      );
+    case "bolt": {
+      // A cloth bolt carried on a diagonal across the body in both arms.
+      const a = V(0.24, 1.0, 0.28),
+        z = V(-0.24, 1.25, 0.25);
+      b.add(tube(a, z, 0.075, 0.075, lim), 0xe4d5b0, chest, { flat: 1 });
+      if (b.lod <= 2)
+        for (const e of [a, z])
+          b.add(blob(e, V(0.05, 0.05, 0.05), q(10, 6, 5, 4), 3), 0xcdbd96, chest, { flat: 1 });
+      // The loose end of the cloth hanging from the low end.
+      b.add(box(V(0.2, 0.84, 0.32), V(0.11, 0.3, 0.014), new T.Euler(0.08, 0.2, -0.05)), cloth.teal, chest, { flat: 1 });
+      break;
+    }
+    case "shuttle":
+      // A weaver's shuttle held in both hands in front of the waist.
+      b.add(blob(V(0, 1.0, 0.27), V(0.15, 0.022, 0.03), q(14, 8, 6, 4), 4), 0x8a6238, chest, { flat: 0.9 });
+      if (b.lod <= 1) {
+        b.add(tube(V(-0.05, 1.0, 0.296), V(0.05, 1.0, 0.296), 0.012, 0.012, q(8, 5, 4, 3)), 0xe8dcc0, chest, { flat: 1.05 });
+        b.add(tube(V(0.05, 1.0, 0.296), V(0.08, 0.86, 0.33), 0.002, 0.002, 3), 0xe8dcc0, chest, { flat: 1.05 });
+      }
       break;
     case "whip":
       shaft(-0.15, 0.9, 0.012, darkWood);
@@ -2260,30 +2317,11 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
       }
       break;
     case "rope":
-      b.add(
-        ring(
-          V(0.0, 1.17, 0.02),
-          0.2,
-          0.035,
-          new T.Euler(0.15, 0, 0.75),
-          q(24, 14, 8, 5),
-        ),
-        hemp,
-        chest,
-        { flat: 0.95 },
-      );
-      b.add(
-        ring(
-          V(0.0, 1.17, 0.02),
-          0.17,
-          0.03,
-          new T.Euler(0.15, 0.1, 0.75),
-          q(24, 14, 8, 5),
-        ),
-        0x8f7650,
-        chest,
-        { flat: 0.95 },
-      );
+      // A rope coil held flat against the chest, a hand on each side.
+      for (const [rad, tr, tilt, c] of [[0.155, 0.03, 0, hemp], [0.125, 0.028, 0.04, 0x8f7650], [0.183, 0.026, -0.04, 0xa48c62]] as const)
+        if (b.lod <= 1 || rad !== 0.183)
+          b.add(ring(V(0, 1.1, 0.3), rad, tr, new T.Euler(0.15, tilt, 0), q(24, 14, 8, 5)), c, chest, { flat: 0.95 });
+      if (b.lod <= 1) b.add(tube(V(0.03, 0.95, 0.31), V(0.06, 0.78, 0.33), 0.022, 0.02, 4), hemp, chest, { flat: 0.95 });
       break;
     case "scroll":
       b.add(
@@ -2428,21 +2466,14 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
       );
       b.add(r(box(V(0, -0.22, 0.02), V(0.1, 0.04, 0.04))), iron, inR);
       break;
-    case "book":
-      b.add(
-        l(
-          box(
-            V(-0.04, 0.05, 0.04),
-            V(0.17, 0.23, 0.045),
-            new T.Euler(-0.2, 0, 0.1),
-          ),
-        ),
-        0x3d4f4a,
-        inL,
-        { flat: 0.95 },
-      );
-      shaft(-0.83, 0.05, 0.014, darkWood);
+    case "book": {
+      // A heavy book held to the chest with both forearms.
+      const at = (g: T.BufferGeometry) => g.rotateX(-0.25).translate(0, 1.1, 0.28);
+      b.add(at(box(V(0, 0, 0), V(0.22, 0.27, 0.06))), 0x6a4228, chest, { flat: 0.95 });
+      b.add(at(box(V(0, 0, -0.003), V(0.2, 0.255, 0.064))), 0xd8c9a4, chest, { flat: 1 });
+      if (b.lod <= 1) b.add(at(box(V(-0.105, 0, 0), V(0.02, 0.275, 0.066))), 0x4e2f1c, chest, { flat: 0.9 });
       break;
+    }
   }
 }
 

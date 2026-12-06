@@ -22,21 +22,21 @@ The old limits are **withdrawn by the owner**: 2,500 triangles hard limit for a 
 - `tests/lod.test.mjs` checks four things for all 32 residents: each level fits its budget, each level is coarser than the one before, the geometry is valid (finite positions, indices in range, skin weights summing to one, bone ids valid), and the picker rules hold.
 - Extra triangles go only where they change the shape: smooth body curves, real cloth folds, fingers, layered clothes, the kerchief knot and tails, the jug's lip and handle. Nothing is evenly subdivided. LOD3 leaves out anything smaller than about 7 cm (it would cover less than a pixel).
 
-Triangles at each level are counted from the production builder: `node scripts/lod-report.mjs [ids]`. The nine reference residents, as of the commit that added this file:
+Triangles at each level are counted from the production builder: `node scripts/lod-report.mjs [ids]`. The nine reference residents after the rebuild (2026-12-06):
 
 | id | resident | LOD0 | LOD1 | LOD2 | LOD3 |
 |---:|---|---:|---:|---:|---:|
-| 2 | Tomas | 12,996 | 2,286 | 1,298 | 615 |
-| 3 | Anu | 17,508 | 3,258 | 1,664 | 691 |
-| 5 | Leena | 12,960 | 2,250 | 1,262 | 639 |
-| 8 | Otto | 14,520 | 2,472 | 1,454 | 703 |
-| 10 | Els | 15,334 | 2,774 | 1,460 | 745 |
-| 14 | Alma | 15,064 | 2,790 | 1,472 | 761 |
-| 20 | Runa | 14,996 | 2,506 | 1,282 | 607 |
-| 23 | Nils | 12,796 | 2,178 | 1,270 | 569 |
-| 31 | Henrik | 12,912 | 2,236 | 1,290 | 623 |
+| 2 | Tomas | 13,916 | 2,608 | 1,532 | 645 |
+| 3 | Anu | 20,472 | 3,730 | 1,664 | 627 |
+| 5 | Leena | 16,528 | 3,124 | 1,710 | 675 |
+| 8 | Otto | 15,842 | 2,810 | 1,536 | 617 |
+| 10 | Els | 16,930 | 3,362 | 1,766 | 745 |
+| 14 | Alma | 18,472 | 3,668 | 1,838 | 785 |
+| 20 | Runa | 19,468 | 3,558 | 1,612 | 607 |
+| 23 | Nils | 14,708 | 2,794 | 1,528 | 569 |
+| 31 | Henrik | 15,272 | 2,814 | 1,550 | 627 |
 
-All 32 residents: LOD0 at most 17.5k, LOD1 at most 3.3k, LOD2 at most 1.7k, LOD3 at most 799. LOD1 has a lot of headroom; spend it after phone measurements, not before.
+All 32 residents: LOD0 at most 20.5k, LOD1 at most 3.8k, LOD2 at most 1.9k, LOD3 at most 799. LOD1 has a lot of headroom; spend it after phone measurements, not before.
 
 ## How the level is chosen (`src/lod.ts`, used by `src/world.ts`)
 
@@ -62,22 +62,27 @@ All 32 residents: LOD0 at most 17.5k, LOD1 at most 3.3k, LOD2 at most 1.7k, LOD3
 - **Three phases of 10 s each:** standing still, a full 360° turn, and walking 10 m into the crowd and back twice.
 - **Setup:** viewport 412 × 915 at pixel ratio 1, SwiftShader. **Emulated, not a device result.**
 
-Result (2026-12-06):
+Result (2026-12-06, rerun after the close-up skinning fix):
 
-| run | phase | median ms | p95 | p99 | JS animate ms | draws | triangles drawn | resident tris | LOD 0/1/2/3 |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---|
-| legacy | still | 233 | 250 | 283 | 0.86 | 194 | 133k | 75.6k | 0/30/2/0 |
-| lod | still | 217 | 250 | 250 | 1.2 | 194 | 130k | 72.2k | 3/3/9.6/16.4 |
-| legacy | turn | 183 | 233 | 267 | 0.92 | 96 | 75k | 17.5k | — |
-| lod | turn | 183 | 233 | 250 | 3.95 | 97 | 80k | 20.0k | — |
-| legacy | approach | 183 | 233 | 250 | 1.33 | 127 | 94k | 39.3k | — |
-| lod | approach | 183 | 283 | 300 | 1.69 | 127 | 91k | 35.3k | — |
+| run | phase | median ms | p95 | p99 | JS animate ms | draws | triangles drawn | resident tris | LOD 0/1/2/3 | level switches |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| legacy | still | 250 | 283 | 317 | 1.02 | 194 | 137k | 78.9k | 0/30/2/0 | 0 |
+| lod | still | 250 | 367 | 383 | 1.64 | 194 | 131k | 73.8k | 3/3/9.7/16.3 | 5 |
+| legacy | turn | 183 | 233 | 283 | 0.92 | 96 | 76k | 17.9k | 0/6.8/0.4/0 | 0 |
+| lod | turn | 200 | 250 | 283 | 3.95 | 96 | 80k | 19.6k | 0.8/1.1/2.7/2.7 | 192 |
+| legacy | approach | 200 | 250 | 283 | 1.35 | 128 | 96k | 41.4k | 0/16.1/0.4/0 | 8 |
+| lod | approach | 200 | 267 | 283 | 1.67 | 128 | 94k | 38.5k | 1.3/2.8/6.4/6.1 | 184 |
+
+JS heap after each run: 54 MB (legacy), 64 MB (lod). Cold load about 7 s for both; crowd warm-up about 4.1 s for both.
+
+The "level switches" in turn and approach count residents coming into view and changing size as the camera moves; in the still phase, five switches in 10 s is the hysteresis working (the test checks the edge case directly).
 
 What this does and does not show:
-- **Frame time here is not set by geometry.** `renderer.render()` returns in about 5 ms, but frames take about 200 ms. The rest is software rasterising pixels (rain, shadows, screen size). Resident triangles hardly change frame time in this setup. On a phone GPU the balance will be different; measure there.
-- **Triangle cost stays about the same.** In the full crowd, the new levels draw about the same resident triangles as before (72k vs 76k). That total now includes three 13–17k close-ups, paid for by 16 distant residents at under 800 each.
+- **Frame time here is not set by geometry.** `renderer.render()` returns in about 5–7 ms, but frames take about 200–250 ms. The rest is software rasterising pixels (rain, shadows, screen size). Resident triangles hardly change frame time in this setup. On a phone GPU the balance will be different; measure there.
+- **Triangle cost stays about the same.** In the full crowd, the new levels draw about the same resident triangles as before (74k vs 79k). That total now includes three 14–20k close-ups, paid for by 16 distant residents at under 800 each.
 - **JS cost is a little higher:** +0.3 ms per frame for picking levels. In the turn phase it is 3.95 ms, because close-ups are built the first time residents come near. That is a cold stall. Building LOD0 ahead of time in idle frames would remove it; not done yet.
-- **Memory is higher:** JS heap 34 MB (legacy) vs 71 MB after close-ups were built for about ten residents. Close-ups are not freed yet; watch this on the phone.
+- **Memory is higher:** JS heap 54 MB (legacy) vs 64 MB once close-ups were built for the nearest residents. Close-ups are not freed yet; watch this on the phone.
+- **The still phase has a worse p95** (367 ms vs 283 ms) with the same median. It is likely garbage collection after the close-ups were built just before; it was not seen in the first run. Re-check on the phone before drawing a conclusion.
 - **Draw calls are unchanged** (one body, one hair and one head mesh per resident; shadow passes included in the counts).
 
 ## Owner steps on the real Galaxy S25 (not done here)
