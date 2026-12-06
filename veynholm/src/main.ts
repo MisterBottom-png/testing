@@ -32,6 +32,20 @@ import {
 } from "./sim.ts";
 import { records } from "./internal/records.ts";
 import { pick, same, Glow, type Aimed } from "./aim.ts";
+import {
+  suggestions,
+  greeting,
+  answer as sheetAnswer,
+  askedKeys,
+  listenersOf,
+  type Suggestion,
+} from "./talk.ts";
+import { sceneAt } from "./scenes.ts";
+import {
+  voiceText,
+  greetingVoice,
+  answerVoice,
+} from "./voicelines.ts";
 import { objectActions, looks } from "./targets.ts";
 import { patterns, methods, dilemmas } from "./internal/patterns.ts";
 import {
@@ -41,6 +55,7 @@ import {
   reactions,
   replyLine,
   quote,
+  localChoices,
   localIntent,
 } from "./words.ts";
 import { save, load, parseSave, acquire, slotKey } from "./storage.ts";
@@ -441,6 +456,8 @@ function actOn(a: Aimed | null) {
   message(tx(a.target.name), tx(looks[look?.slice(5) || ""] || a.target.name));
 }
 let objectTarget = "";
+/** Choices offered after unclear typed text; null means the usual questions. */
+let choices: Suggestion[] | null = null;
 /** The controls line hides for good once the player has walked a few steps. */
 let movedOnce = false,
   stepsTaken = 0;
@@ -770,6 +787,54 @@ function panel(): { title: string; body: string; wide: boolean } {
           ) +
           row("controls", tx("Controls|Управление|Juhtimine"), "hand") +
           row("home", u("titlemenu"), "back"),
+      );
+    case "scene": {
+      const sc = sceneAt(s);
+      if (!sc) return contextPanel();
+      const who = (l: { who: number; extra?: number }) =>
+        l.who >= 0 ? esc(personName(l.who)) : tx(sc.extras[l.extra ?? 0]);
+      return p(
+        tx("Overheard|Случайно услышано|Pealt kuuldud"),
+        sc.lines
+          .map(
+            (l) =>
+              (l.stage ? '<p class="muted"><i>' + tx(l.stage) + "</i></p>" : "") +
+              (l.say
+                ? "<p><b>" + who(l) + ":</b> " + quote(tx(l.say), settings.lang) + "</p>"
+                : ""),
+          )
+          .join("") +
+          '<div class="actions">' +
+          act("sceneseen/" + sc.id, u("close"), true) +
+          "</div>",
+      );
+    }
+    case "entryask":
+      return p(
+        tx(
+          "Ask about a journal entry|Спросить о записи в дневнике|Küsi päeviku sissekande kohta",
+        ),
+        '<p class="muted">' +
+          tx(
+            "Choose what to show. Everyone in earshot will see it.|Выбери, что показать. Это увидят все, кто рядом.|Vali, mida näidata. Seda näevad kõik, kes on kuuldekaugusel.",
+          ) +
+          "</p>" +
+          (s.facts.length
+            ? s.facts
+                .slice()
+                .reverse()
+                .map((f) =>
+                  row("showentry/" + f.id, tx(records[f.id][1]), "book", tx(records[f.id][0])),
+                )
+                .join("")
+            : "<p>" +
+              tx(
+                "Your journal is empty so far.|В дневнике пока пусто.|Päevik on veel tühi.",
+              ) +
+              "</p>") +
+          '<div class="actions">' +
+          act("back", u("back")) +
+          "</div>",
       );
     case "object": {
       const t = objectTarget,
@@ -1183,17 +1248,9 @@ function dialoguePanel() {
         "copy",
       ].includes(k) && !k.startsWith("read:"),
   );
-  const opts: string[][] = [
-    ["work", "What keeps you busy?|Чем ты занимаешься?|Mis sul käsil on?"],
-    [
-      "kin",
-      "Who do you see most days?|С кем ты видишься каждый день?|Keda sa iga päev näed?",
-    ],
-    [
-      "brother",
-      "How is that word used here?|Как здесь употребляют это слово?|Kuidas seda sõna siin kasutatakse?",
-    ],
-  ].filter(([i]) => i !== "brother" || has(s, "tally"));
+  const opts: [string, string][] = (
+    choices ?? suggestions(s.dialogue, s, askedKeys(s.dialogue, s))
+  ).map((q) => [q.key, q.label]);
   const line = dialogLine || c.line;
   return p(
     esc(personName(c.id)) + " <small>" + tx(c.role) + "</small>",
@@ -1947,13 +2004,14 @@ async function speech(id: string) {
       .catch(() => ({}));
     const clip = (await localClips)[id + "/" + settings.voice];
     const line =
-      id === "nele"
+      voiceText(id) ??
+      (id === "nele"
         ? secondLine
         : id === "oren"
           ? confession
           : id.startsWith("r")
             ? reactions[id.slice(1)]
-            : cast[Number(id.slice(1))]?.line;
+            : cast[Number(id.slice(1))]?.line);
     if (
       clip &&
       line &&
@@ -2032,10 +2090,37 @@ function askReply(intent: string, typed = "") {
   if (s.dialogue < 0) return;
   const speaker = s.dialogue;
   if (typed) draft = "";
-  let line = intent === "kin" ? ties[speaker] : replyLine(intent, s);
+  if (intent === "entry") {
+    show("entryask");
+    return;
+  }
+  if (intent === "choices") {
+    choices = localChoices(typed, s);
+    dialogLine = replyLine("choices", s);
+    dispatch({ k: "reply", v: dialogLine });
+    paint();
+    return;
+  }
+  choices = null;
+  // Questions from the resident's sheet (buttons or understood typed text).
+  const sheetKey =
+    /^(work|know[01]|place|rain|dry|wind|evening|weather|refuse|habit|greet|again[01])$|^(fact|person|place|record|entry):/.test(
+      intent,
+    )
+      ? intent
+      : "";
+  let line: string;
+  if (sheetKey) {
+    dispatch({ k: "asked", v: sheetKey });
+    line = sheetAnswer(speaker, sheetKey, s, listenersOf(s));
+  } else line = replyLine(intent, s);
   dispatch({ k: "reply", v: line });
   dialogLine = line;
   paint();
+  if (sheetKey) {
+    const v = answerVoice(speaker, sheetKey);
+    if (v && voiceText(v) === line) void speech(v);
+  }
   if (intent === "conditional") {
     ask(
       tx("Clarify the offer|Уточнить предложение|Täpsusta pakkumist"),
@@ -2049,29 +2134,6 @@ function askReply(intent: string, typed = "") {
   if (["pay", "bluff"].includes(intent) && available(s).includes(intent)) {
     runAction(intent);
     return;
-  }
-  if (!settings.offline && ["work", "greet"].includes(intent)) {
-    const token = session,
-      uid = s.uid;
-    void live("dialogue", {
-      person: speaker,
-      lang: settings.lang,
-      intent: "work",
-    })
-      .then(async (r) => {
-        const v = await r.json();
-        if (
-          v.variant === 1 &&
-          s.uid === uid &&
-          session === token &&
-          screen === "dialog" &&
-          s.dialogue === speaker
-        ) {
-          dialogLine = replyLine("work", s);
-          paint();
-        }
-      })
-      .catch(() => {});
   }
 }
 async function consequential() {
@@ -2128,6 +2190,42 @@ async function handle(a: string) {
     pending = () => {};
     back();
     fn();
+    return;
+  }
+  if (k === "sceneseen") {
+    dispatch({ k: "scene", v });
+    resetScreen();
+    return;
+  }
+  if (k === "showentry") {
+    const r = records[v],
+      speaker = s.dialogue,
+      ears = listenersOf(s).filter((n) => n !== speaker);
+    if (!r || speaker < 0) return;
+    ask(
+      tx("Show this entry?|Показать эту запись?|Kas näidata seda sissekannet?"),
+      '<div class="paper"><div class="overline">' +
+        tx(r[0]) +
+        "</div><p><b>" +
+        tx(r[1]) +
+        "</b></p><p>" +
+        tx(r[2]) +
+        '</p></div><p class="muted">' +
+        tx("Shown to|Кому показать|Kellele näidata") +
+        ": " +
+        esc(personName(speaker)) +
+        (ears.length
+          ? " · " +
+            tx("Also in earshot|Также слышат|Kuulevad ka") +
+            ": " +
+            ears.map((n) => esc(personName(n))).join(", ")
+          : " · " + tx("No one else in earshot|Больше никто не слышит|Keegi teine ei kuule")) +
+        "</p>",
+      () => {
+        back();
+        askReply("entry:" + v);
+      },
+    );
     return;
   }
   if (k === "copyfps") {
@@ -2478,9 +2576,11 @@ async function handle(a: string) {
   if (k === "talk") {
     if (dispatch({ k: "talk", n })) {
       draft = "";
-      dialogLine = s.people["met" + n] > 1 ? ties[n] : cast[n].line;
+      dialogLine = greeting(n, s);
+      choices = null;
       show("dialog");
-      if (dialogLine === cast[n].line) void speech("p" + n);
+      const v = greetingVoice(n, s.people["met" + n] || 1);
+      if (v) void speech(v);
     }
     return;
   }
@@ -2803,7 +2903,12 @@ window.addEventListener("keydown", (e) => {
   }
   if (screen === "dialog") {
     if (["1", "2", "3"].includes(e.key))
-      askReply(["work", "kin", "brother"][Number(e.key) - 1]);
+      {
+        const q = (
+          choices ?? suggestions(s.dialogue, s, askedKeys(s.dialogue, s))
+        )[Number(e.key) - 1];
+        if (q) askReply(q.key);
+      }
     if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
       document.querySelector<HTMLInputElement>("#draft")?.focus();
@@ -2935,6 +3040,12 @@ function frame(now: number) {
       if (label.innerHTML !== now) label.innerHTML = now;
     }
     if (Math.floor(s.time) !== prev) {
+      const sc = sceneAt(s);
+      if (sc && sc.place === s.place && sc.inside === !!s.inside && !screen) {
+        show("scene");
+        const v = sc.lines.find((l) => l.voice)?.voice;
+        if (v) void speech(v);
+      }
       const h = document.querySelector(".hudtime");
       if (h)
         h.textContent =
