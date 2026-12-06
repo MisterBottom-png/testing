@@ -1,4 +1,5 @@
 # The Plague Doctor
+
 ## The Confessions of Veynholm
 
 A first-person historical mystery in an autumn trading town. Begin at the south gate with a council letter and eight pennies. Explore on foot, speak with residents, and keep your own reading of the evidence. The central campaign and the town after its conclusion run locally in English, Russian, and Estonian.
@@ -52,6 +53,23 @@ Open **Settings → Live services → Sign in for live AI**. Signed-in players c
 
 The production OpenRouter key is an encrypted Cloudflare Worker secret. To add or rotate it, open the **veynholm-live** Worker, choose **Settings → Variables and Secrets**, select **Secret**, name it `OPENROUTER_API_KEY`, and deploy. The server-to-server credential `VEYNHOLM_SITE_TOKEN` is separate. [Cloudflare Worker settings](https://dash.cloudflare.com/2d09728b96291ab129685962c61fbe04/workers/services/view/veynholm-live/production/settings)
 
+#### Who may spend your key: `PAID_PLAYERS`
+
+By default every signed-in player can make paid calls. To limit paid calls to yourself (or a few testers):
+
+1. Open the game, choose **Settings → Live services → Sign in for live AI** and sign in.
+2. In **Settings → Live services**, select and copy the 64-character value after **Your player id**. It is a one-way hash of your sign-in, not your account name.
+3. In Cloudflare, open the **veynholm-live** Worker (the one that holds `OPENROUTER_API_KEY`), choose **Settings → Variables and Secrets → Add**, keep the type **Text**, name it `PAID_PLAYERS` and paste the id as the value. For several players separate the ids with commas, for example `id1,id2`.
+4. Choose **Deploy**. Reopen **Settings → Live services**: listed players see "Live AI enabled for this player". Everyone else sees that live AI is reserved for invited players and plays the full authored game with no paid requests.
+
+To let every signed-in player use live AI again, delete the `PAID_PLAYERS` variable and deploy. A value that contains no valid id lets nobody make paid calls.
+
+#### Daily spending limit: `DAILY_CAP_USD`
+
+Beside the active-hour limits, the gateway stops all paid calls once a UTC calendar day reaches **$1.00** in actual or reserved charges. The day restarts at midnight UTC. To change it, add a **Text** variable `DAILY_CAP_USD` to the **veynholm-live** Worker in the same place (for example `0.50` or `2`) and deploy. `0` stops every paid call. A blank, negative or unreadable value means $1.00. **Settings → Live services** shows today's spend next to the limit. The private Node server reads the same `DAILY_CAP_USD` from `.env`; `PAID_PLAYERS` does not apply there.
+
+Both settings need the gateway bundle in `hosting/cloudflare/index.mjs` from this version. `hosting/README.md` explains how it is rebuilt.
+
 The site's same-origin API verifies the signed-in player before forwarding a bounded request to the gateway. A single SQLite-backed Durable Object enforces the active-hour limits across players, tabs and saves. The downloadable Node server below has its own private configuration.
 
 ### Optional private gateway
@@ -60,7 +78,7 @@ Copy `.env.example` to `.env`. Keep that file on the server. Set **OPENROUTER_AP
 
 The paid gateway accepts local-host requests, a same-origin session cookie and a play request header. For personal remote use, forward the loopback port through an authenticated SSH connection. For private HTTPS hosting of the offline game, bind the backend to loopback behind an authenticating reverse proxy. Keep the offline setting on and restrict network access to the private audience. Paid access through an externally named host requires a separate deployment authentication design.
 
-Model identifiers are configurable on the server. Defaults are Gemini 2.5 Flash Lite for dialogue and invitation emphasis, Jev 1.14 for a typed social decision, and Eleven v4 Turbo for speech. The gateway queries the relevant catalogue, bounds requests using current rates and rejects unreviewed rates. The server stores its single-payer ledger under `.runtime`. Keep this directory on persistent local storage. All saves and tabs share its reservations. At $0.14 fresh speech gives way to subtitles. Combined commitments stop before $0.18 per active hour. The usage panel shows current commitments. Failed requests can retain their reservations when billing is uncertain.
+Model identifiers are configurable on the server. Defaults are Gemini 2.5 Flash Lite for small talk and invitation emphasis, Jev 1.14 for the yes-or-no decisions of residents, and Eleven v4 Turbo for speech. Small talk sends only the resident's speaking note, the facts they may share, the reply kind and the player's typed line (at most 400 characters, marked as untrusted). Evidence replies are always authored. A model line is shown only if it passes length, language, name, number and fact checks on the server and in the browser; otherwise, or after 2.5 seconds, the authored answer appears. Jev receives banded state (trust, suspicion, favour owed, witness present) and the legal reactions only; each reaction also has an authored offline rule and line. The gateway queries the relevant catalogue, bounds requests using current rates and rejects unreviewed rates. The server stores its single-payer ledger under `.runtime`. Keep this directory on persistent local storage. All saves and tabs share its reservations. At $0.14 fresh speech gives way to subtitles. Combined commitments stop before $0.18 per active hour. The usage panel shows current commitments. Failed requests can retain their reservations when billing is uncertain.
 
 An operator with a separately approved budget may run each live smoke test using `VEY_LIVE_SMOKE=1 node --env-file=.env scripts/live-smoke.mjs dialogue`, substituting `decision` or `speech` for the other adapters. Fixtures used during this build are identified in the verification report.
 
@@ -82,4 +100,3 @@ The plan lists approved lines, languages, stable voice IDs and conservative maxi
 - [Public provider verification](docs/PROVIDERS.md)
 
 The local client contains the authored story data necessary for offline play. Players who want an unspoiled investigation should avoid the internal authoring files and tests.
-

@@ -12,6 +12,41 @@ const rates = {
   speech: { prompt: 0.00004, completion: 0 },
 };
 const locale = ["en", "ru", "et"];
+// Largest small-talk request the gateway accepts, so every dialogue
+// reservation here is at its upper bound.
+const filler = {
+  en: "Wheat and rye by the river. ",
+  ru: "Рожь и пшеница у реки. ",
+  et: "Rukis ja nisu jõe ääres. ",
+};
+const fill = (lang, n) =>
+  Array.from(filler[lang].repeat(30)).slice(0, n).join("");
+const talk = (lang) => ({
+  intent: "smalltalk",
+  lang,
+  kind: "answer",
+  topic: "work",
+  style: fill(lang, 300),
+  facts: Array.from({ length: 6 }, (_, i) => ({
+    id: "p1.fact" + i,
+    text: fill(lang, 200),
+  })),
+  names: Array.from(
+    { length: 40 },
+    (_, i) => "Name" + String.fromCharCode(97 + (i % 26)).repeat(20),
+  ),
+  typed: fill(lang, 400),
+});
+const decisionInput = (turn) => ({
+  point: "eda.bluff",
+  reactions: ["admit", "witness", "seal", "verify", "refuse", "counter"],
+  bands: {
+    trust: "mid",
+    suspicion: "none",
+    favourOwed: false,
+    witness: turn % 2 === 0,
+  },
+});
 const approvals = { dialogue: 0, decision: 0, speech: 0 };
 const rejections = { ...approvals };
 let now = 1000000,
@@ -44,13 +79,10 @@ try {
       const body = prepare(
         kind,
         kind === "decision"
-          ? {
-              ...input,
-              person: 1,
-              intent: "conditional",
-              witness: turn % 2 === 0,
-            }
-          : input,
+          ? decisionInput(turn)
+          : kind === "dialogue"
+            ? talk(input.lang)
+            : input,
         lines,
         model,
       );

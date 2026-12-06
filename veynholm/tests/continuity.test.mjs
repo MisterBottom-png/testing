@@ -145,23 +145,24 @@ test("conditional decision and constrained consequential line remain independent
     assert.equal(next.money, 8);
     assert.equal(next.flags.termsReaction, reaction);
   }
-  const approved = { rverify: { en: "Stay here.", voice: "matilda" } },
-    input = { intent: "reaction", reaction: "verify", person: 1, lang: "en" };
-  assert.ok(prepare("dialogue", input, approved, {}).messages.length);
-  assert.equal(
+  // The old single-case contracts are gone: the gateway refuses them before any reservation.
+  const old = { intent: "reaction", reaction: "verify", person: 1, lang: "en" };
+  assert.throws(() => prepare("dialogue", old, {}, {}));
+  assert.throws(() =>
+    prepare(
+      "decision",
+      { person: 1, intent: "conditional", witness: true },
+      {},
+      {},
+    ),
+  );
+  const packet = JSON.stringify({ line: "Stay here.", variant: 0 });
+  assert.throws(() =>
     decode(
       "dialogue",
-      {
-        choices: [
-          { message: { content: '{"line":"Stay here.","variant":0}' } },
-        ],
-      },
-      input,
-      approved,
-    ).public.line,
-    "Stay here.",
-  );
-  assert.throws(() =>
-    prepare("dialogue", { ...input, reaction: "invent" }, approved, {}),
+      { choices: [{ message: { content: packet } }] },
+      old,
+      {},
+    ),
   );
 });

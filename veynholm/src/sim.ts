@@ -712,6 +712,80 @@ export function apply(old: State, a: Action): State {
       f.promise = "owed";
       f.promiseDue = String((Math.floor(s.time / 1440) + 1) * 1440 + 720);
     } else f.bid = "refused";
+  } else if (k === "decide") {
+    // One committed answer per decision event (see src/decisions.ts).
+    // v is "<point>:<reaction>", id is the event id. A repeated id is inert.
+    const [point, reaction] = (a.v ?? "").split(":");
+    const eda = ["admit", "witness", "seal", "verify", "refuse", "counter"];
+    const table: Record<string, string[]> = {
+      "eda.open": eda,
+      "eda.favour": eda,
+      "eda.bluff": eda,
+      "eda.pay": eda,
+      "marta.entry": ["accept", "second"],
+      "ivo.marks": ["identify", "witnessed", "decline"],
+      "tomas.challenge": ["private", "complaint"],
+      "anu.intro": ["fee", "favour", "refuse"],
+      "household.door": ["invite", "step", "later"],
+      "side.lead": ["settle", "hearing"],
+    };
+    if (
+      !a.id ||
+      !/^[a-zA-Z0-9-]{8,90}$/.test(a.id) ||
+      Object.hasOwn(f, "decision/" + a.id) ||
+      !Object.hasOwn(table, point) ||
+      !table[point].includes(reaction)
+    )
+      return old;
+    if (point.startsWith("eda.")) {
+      if (
+        s.dialogue !== 1 ||
+        s.place !== "mill" ||
+        (f.access && f.access !== "expired")
+      )
+        return old;
+      if (reaction === "admit") {
+        if (point === "eda.pay") {
+          if (s.money < 2 || f.leaveUntil) return old;
+          s.money -= 2;
+        }
+        if (point === "eda.bluff") f.bluff = "accepted";
+        if (point === "eda.favour") {
+          f.promise = "owed";
+          f.promiseDue = String((Math.floor(s.time / 1440) + 1) * 1440 + 720);
+        }
+        f.access = "private";
+        f.leaveUntil = String(s.time + 10);
+      } else if (reaction === "witness") {
+        f.access = "marta";
+        f.promise = "owed";
+        f.promiseDue = String((Math.floor(s.time / 1440) + 1) * 1440 + 720);
+      } else if (reaction === "verify") {
+        f.bluff = "verify";
+        s.people.edaSuspicion = Math.max(1, s.people.edaSuspicion || 0);
+      } else
+        f.bid =
+          reaction === "refuse"
+            ? "refused"
+            : reaction === "seal"
+              ? "seal"
+              : "counter";
+      f.termsReaction = reaction;
+    } else if (point === "anu.intro") {
+      if (s.dialogue !== 3 || s.place !== "inn" || f.intro) return old;
+      if (reaction === "fee") {
+        if (s.money < 2) return old;
+        s.money -= 2;
+      }
+      if (reaction !== "refuse") {
+        f.intro = "yes";
+        f.invitedwidow = "yes";
+        if (reaction === "favour") s.people.owed3 = 1;
+      }
+    } else if (point === "household.door" && reaction === "invite")
+      f["invited" + s.place] = "yes";
+    f["decision/" + a.id] = reaction;
+    s.substantive = s.dialogue >= 0 || s.substantive;
   } else if (k === "privacy") {
     if (s.dialogue < 0 || !s.inside) return old;
     f.privacy = s.place;

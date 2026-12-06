@@ -3,6 +3,7 @@ import { readFileSync, existsSync, statSync } from "node:fs";
 import { resolve, extname, sep } from "node:path";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { Ledger, callProvider } from "./providers.mjs";
+import { dailyCap } from "./hosted/access.mjs";
 const root = resolve("dist"),
   port = Number(process.env.PORT || 3000),
   bind = process.env.HOST || "0.0.0.0",
@@ -15,7 +16,9 @@ const root = resolve("dist"),
 const approved = JSON.parse(
     readFileSync(resolve(root, "approved-lines.json"), "utf8"),
   ),
-  ledger = new Ledger(resolve(".runtime/usage.json"));
+  ledger = new Ledger(resolve(".runtime/usage.json"), Date.now, () =>
+    dailyCap(process.env),
+  );
 const types = {
   ".woff": "font/woff",
   ".woff2": "font/woff2",
@@ -58,7 +61,7 @@ const server = createServer(async (req, res) => {
         res.end(
           JSON.stringify({
             live,
-            reserved: ledger.total(),
+            ...ledger.usage(),
             source: live ? "gateway" : "local",
           }),
         );
@@ -91,15 +94,17 @@ const server = createServer(async (req, res) => {
         fail(429, "rate limited");
         return;
       }
-      let text = "";
+      const chunks = [];
+      let size = 0;
       for await (const chunk of req) {
-        text += chunk;
-        if (Buffer.byteLength(text) > 2300) {
+        size += chunk.length;
+        if (size > 8192) {
           fail(413, "request length");
           return;
         }
+        chunks.push(chunk);
       }
-      const input = JSON.parse(text),
+      const input = JSON.parse(Buffer.concat(chunks).toString("utf8")),
         op = path.slice(5);
       if (op === "active") {
         ledger.touch();
