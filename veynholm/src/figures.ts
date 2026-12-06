@@ -427,10 +427,10 @@ function buildBody(look: Look, id: number, fine: boolean) {
   }
   // Belt.
   b.add(
-    ring(V(0, waistY, 0), 0.155, 0.018, new T.Euler(Math.PI / 2, 0, 0), seg),
+    ring(V(0, waistY + 0.015, 0), 0.155, 0.013, new T.Euler(Math.PI / 2, 0, 0), seg),
     look.garment === "dress" ? look.second : cloth.leather,
     rigid(HIPS),
-    { m: new T.Matrix4().makeScale((hipW + 0.012) / 0.155, 1, (hipD + 0.012) / 0.155) },
+    { m: new T.Matrix4().makeScale((hipW + 0.004) / 0.155, 1, (hipD + 0.006) / 0.155) },
   );
   // Coat: placket, collar and cuffs in the second colour.
   if (g === "coat") {
@@ -678,6 +678,22 @@ function buildBody(look: Look, id: number, fine: boolean) {
   return b;
 }
 
+/**
+ * Cloth that falls from around the neck over the shoulders and follows the
+ * body down to `bottom` (wimples, hood capes). `neck` is its top radius.
+ */
+function drape(look: Look, bottom: number, pad: number, neck: number): Section[] {
+  const rows = torsoSections(look, pad)
+    .filter(([, y]) => y <= 1.43 && y >= bottom - 0.001)
+    .reverse();
+  return [
+    [0, 1.545, 0.01, neck * 0.82, neck * 0.86],
+    [0, 1.49, 0.0, neck, neck * 1.02],
+    [0, 1.455, -0.005, rows[0][3] * 0.82, rows[0][4] * 1.05],
+    ...rows,
+  ];
+}
+
 /** Head covering with a face opening: a lat-long shell minus the hole. */
 function cutShell(
   scale: V3,
@@ -906,51 +922,21 @@ function hairAndHeadwear(b: Builder, look: Look, fine: boolean) {
         head,
         { flat: 0.88 },
       );
-    b.add(
-      lathe(
-        [
-          [0.11, 1.53],
-          [0.17, 1.46],
-          [0.235, 1.36],
-          [0.27, 1.22],
-          [0.26, 1.15],
-        ],
-        fine ? 14 : 8,
-        look.wide,
-        0.85,
-      ),
-      hatC,
-      byHeight(CHEST, HEAD, 1.45, 1.52),
-    );
+    b.add(loft(drape(look, 1.2, 0.03, 0.11), fine ? 16 : 8, { wobble: (a, t) => 1 + 0.04 * t * Math.sin(a * 7) }), hatC, byHeight(CHEST, HEAD, 1.45, 1.52), { folds: 0.1 });
   }
   if (hw === "coif") {
     b.add(
       cutShell(
-        V(HS.x * 1.17, HS.y * 1.1, HS.z * 1.1),
-        (lon, colat) => Math.abs(lon) < 46 && colat > 56 && colat < 150,
-        170,
+        V(HS.x * 1.1, HS.y * 1.07, HS.z * 1.08),
+        (lon, colat) => Math.abs(lon) < 48 && colat > 52 && colat < 150,
+        165,
         fine,
       ),
       hatC,
       head,
       { flat: 0.95 },
     );
-    b.add(
-      lathe(
-        [
-          [0.07, 1.56],
-          [0.09, 1.48],
-          [0.13, 1.43],
-          [0.2, 1.37],
-          [0.215, 1.32],
-        ],
-        fine ? 14 : 8,
-        look.wide,
-        0.86,
-      ),
-      hatC,
-      byHeight(CHEST, HEAD, 1.44, 1.52),
-    );
+    b.add(loft(drape(look, 1.3, 0.018, 0.085), fine ? 16 : 8, { wobble: (a, t) => 1 + 0.035 * t * Math.sin(a * 6 + 1) }), hatC, byHeight(CHEST, HEAD, 1.44, 1.52), { folds: 0.08 });
   }
   if (hw === "kerchief") {
     shell(1.11, Math.PI * 0.55, -0.75, hatC, 0, 0.006, -0.006);
