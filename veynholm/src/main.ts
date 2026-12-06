@@ -10,6 +10,7 @@ import {
   sites,
   town,
   tr,
+  areaAt,
   confession,
   secondLine,
   type Lang,
@@ -235,8 +236,15 @@ function tm(t = s.time) {
   return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
 }
 function name(p = s.place) {
-  if (!arguments.length && s.flags.tunnel)
-    return tx("Cellar passage|Подземный ход|Keldrikäik");
+  if (!arguments.length) {
+    if (s.flags.tunnel) return tx("Cellar passage|Подземный ход|Keldrikäik");
+    // Outdoors the label names the street you stand in; a building name
+    // appears only within reach of its door.
+    if (!s.inside && world) {
+      const door = sites.some((b) => b.id === s.place) && world.doorRange();
+      if (!door) return tx(areaAt(s.x, s.z).name);
+    }
+  }
   return tx(site(p).name);
 }
 function hears() {
@@ -2621,6 +2629,11 @@ function frame(now: number) {
       world.draw(Math.min(dt, 0.12));
     }
     sound.scene(s.time, s.x, s.z, s.inside, s.weather === "rain");
+    const label = document.querySelector(".hudplace");
+    if (label) {
+      const now = name();
+      if (label.innerHTML !== now) label.innerHTML = now;
+    }
     if (Math.floor(s.time) !== prev) {
       const h = document.querySelector(".hudtime");
       if (h)

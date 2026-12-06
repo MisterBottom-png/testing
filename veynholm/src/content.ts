@@ -408,3 +408,25 @@ export const cast = castRows.map(([name, role, line, home], id) => ({
 
 export const secondLine =
   "Leave the red stitch in. My girl knows my work by the wrong side.|Оставь красный стежок. Дочка узнает мою работу с изнанки.|Jäta punane piste alles. Mu tütar tunneb mu tööd pahemalt poolt.";
+/** Named street areas, for the place label. First match wins; rectangles in world x/z. */
+export const areas: { id: string; name: Text; x0: number; x1: number; z0: number; z1: number }[] = [
+  { id: "churchyard", name: "Churchyard|Погост|Kirikuaed", x0: -40, x1: -17, z0: -88, z1: -61 },
+  { id: "steps", name: "Cathedral Steps|Соборная паперть|Toomkiriku trepp", x0: -16, x1: 12, z0: -90, z1: -56 },
+  { id: "bridge", name: "Mill Bridge|Мельничный мост|Veskisild", x0: -44, x1: -27, z0: -9, z1: 3 },
+  { id: "mill", name: "Mill Yard|Мельничный двор|Veskihoov", x0: -64, x1: -44, z0: -16, z1: 10 },
+  { id: "river", name: "River Lane|Речной переулок|Jõetänav", x0: -64, x1: -27, z0: -90, z1: 72 },
+  { id: "gate", name: "Gate Road|Воротная улица|Väravatee", x0: -9, x1: 9, z0: 48, z1: 76 },
+  { id: "stag", name: "Stag Corner|Олений угол|Hirvenurk", x0: -27, x1: -6, z0: 28, z1: 52 },
+  { id: "lodgings", name: "Lodgings Lane|Переулок постояльцев|Üürnike tänav", x0: 6, x1: 64, z0: 30, z1: 56 },
+  { id: "market", name: "Market Square|Рыночная площадь|Turuväljak", x0: -14, x1: 14, z0: -18, z1: 24 },
+  { id: "east", name: "East Lane|Восточный переулок|Idatänav", x0: 14, x1: 64, z0: -60, z1: 30 },
+  { id: "north", name: "Cathedral Lane|Соборный переулок|Toomkiriku tänav", x0: -9, x1: 14, z0: -56, z1: -18 },
+  { id: "west", name: "Bakers’ Lane|Пекарский переулок|Pagarite tänav", x0: -27, x1: -9, z0: -60, z1: 28 },
+  { id: "south", name: "South Lanes|Южные переулки|Lõunatänavad", x0: -64, x1: 64, z0: 24, z1: 76 },
+];
+export function areaAt(x: number, z: number) {
+  return (
+    areas.find((a) => x >= a.x0 && x <= a.x1 && z >= a.z0 && z <= a.z1) ??
+    areas[areas.length - 1]
+  );
+}
