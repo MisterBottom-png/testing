@@ -70,6 +70,7 @@ const settings = {
   captions: true,
   hints: true,
   low: false,
+  fps: false,
   sensitivity: 1,
   offline: true,
 };
@@ -608,6 +609,13 @@ function panel(): { title: string; body: string; wide: boolean } {
             "low",
             "Lower graphics quality|Низкое качество графики|Madal graafikakvaliteet",
           ) +
+          check(
+            "fps",
+            "Show speed (frames per second)|Показывать скорость (кадры в секунду)|Näita kiirust (kaadrit sekundis)",
+          ) +
+          (settings.fps
+            ? act("copyfps", tx("Copy result|Скопировать результат|Kopeeri tulemus"))
+            : "") +
           row("language", u("language"), "globe") +
           row("access", u("access"), "access") +
           row("usage", u("online"), "sound") +
@@ -1957,6 +1965,15 @@ async function handle(a: string) {
     fn();
     return;
   }
+  if (k === "copyfps") {
+    try {
+      await navigator.clipboard.writeText(speedReport());
+      toast(tx("Copied|Скопировано|Kopeeritud"));
+    } catch {
+      ask(tx("Copy result|Скопировать результат|Kopeeri tulemus"), esc(speedReport()).replace(/\n/g, "<br>"), () => {});
+    }
+    return;
+  }
   if (k === "sound") {
     settings.muted = !settings.muted;
     prefs();
@@ -2642,8 +2659,64 @@ window.addEventListener("popstate", () => {
   else if (game) show("pause");
   history.pushState({ veyScreen: true }, "");
 });
+/** Frame times of the last ten seconds, for the speed readout. */
+const frameTimes: [number, number][] = [];
+let speedShown = 0;
+function speed() {
+  const end = frameTimes.length ? frameTimes[frameTimes.length - 1][0] : 0,
+    span = end - (frameTimes[0]?.[0] ?? end),
+    ms = frameTimes.map((f) => f[1]).sort((a, b) => a - b),
+    p95 = ms[Math.floor(ms.length * 0.95)] || 0,
+    fps = span > 0 ? ((frameTimes.length - 1) * 1000) / span : 0;
+  return { fps, p95, seconds: span / 1000 };
+}
+function speedLine() {
+  const v = speed();
+  return (
+    Math.round(v.fps) +
+    " " +
+    tr("fps|к/с|k/s", settings.lang) +
+    " · p95 " +
+    v.p95.toFixed(1) +
+    " " +
+    tr("ms|мс|ms", settings.lang)
+  );
+}
+function speedReport() {
+  const v = speed();
+  return [
+    "Veynholm speed",
+    "fps " + v.fps.toFixed(1),
+    "p95 frame ms " + v.p95.toFixed(1),
+    "sample s " + v.seconds.toFixed(1),
+    "screen " + innerWidth + "x" + innerHeight,
+    "pixel ratio " + devicePixelRatio,
+    "graphics " + (settings.low ? "low" : "standard"),
+    "place " + (s.inside ? "inside" : "outside"),
+  ].join("\n");
+}
+function trackSpeed(now: number, step: number) {
+  frameTimes.push([now, step]);
+  while (frameTimes.length && now - frameTimes[0][0] > 10000) frameTimes.shift();
+  let el = document.getElementById("fps");
+  if (!settings.fps) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "fps";
+    el.setAttribute("aria-hidden", "true");
+    document.body.append(el);
+  }
+  if (now - speedShown > 500) {
+    speedShown = now;
+    el.textContent = speedLine();
+  }
+}
 function frame(now: number) {
   const dt = Math.max(0, Math.min(1, (now - lastTime) / 1000));
+  trackSpeed(now, now - lastTime);
   lastTime = now;
   if (game && !document.hidden && !screen) {
     clock += dt;
