@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { gameClick } from "./click.mjs";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { fresh, apply, travel } from "../src/sim.ts";
 import { sites } from "../src/content.ts";
@@ -18,7 +19,7 @@ const c = await browser.newContext({ viewport: { width: 820, height: 620 } }),
   errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const el = (k) => page.locator('[data-a="' + k + '"]').last(),
-  click = async (k) => await el(k).click({ timeout: 10000 }),
+  click = (k) => gameClick(page, k, 10000),
   top = async () => {
     for (let i = 0; i < 8 && (await page.locator(".layer").count()); i++)
       await click("back");

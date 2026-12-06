@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { gameClick } from "./click.mjs";
 import { fresh, travel } from "../src/sim.ts";
 import { patterns } from "../src/internal/patterns.ts";
 const base = process.env.TEST_URL || "http://127.0.0.1:3000",
@@ -16,7 +17,7 @@ const page = await browser.newPage({ viewport: { width: 720, height: 570 } }),
   errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 const el = (k) => page.locator('[data-a="' + k + '"]').last(),
-  click = (k) => el(k).click({ timeout: 8000 }),
+  click = (k) => gameClick(page, k),
   top = async () => {
     while (await page.locator(".layer").count()) await click("back");
   };

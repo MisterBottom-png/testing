@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { gameClick } from "./click.mjs";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || "/usr/bin/chromium",
   args: [
@@ -23,7 +24,7 @@ try {
       errs = [];
     p.on("pageerror", (err) => errs.push(err.message));
     const el = (k) => p.locator('[data-a="' + k + '"]').last(),
-      click = (k) => el(k).click({ timeout: 10000 }),
+      click = (k) => gameClick(p, k, 10000),
       top = async () => {
         while (await p.locator(".layer").count()) await click("back");
       },
