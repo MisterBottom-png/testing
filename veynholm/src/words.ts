@@ -1,5 +1,16 @@
-import { cast } from "./content.ts";
+import { cast, type Text } from "./content.ts";
+import { namesRu } from "./life.ts";
+import { sheets } from "./people.ts";
 import { has, type State } from "./sim.ts";
+import {
+  answer,
+  listenersOf,
+  personAsk,
+  placeAsk,
+  recordAsk,
+  suggestions,
+  type Suggestion,
+} from "./talk.ts";
 export const ui = {
   title: "The Plague Doctor|Чумной доктор|Katkuarst",
   sub: "The Confessions of Veynholm|Исповеди Вейнхольма|Veynholmi pihtimused",
@@ -157,6 +168,147 @@ export const feedback: Record<string, string> = {
   errand:
     "Three pennies change hands. The packet has reached the counter.|Три пенни меняют владельца. Пакет принят у стола.|Kolm penni vahetavad omanikku. Pakk jõudis letile.",
 };
+const L = "\\p{L}";
+const word = (body: string) =>
+  new RegExp("(?<!" + L + ")(?:" + body + ")(?!" + L + ")", "giu");
+/** Russian name forms: Марта → Марту, Марте, Мартой…; Томас → Томаса… */
+function ruForms(n: string) {
+  const v = n.toLowerCase();
+  if (/ья$/.test(v)) return v.slice(0, -1) + "(?:я|и|е|ю|ей)";
+  if (/[ая]$/.test(v)) return v.slice(0, -1) + "(?:а|я|ы|и|е|у|ю|ой|ей|ою)";
+  if (/[оиеуэю]$/.test(v)) return v;
+  return v + "(?:а|у|е|ом|ем|ой)?";
+}
+const etStems: Record<string, string[]> = {
+  Pärt: ["pärt", "pärdi"],
+  Sander: ["sander", "sandri"],
+  Henrik: ["henrik", "henriku"],
+  Tomas: ["tomas", "tomase"],
+  Rik: ["rik", "riku"],
+  Bert: ["bert", "berdi", "berti"],
+};
+/** Estonian name forms: Marta, Martale, Martat, Marta juurde, Tomasele… */
+function etForms(n: string) {
+  const v = n.toLowerCase(),
+    stems = etStems[n] ?? (/[aeiouõäöü]$/.test(v) ? [v] : [v, v + "i"]);
+  return (
+    "(?:" + stems.join("|") + ")(?:t|d|le|lle|ga|l|lt|st|s|sse|ni|na|ta|ks)?"
+  );
+}
+/** Names that are also ordinary words; they count only when capitalised mid-sentence. */
+const ambiguous = new Set(["mina", "lina", "мина"]);
+const personRe = cast.map(
+  (c, i) =>
+    [
+      word(
+        c.name.toLowerCase() +
+          "(?:['’]s)?|" +
+          ruForms(namesRu[i]) +
+          "|" +
+          etForms(c.name),
+      ),
+      i,
+    ] as const,
+);
+const placeRe: [RegExp, string][] = (
+  [
+    ["keeper", "gate lodge|караул\\p{L}*|väravavahi\\p{L}*"],
+    ["gate", "gate|ворот\\p{L}*|värav(?!avahi)\\p{L}*"],
+    ["market", "market|square|рын\\p{L}*|площад\\p{L}*|turg|turu\\p{L}*"],
+    ["bridge", "bridge|мост\\p{L}*|sild|silla\\p{L}*"],
+    [
+      "cemetery",
+      "churchyard|graveyard|cemetery|graves?|погост\\p{L}*|кладбищ\\p{L}*|могил\\p{L}*|kirikuaed|kirikuaia\\p{L}*|kalmistu\\p{L}*|haud|haua\\p{L}*",
+    ],
+    ["mortuary", "mortuary|покойницк\\p{L}*|морг\\p{L}*|surnukamb\\p{L}*"],
+    ["hall", "town hall|hall|ратуш\\p{L}*|raeko\\p{L}*"],
+    ["inn", "inn|tavern|stag|трактир\\p{L}*|олен\\p{L}*|kõrts\\p{L}*|hirve"],
+    [
+      "cathedral",
+      "cathedral|church|собор\\p{L}*|церк\\p{L}*|toomkirik\\p{L}*|kirik(?!ua)\\p{L}*",
+    ],
+    ["lodgings", "lodgings?|жиль\\p{L}*|квартир\\p{L}*|korter\\p{L}*"],
+    ["apothecary", "apothecary|аптек\\p{L}*|apteek\\p{L}*|apteegi\\p{L}*"],
+    ["bath", "bath|bathhouse|бан(?:я|и|ю|е|ей)|saun\\p{L}*"],
+    ["cooper", "cooper(?:['’]s)?|бондар\\p{L}*|pütsepa\\p{L}*|püttsep\\p{L}*"],
+    ["bakery", "bakery|bread oven|oven|пекарн\\p{L}*|leivaahi|ahju\\p{L}*"],
+    ["weaver", "weaver(?:['’]s)?|loom|ткач\\p{L}*|kuduja\\p{L}*"],
+    ["house", "house of the lamp|лампад\\p{L}*|lambiko\\p{L}*"],
+    [
+      "scribe",
+      "copyist(?:['’]s)?|loft|переписчик\\p{L}*|kirjutaja kamb\\p{L}*",
+    ],
+    ["guild", "weighhouse|весов\\p{L}*|vaeko\\p{L}*"],
+    ["widow", "alder house|ольхов\\p{L}*|lepama\\p{L}*"],
+    ["ferry", "ferry|паром\\p{L}*|parve\\p{L}*"],
+    ["carver", "carpenter(?:['’]s)?|плотни\\p{L}*|puusepa\\p{L}*"],
+  ] as [string, string][]
+).map(([p, r]) => [word(r), p]);
+const recordRe: [RegExp, string][] = (
+  [
+    ["list", "estates|unclaimed|имуществ\\p{L}*|nõudmata|varaloend\\p{L}*"],
+    ["burial", "burials?|register|погребальн\\p{L}*|matuse\\p{L}*"],
+    ["family", "family letter|семейн\\p{L}* письм\\p{L}*|perekonna kir\\p{L}*"],
+    ["rota", "rota|duty list|дежурств\\p{L}*|hospiitsi kor\\p{L}*"],
+    ["receipt", "receipts?|расписк\\p{L}*|kviitung\\p{L}*"],
+    ["repair", "repair bill|repairs?|починк\\p{L}*|parandus\\p{L}*"],
+    ["doors", "thresholds?|порог\\p{L}*|lävi|läve\\p{L}*"],
+    ["custom", "customs?|обыча\\p{L}*|обыч\\p{L}*|tava\\p{L}{0,2}"],
+  ] as [string, string][]
+).map(([r, x]) => [word(x), r]);
+const negator = word(
+  "not|no|never|don['’]t|dont|doesn['’]t|isn['’]t|without|except|не|нет|без|кроме|ни|ei|mitte|ära|ilma|pole|ega",
+);
+const clauseEnd =
+  /[,.;!?:]|(?<!\p{L})(?:but|rather|instead|aga|vaid|но|а)(?!\p{L})/giu;
+/** True when a negating word comes before `at` in the same clause. */
+function negated(t: string, at: number) {
+  let from = 0;
+  for (const m of t.slice(0, at).matchAll(clauseEnd))
+    from = m.index! + m[0].length;
+  negator.lastIndex = 0;
+  return negator.test(t.slice(from, at));
+}
+/** "yes" for a non-negated hit of `re` (global) in `t`, "neg" if all are negated. */
+function hit(re: RegExp, t: string): "" | "yes" | "neg" {
+  let any = false;
+  for (const m of t.matchAll(re)) {
+    any = true;
+    if (!negated(t, m.index!)) return "yes";
+  }
+  return any ? "neg" : "";
+}
+/** Named people, places and records in a typed line, split into wanted and negated. */
+export function topics(text: string, s: State) {
+  const t = text.toLowerCase(),
+    found: string[] = [],
+    refused: string[] = [];
+  const add = (key: string, h: string) => {
+    if (h === "yes" && !found.includes(key)) found.push(key);
+    if (h === "neg" && !refused.includes(key)) refused.push(key);
+  };
+  for (const [re, i] of personRe) {
+    if (i === s.dialogue) continue;
+    let h: "" | "yes" | "neg" = "";
+    for (const m of t.matchAll(re)) {
+      const w = m[0],
+        at = m.index!;
+      if ([...ambiguous].some((a) => w.startsWith(a))) {
+        const before = text.slice(0, at).trimEnd();
+        if (text[at] === w[0] || !before || /[.!?]$/.test(before)) continue;
+      }
+      if (!negated(t, at)) {
+        h = "yes";
+        break;
+      }
+      h = "neg";
+    }
+    add("person:" + i, h);
+  }
+  for (const [re, p] of placeRe) add("place:" + p, hit(re, t));
+  for (const [re, r] of recordRe) add("record:" + r, hit(re, t));
+  return { found, refused };
+}
 export function localIntent(text: string, s: State) {
   const t = text.toLowerCase(),
     id = s.dialogue;
@@ -167,16 +319,49 @@ export function localIntent(text: string, s: State) {
     return "conditional";
   if (id === 1 && money && !deny) return "pay";
   if (id === 1 && /tomas|томас/.test(t) && !deny) return "bluff";
-  if (/brother|брат|vend|venna|брать/.test(t)) return "brother";
-  if (/wage|плат|palk|palga|зарплат/.test(t)) return "wage";
-  if (/work|работ|töö|trade/.test(t)) return "work";
-  if (/wheel|mill|колес|мельниц|veski|ratas/.test(t)) return "mill";
+  if (/brother|(?<!\p{L})(?:брат|брать)|(?<!\p{L})ven(?:d|na)/u.test(t))
+    return "brother";
+  // Old topic words, now skipped when negated ("not the mill, the hall").
+  if (hit(/wage|плат|palk|palga|зарплат/g, t) === "yes") return "wage";
+  if (hit(/work|работ|töö|trade/g, t) === "yes") return "work";
+  if (hit(/wheel|mill|колес|мельниц|veski|ratas/g, t) === "yes") return "mill";
   if (/hello|привет|tere|здравств/.test(t)) return "greet";
   if (has(s, "voice") && /oren|орен/.test(t)) return "oren";
-  return "clarify";
+  const { found } = topics(text, s);
+  return found.length === 1 ? found[0] : "choices";
+}
+/**
+ * Two or three concrete options when a typed line is unclear: the people,
+ * places and records it names, or else questions from the speaker's sheet.
+ */
+export function localChoices(text: string, s: State): Suggestion[] {
+  const { found, refused } = topics(text, s);
+  const label = (k: string): Text =>
+    k.startsWith("person:")
+      ? personAsk(Number(k.slice(7)))
+      : k.startsWith("place:")
+        ? (placeAsk[k.slice(6)] ?? k)
+        : recordAsk(k.slice(7));
+  if (found.length >= 2)
+    return found.slice(0, 3).map((key) => ({ key, label: label(key) }));
+  const sh = sheets[s.dialogue];
+  if (!sh) return found.map((key) => ({ key, label: label(key) }));
+  const skip = (q: Suggestion) =>
+    q.key === "entry" ||
+    (q.key === "know0" && refused.includes("person:" + sh.knows[0][0])) ||
+    (q.key === "know1" && refused.includes("person:" + sh.knows[1][0])) ||
+    (q.key === "place" && refused.includes("place:" + sh.place[0]));
+  let out = suggestions(s.dialogue, s).filter((q) => !skip(q));
+  if (out.length < 2)
+    out = suggestions(s.dialogue, { ...s, flags: {} }).filter((q) => !skip(q));
+  if (found.length === 1)
+    out = [{ key: found[0], label: label(found[0]) }, ...out];
+  return out.slice(0, 3);
 }
 export function replyLine(intent: string, s: State) {
   const p = cast[s.dialogue];
+  if (p && /^(person|place|record|fact|entry):/.test(intent))
+    return answer(s.dialogue, intent, s, listenersOf(s));
   switch (intent) {
     case "conditional":
       return "“If the claim is wrong, who keeps the two pennies? Let us settle the terms first.”|«Если разрешения не было, кому останутся два пенни? Сначала уточним условие».|„Kui luba polnud, kellele jäävad kaks penni? Lepime enne tingimustes kokku.”";
@@ -189,6 +374,7 @@ export function replyLine(intent: string, s: State) {
     case "oren":
       return "“The list calls him a mill hand. I can speak for what I saw, and no further.”|«В списке он работник мельницы. Я отвечаю лишь за то, что видел».|„Loend nimetab teda veskitööliseks. Saan rääkida ainult sellest, mida nägin.”";
     case "clarify":
+    case "choices":
       return "“Which do you mean? My work, the mill, or the words in the register?”|«О чём речь? О моей работе, мельнице или словах в книге?»|„Mida sa mõtled? Minu tööd, veskit või sõnu raamatus?”";
     default:
       return p.line;

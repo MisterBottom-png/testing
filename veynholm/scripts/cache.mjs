@@ -1,20 +1,15 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { cast, confession, secondLine, tr } from "../src/content.ts";
-import { reactions } from "../src/words.ts";
+import { tr } from "../src/content.ts";
+import { approved as source } from "../src/voicelines.ts";
 import { voices } from "../server/providers.mjs";
 const approved = {};
-for (const [id, line, i] of [
-  ...cast.map((c) => ["p" + c.id, c.line, c.id % 6]),
-  ["oren", confession, 6],
-  ["nele", secondLine, 3],
-  ...Object.entries(reactions).map(([k, l]) => ["r" + k, l, 1]),
-])
+for (const [id, { text, voice }] of Object.entries(source))
   approved[id] = {
-    en: tr(line, "en"),
-    ru: tr(line, "ru"),
-    et: tr(line, "et"),
-    voice: voices[i],
+    en: tr(text, "en"),
+    ru: tr(text, "ru"),
+    et: tr(text, "et"),
+    voice: voices[voice],
   };
 writeFileSync("dist/approved-lines.json", JSON.stringify(approved));
 function files(dir) {
@@ -22,7 +17,7 @@ function files(dir) {
     f.isDirectory() ? files(dir + "/" + f.name) : [dir + "/" + f.name],
   );
 }
-const source = readFileSync("scripts/worker-source.js", "utf8");
+const worker = readFileSync("scripts/worker-source.js", "utf8");
 const manifest = Object.fromEntries(
   files("dist")
     .filter((p) => !p.endsWith("sw.js"))
@@ -35,7 +30,7 @@ const manifest = Object.fromEntries(
 const name =
   "veynholm-" +
   createHash("sha256")
-    .update(source)
+    .update(worker)
     .update(JSON.stringify(manifest))
     .digest("hex")
     .slice(0, 16);
@@ -46,5 +41,5 @@ writeFileSync(
     ", NAME=" +
     JSON.stringify(name) +
     ";\n" +
-    source,
+    worker,
 );

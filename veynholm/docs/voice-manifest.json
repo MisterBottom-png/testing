@@ -1,9 +1,427 @@
 {
   "kind": "one-time production · dry run",
   "model": "elevenlabs/eleven-v4-turbo",
-  "clips": 33,
-  "upperUSD": 0.09324000000000002,
+  "direction": "neutral, unhurried",
+  "lines": 71,
+  "clips": 213,
+  "perLanguage": {
+    "en": 0.209076,
+    "ru": 0.3425520000000001,
+    "et": 0.20475000000000007
+  },
+  "upperUSD": 0.756378,
+  "list": [
+    {
+      "id": "oren",
+      "speaker": "Oren",
+      "voice": "brian"
+    },
+    {
+      "id": "nele",
+      "speaker": "Nele",
+      "voice": "alice"
+    },
+    {
+      "id": "p0",
+      "speaker": "Marta",
+      "voice": "sarah"
+    },
+    {
+      "id": "p1",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "p2",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "p3",
+      "speaker": "Anu",
+      "voice": "alice"
+    },
+    {
+      "id": "p4",
+      "speaker": "Ivo",
+      "voice": "george"
+    },
+    {
+      "id": "p5",
+      "speaker": "Leena",
+      "voice": "lily"
+    },
+    {
+      "id": "p9",
+      "speaker": "Maret",
+      "voice": "matilda"
+    },
+    {
+      "id": "p11",
+      "speaker": "Sander",
+      "voice": "george"
+    },
+    {
+      "id": "rverify",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "rwitness",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "rrefuse",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "y.conditional",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "k.tomasWritten",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "k.tomasComplaint",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "k.tomasCorrected",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "k.martaWrite",
+      "speaker": "Marta",
+      "voice": "sarah"
+    },
+    {
+      "id": "a0.0",
+      "speaker": "Marta",
+      "voice": "sarah"
+    },
+    {
+      "id": "a0.1",
+      "speaker": "Marta",
+      "voice": "sarah"
+    },
+    {
+      "id": "w0",
+      "speaker": "Marta",
+      "voice": "sarah"
+    },
+    {
+      "id": "x0",
+      "speaker": "Marta",
+      "voice": "sarah"
+    },
+    {
+      "id": "e0",
+      "speaker": "Marta",
+      "voice": "sarah"
+    },
+    {
+      "id": "l0",
+      "speaker": "Marta",
+      "voice": "sarah"
+    },
+    {
+      "id": "f0.witness",
+      "speaker": "Marta",
+      "voice": "sarah"
+    },
+    {
+      "id": "f0.effects",
+      "speaker": "Marta",
+      "voice": "sarah"
+    },
+    {
+      "id": "f0.heard",
+      "speaker": "Marta",
+      "voice": "sarah"
+    },
+    {
+      "id": "a1.0",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "a1.1",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "w1",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "x1",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "e1",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "l1",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "f1.wages",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "f1.marks",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "f1.flax",
+      "speaker": "Eda",
+      "voice": "matilda"
+    },
+    {
+      "id": "a2.0",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "a2.1",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "w2",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "x2",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "e2",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "l2",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "f2.burial",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "f2.shelf",
+      "speaker": "Tomas",
+      "voice": "daniel"
+    },
+    {
+      "id": "a3.0",
+      "speaker": "Anu",
+      "voice": "alice"
+    },
+    {
+      "id": "a3.1",
+      "speaker": "Anu",
+      "voice": "alice"
+    },
+    {
+      "id": "w3",
+      "speaker": "Anu",
+      "voice": "alice"
+    },
+    {
+      "id": "x3",
+      "speaker": "Anu",
+      "voice": "alice"
+    },
+    {
+      "id": "e3",
+      "speaker": "Anu",
+      "voice": "alice"
+    },
+    {
+      "id": "l3",
+      "speaker": "Anu",
+      "voice": "alice"
+    },
+    {
+      "id": "f3.booth",
+      "speaker": "Anu",
+      "voice": "alice"
+    },
+    {
+      "id": "f3.list",
+      "speaker": "Anu",
+      "voice": "alice"
+    },
+    {
+      "id": "f3.intro",
+      "speaker": "Anu",
+      "voice": "alice"
+    },
+    {
+      "id": "a4.0",
+      "speaker": "Ivo",
+      "voice": "george"
+    },
+    {
+      "id": "a4.1",
+      "speaker": "Ivo",
+      "voice": "george"
+    },
+    {
+      "id": "w4",
+      "speaker": "Ivo",
+      "voice": "george"
+    },
+    {
+      "id": "x4",
+      "speaker": "Ivo",
+      "voice": "george"
+    },
+    {
+      "id": "e4",
+      "speaker": "Ivo",
+      "voice": "george"
+    },
+    {
+      "id": "l4",
+      "speaker": "Ivo",
+      "voice": "george"
+    },
+    {
+      "id": "f4.book",
+      "speaker": "Ivo",
+      "voice": "george"
+    },
+    {
+      "id": "f4.stone",
+      "speaker": "Ivo",
+      "voice": "george"
+    },
+    {
+      "id": "f4.custom",
+      "speaker": "Ivo",
+      "voice": "george"
+    },
+    {
+      "id": "f4.address",
+      "speaker": "Ivo",
+      "voice": "george"
+    },
+    {
+      "id": "a5.0",
+      "speaker": "Leena",
+      "voice": "lily"
+    },
+    {
+      "id": "a5.1",
+      "speaker": "Leena",
+      "voice": "lily"
+    },
+    {
+      "id": "w5",
+      "speaker": "Leena",
+      "voice": "lily"
+    },
+    {
+      "id": "x5",
+      "speaker": "Leena",
+      "voice": "lily"
+    },
+    {
+      "id": "e5",
+      "speaker": "Leena",
+      "voice": "lily"
+    },
+    {
+      "id": "l5",
+      "speaker": "Leena",
+      "voice": "lily"
+    },
+    {
+      "id": "f5.mill",
+      "speaker": "Leena",
+      "voice": "lily"
+    },
+    {
+      "id": "f5.loads",
+      "speaker": "Leena",
+      "voice": "lily"
+    }
+  ],
   "items": [
+    {
+      "line": "oren",
+      "lang": "en",
+      "voice": "brian",
+      "characters": 64,
+      "maximum": 0.0026880000000000003,
+      "hash": "173e20138e585ec1431bc83fa9659a5cb6330e46a91bf2538a25c1f33bdf1330",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "oren",
+      "lang": "ru",
+      "voice": "brian",
+      "characters": 68,
+      "maximum": 0.005166000000000001,
+      "hash": "ecffab493a5972530f45ce8389899467529aa953b5c3323052076e4704540adc",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "oren",
+      "lang": "et",
+      "voice": "brian",
+      "characters": 57,
+      "maximum": 0.0024360000000000002,
+      "hash": "379ea0fd80a2f1ce96beb3aef0d42f4155ec608b831dca55698576e3daa77c53",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "nele",
+      "lang": "en",
+      "voice": "alice",
+      "characters": 65,
+      "maximum": 0.0027300000000000007,
+      "hash": "8b9ee547ec108330996cd191724be6c8702071e1740e6d89fb0367b7f152a181",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "nele",
+      "lang": "ru",
+      "voice": "alice",
+      "characters": 57,
+      "maximum": 0.004368,
+      "hash": "ec33b28bbba6defebd278f1a03b97589286b7df9e0c1c0f3a03c72f4089655a2",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "nele",
+      "lang": "et",
+      "voice": "alice",
+      "characters": 64,
+      "maximum": 0.0028560000000000005,
+      "hash": "24236857655a56ee54fc19080e076df4746c8cbd3f0bfdbb6c8c82546eb6caa4",
+      "direction": "neutral, unhurried"
+    },
     {
       "line": "p0",
       "lang": "en",
@@ -167,57 +585,57 @@
       "direction": "neutral, unhurried"
     },
     {
-      "line": "oren",
+      "line": "p9",
       "lang": "en",
-      "voice": "brian",
-      "characters": 64,
-      "maximum": 0.0026880000000000003,
-      "hash": "173e20138e585ec1431bc83fa9659a5cb6330e46a91bf2538a25c1f33bdf1330",
+      "voice": "matilda",
+      "characters": 32,
+      "maximum": 0.0013440000000000001,
+      "hash": "1764cc2ce968ea2d830b4ac023b0b4da4c92175b437a7036cefa6f2d35c302e7",
       "direction": "neutral, unhurried"
     },
     {
-      "line": "oren",
+      "line": "p9",
       "lang": "ru",
-      "voice": "brian",
-      "characters": 68,
-      "maximum": 0.005166000000000001,
-      "hash": "ecffab493a5972530f45ce8389899467529aa953b5c3323052076e4704540adc",
+      "voice": "matilda",
+      "characters": 19,
+      "maximum": 0.0014700000000000002,
+      "hash": "69fdb35e4daf1e4d7487cef84ea8f871939c22474502359fe3e07e4113ac6a27",
       "direction": "neutral, unhurried"
     },
     {
-      "line": "oren",
+      "line": "p9",
       "lang": "et",
-      "voice": "brian",
-      "characters": 57,
-      "maximum": 0.0024360000000000002,
-      "hash": "379ea0fd80a2f1ce96beb3aef0d42f4155ec608b831dca55698576e3daa77c53",
+      "voice": "matilda",
+      "characters": 16,
+      "maximum": 0.0006720000000000001,
+      "hash": "b91cdf6a20c4d708e7ca4f595c2d0be0d09229c33450847184d2209961060b1a",
       "direction": "neutral, unhurried"
     },
     {
-      "line": "nele",
+      "line": "p11",
       "lang": "en",
-      "voice": "alice",
-      "characters": 65,
-      "maximum": 0.0027300000000000007,
-      "hash": "8b9ee547ec108330996cd191724be6c8702071e1740e6d89fb0367b7f152a181",
+      "voice": "george",
+      "characters": 32,
+      "maximum": 0.0013440000000000001,
+      "hash": "d98986a87cc0a43c3e736f9769878f6ffc3284a0977fc7962bea6220636a8577",
       "direction": "neutral, unhurried"
     },
     {
-      "line": "nele",
+      "line": "p11",
       "lang": "ru",
-      "voice": "alice",
-      "characters": 57,
-      "maximum": 0.004368,
-      "hash": "ec33b28bbba6defebd278f1a03b97589286b7df9e0c1c0f3a03c72f4089655a2",
+      "voice": "george",
+      "characters": 19,
+      "maximum": 0.0014700000000000002,
+      "hash": "0de20f005b9c79b11ff5ffbeaa66a503585f5f645bd608a42434154e5ad505c7",
       "direction": "neutral, unhurried"
     },
     {
-      "line": "nele",
+      "line": "p11",
       "lang": "et",
-      "voice": "alice",
-      "characters": 64,
-      "maximum": 0.0028560000000000005,
-      "hash": "24236857655a56ee54fc19080e076df4746c8cbd3f0bfdbb6c8c82546eb6caa4",
+      "voice": "george",
+      "characters": 16,
+      "maximum": 0.0006720000000000001,
+      "hash": "65951e692aa1f4ad74c7518859bc84c72ffb253ddfc69ca3358ba53a21baf7b2",
       "direction": "neutral, unhurried"
     },
     {
@@ -299,6 +717,1572 @@
       "characters": 43,
       "maximum": 0.001974,
       "hash": "c27f197023b896692f6678e8fd11ff69ad3c4bcd8a7f492fc32beab01ae284d0",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "y.conditional",
+      "lang": "en",
+      "voice": "matilda",
+      "characters": 80,
+      "maximum": 0.00336,
+      "hash": "1927e8cb602c7327d324225761a82b6e286c904636c9dda5926e8f3b4d10db6a",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "y.conditional",
+      "lang": "ru",
+      "voice": "matilda",
+      "characters": 77,
+      "maximum": 0.005922,
+      "hash": "2d849dcb7dec8aa29bdd540af2d635a61def5ef498df37556b589a63a7e2763b",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "y.conditional",
+      "lang": "et",
+      "voice": "matilda",
+      "characters": 74,
+      "maximum": 0.0031920000000000004,
+      "hash": "bc077b92ccedfb432534b5dbe1111d01f53cd7afb217b6de7dd6348b67e21639",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.tomasWritten",
+      "lang": "en",
+      "voice": "daniel",
+      "characters": 70,
+      "maximum": 0.0029400000000000003,
+      "hash": "705d31b19984e3f0b97f99c1f90ddc551781b7a9c76d20f707bf5aaba0fb4496",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.tomasWritten",
+      "lang": "ru",
+      "voice": "daniel",
+      "characters": 58,
+      "maximum": 0.004410000000000001,
+      "hash": "0473709021711b561b7ba288c877c37c35954875157445bcf70209133502cbbc",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.tomasWritten",
+      "lang": "et",
+      "voice": "daniel",
+      "characters": 68,
+      "maximum": 0.0028980000000000004,
+      "hash": "b09c0d9cb7d51a03faf39e696c58b7dfd946126b8baa3bea72c7319aa75927ea",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.tomasComplaint",
+      "lang": "en",
+      "voice": "daniel",
+      "characters": 73,
+      "maximum": 0.0030660000000000006,
+      "hash": "69e2a51bf40bf292e1eb3f55ef3b31a8301f528754aad03c6c10645a857af61d",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.tomasComplaint",
+      "lang": "ru",
+      "voice": "daniel",
+      "characters": 71,
+      "maximum": 0.005460000000000001,
+      "hash": "27dbe3bad5b56e20b5cd87dac9278009deea47001588cbfc08a0001fd1d091f6",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.tomasComplaint",
+      "lang": "et",
+      "voice": "daniel",
+      "characters": 71,
+      "maximum": 0.0030660000000000006,
+      "hash": "5f2fb879911dee04c13776242e9dd8eaecd19ca82bc78691924207b62d6b0b2e",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.tomasCorrected",
+      "lang": "en",
+      "voice": "daniel",
+      "characters": 90,
+      "maximum": 0.0037800000000000004,
+      "hash": "9b24f3331b622e495a2b2f37e8e3c6dafb11fa5d4813f4a3a5bcae1d190ef7e6",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.tomasCorrected",
+      "lang": "ru",
+      "voice": "daniel",
+      "characters": 86,
+      "maximum": 0.006636,
+      "hash": "c02cbbf3a63d2349b832fa039256bf0af7745ea5c7cd946c05b1583081c5c9b2",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.tomasCorrected",
+      "lang": "et",
+      "voice": "daniel",
+      "characters": 76,
+      "maximum": 0.0034440000000000004,
+      "hash": "727bebee305dc7f35fd90b4f11b88650cc6e1594b8e39c8671e9ee1fb70d7ffb",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.martaWrite",
+      "lang": "en",
+      "voice": "sarah",
+      "characters": 65,
+      "maximum": 0.0027300000000000007,
+      "hash": "f5036c4893d6c577d53de3feeb2de4ddab9b439348e3f767e89a4b30083eaabb",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.martaWrite",
+      "lang": "ru",
+      "voice": "sarah",
+      "characters": 53,
+      "maximum": 0.0039900000000000005,
+      "hash": "efbfe35d871cad90419cc9fc17858ab9ae6e50c119ec638e1d39ee3db64bec84",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "k.martaWrite",
+      "lang": "et",
+      "voice": "sarah",
+      "characters": 56,
+      "maximum": 0.002478,
+      "hash": "882410321f5241f9ba1fb40c4b78fc22da67a5780b1dc78cd68fc7db28612d7a",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a0.0",
+      "lang": "en",
+      "voice": "sarah",
+      "characters": 26,
+      "maximum": 0.001092,
+      "hash": "5d8cc3a629c21cb23655efcf286775a2ec278e34647b8d3ae4ab9c5f96d494d6",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a0.0",
+      "lang": "ru",
+      "voice": "sarah",
+      "characters": 21,
+      "maximum": 0.0015540000000000003,
+      "hash": "b80359f564ac332805644933972b85a73939f096804beaf3c91a354e88c43c43",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a0.0",
+      "lang": "et",
+      "voice": "sarah",
+      "characters": 31,
+      "maximum": 0.0013860000000000003,
+      "hash": "78c9854ac05c39b76c2e884c30fabb93acef48628cfe0ac8e4704502845f3e48",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a0.1",
+      "lang": "en",
+      "voice": "sarah",
+      "characters": 31,
+      "maximum": 0.001302,
+      "hash": "3761d84bcda6cb4003732bf71eafd0db67a3839f88ba11cd5bfc5dabc64c5488",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a0.1",
+      "lang": "ru",
+      "voice": "sarah",
+      "characters": 34,
+      "maximum": 0.0025620000000000005,
+      "hash": "0b77bd675f95df1b7e43433c71d46f114f841bbdfd935546e417ff4372ce5d4c",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a0.1",
+      "lang": "et",
+      "voice": "sarah",
+      "characters": 28,
+      "maximum": 0.0012600000000000003,
+      "hash": "6fdcbdf6e90f08d7ff08bbfb09a512cb83ca884e130f4211457523ad9411f1f6",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w0",
+      "lang": "en",
+      "voice": "sarah",
+      "characters": 61,
+      "maximum": 0.0025620000000000005,
+      "hash": "319a103266f278d952f0e0b516d74cdcd04e6bef94c5beac46e3ff84ef2b735b",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w0",
+      "lang": "ru",
+      "voice": "sarah",
+      "characters": 62,
+      "maximum": 0.004662,
+      "hash": "7e9d58c5f98018071f5dcc4293b6262a735814447f252aa69a469b94a0738b52",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w0",
+      "lang": "et",
+      "voice": "sarah",
+      "characters": 64,
+      "maximum": 0.002814,
+      "hash": "335be7d0056d51b421baf07b4a1e635f159e6155e1d2179d311b3ebe7f515e62",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x0",
+      "lang": "en",
+      "voice": "sarah",
+      "characters": 54,
+      "maximum": 0.002268,
+      "hash": "5449e084ff45d3ac036f15c11415f28a023670f473e91a882591dad3c6de14e9",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x0",
+      "lang": "ru",
+      "voice": "sarah",
+      "characters": 47,
+      "maximum": 0.003486000000000001,
+      "hash": "18133703a962a2157578dbde0101477753710267b5cc15cd94d320fa92b04499",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x0",
+      "lang": "et",
+      "voice": "sarah",
+      "characters": 52,
+      "maximum": 0.0022260000000000005,
+      "hash": "86bc6565a4e5ced9206e120305b5db8a7ed60be14ada4b33979fa4e92b3d16cf",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e0",
+      "lang": "en",
+      "voice": "sarah",
+      "characters": 41,
+      "maximum": 0.0017220000000000002,
+      "hash": "816f22dc5350afe6f0961baec3e695b90a67d848e9f44523eda124829fd0ace0",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e0",
+      "lang": "ru",
+      "voice": "sarah",
+      "characters": 41,
+      "maximum": 0.00315,
+      "hash": "a5d92f19ac506569779ff0bd23499386d38e40ea819234ebeba97ffbf2fe1f2f",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e0",
+      "lang": "et",
+      "voice": "sarah",
+      "characters": 33,
+      "maximum": 0.0014700000000000002,
+      "hash": "e985762b753b4e4d53bd6e4d85641f912a65cdda3d85fa7d06d08a94351d2498",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l0",
+      "lang": "en",
+      "voice": "sarah",
+      "characters": 76,
+      "maximum": 0.0031920000000000004,
+      "hash": "5f6c9ce408d6daae5d7b24fa586a16456d59c6f532f2bc431fb5f341af14d39c",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l0",
+      "lang": "ru",
+      "voice": "sarah",
+      "characters": 59,
+      "maximum": 0.004410000000000001,
+      "hash": "966ab5544b341535526e86a7fe2b4c2403d79fb9c4e16dc8686a5137dc21f689",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l0",
+      "lang": "et",
+      "voice": "sarah",
+      "characters": 63,
+      "maximum": 0.002814,
+      "hash": "dffa5e4fb0386543061ee181836a858436ef02339d2cd1aa36c16300e50ac2ff",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f0.witness",
+      "lang": "en",
+      "voice": "sarah",
+      "characters": 72,
+      "maximum": 0.003024,
+      "hash": "75b67033e56964b8ef1c3a869ca5471bdc25e320e6151a176beec05b7fcd7e15",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f0.witness",
+      "lang": "ru",
+      "voice": "sarah",
+      "characters": 89,
+      "maximum": 0.006636,
+      "hash": "8047b791dfa2f1c96d9fbb6ac91f737a69f328708a3c2a95c10d41954f4a2c2b",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f0.witness",
+      "lang": "et",
+      "voice": "sarah",
+      "characters": 85,
+      "maximum": 0.0036540000000000006,
+      "hash": "efe264d6e8fab1a07f68d8b5c19703e6b5676429e95e6e374d57b69c4094d2a1",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f0.effects",
+      "lang": "en",
+      "voice": "sarah",
+      "characters": 71,
+      "maximum": 0.0029820000000000003,
+      "hash": "0e0cadcdfed001ffc5b44331ac787691382298a9cb0d3043c914ddf3780f977a",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f0.effects",
+      "lang": "ru",
+      "voice": "sarah",
+      "characters": 55,
+      "maximum": 0.004074,
+      "hash": "f8eb54b9bee22729afa54c62787ee92a50cc28c403fa818ed34d2a59026fbe64",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f0.effects",
+      "lang": "et",
+      "voice": "sarah",
+      "characters": 73,
+      "maximum": 0.0032340000000000003,
+      "hash": "557c3f974addae4e93b5cb90f4407fe99af4debaa5145d6e30cf07ba45a7f09b",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f0.heard",
+      "lang": "en",
+      "voice": "sarah",
+      "characters": 61,
+      "maximum": 0.0025620000000000005,
+      "hash": "61011c9cf5f92b45106acb67fe985692302de85ce6dd3b04ab8c8d02dd268eaf",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f0.heard",
+      "lang": "ru",
+      "voice": "sarah",
+      "characters": 58,
+      "maximum": 0.004368,
+      "hash": "a002f82fd1d818c8cddd0d85c6882a4b6667edd03e019d49d6687c82cac72e88",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f0.heard",
+      "lang": "et",
+      "voice": "sarah",
+      "characters": 64,
+      "maximum": 0.0028560000000000005,
+      "hash": "6e43a714db7db138d2ead344691cc7322cd156449e0e575dcae17e70fa73b17b",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a1.0",
+      "lang": "en",
+      "voice": "matilda",
+      "characters": 36,
+      "maximum": 0.001512,
+      "hash": "a59f1abb96190e7ae819012e61df886f00aba63554b2e7bf4afff05783c568fb",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a1.0",
+      "lang": "ru",
+      "voice": "matilda",
+      "characters": 27,
+      "maximum": 0.0020160000000000004,
+      "hash": "70cdbb51afe655193a855ab3da608fe5c34cd3884dbfd5e9b85fe55558e7ad38",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a1.0",
+      "lang": "et",
+      "voice": "matilda",
+      "characters": 36,
+      "maximum": 0.0015540000000000003,
+      "hash": "5f0ba3752b6d7cffa4da822f3dd9c9d085f242e82e3871e43d83a4e0e0f140fe",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a1.1",
+      "lang": "en",
+      "voice": "matilda",
+      "characters": 37,
+      "maximum": 0.0017220000000000002,
+      "hash": "dd7d69cc5ab3df7c2b090e08348243aabf7c263b9ada8bd2baa95bba40b56409",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a1.1",
+      "lang": "ru",
+      "voice": "matilda",
+      "characters": 28,
+      "maximum": 0.002184,
+      "hash": "a121ac53678f20394dc4d5250015a83676a55aa62e56a4de7d9772a68bf28c17",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a1.1",
+      "lang": "et",
+      "voice": "matilda",
+      "characters": 30,
+      "maximum": 0.0014700000000000002,
+      "hash": "eebd9a17a7ea0e1875008bf5687da752f07dacb8f13be15e34f5c283671d539e",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w1",
+      "lang": "en",
+      "voice": "matilda",
+      "characters": 87,
+      "maximum": 0.0037380000000000004,
+      "hash": "12a1849daa2593d7bccbbbd82fd4a8afdbf4a66225d74d0f1734d98b7731d4dc",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w1",
+      "lang": "ru",
+      "voice": "matilda",
+      "characters": 78,
+      "maximum": 0.005838000000000001,
+      "hash": "2e7816b5120298b9fda5af286842d814a12855f21e3acc07c9b4ea387fe2987c",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w1",
+      "lang": "et",
+      "voice": "matilda",
+      "characters": 88,
+      "maximum": 0.003906,
+      "hash": "267edaafa4d3d063e1a14a78e9adc542a7667b78a70e76d8500f366b2a636589",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x1",
+      "lang": "en",
+      "voice": "matilda",
+      "characters": 72,
+      "maximum": 0.003024,
+      "hash": "666f8b074a4a8c670830ab37c6502ccf9c939088da8a2efdc60c24e45a4ebb5c",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x1",
+      "lang": "ru",
+      "voice": "matilda",
+      "characters": 66,
+      "maximum": 0.004956,
+      "hash": "1c20a46bff9a901e7d311000ae05198e5913c86a841d5481ea8803e1a9d4004e",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x1",
+      "lang": "et",
+      "voice": "matilda",
+      "characters": 66,
+      "maximum": 0.002814,
+      "hash": "e525e641f9f5b867d3813fcea5a6a16c910db70c7ffbe52466f57105858f3d16",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e1",
+      "lang": "en",
+      "voice": "matilda",
+      "characters": 75,
+      "maximum": 0.0032340000000000003,
+      "hash": "f83aad29d090a4ef500657e5065d36764a4a1cb33a9f722ef094375951486cdd",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e1",
+      "lang": "ru",
+      "voice": "matilda",
+      "characters": 70,
+      "maximum": 0.005292000000000001,
+      "hash": "4a5fce8994305248ca3c1a8fbc9503c294e305cbeb66bc813a6f29c160ccbaab",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e1",
+      "lang": "et",
+      "voice": "matilda",
+      "characters": 76,
+      "maximum": 0.0035280000000000003,
+      "hash": "beb0929819be116440dd4f356e46ffa2dfff15393ffb69050221a1bd26f6bb86",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l1",
+      "lang": "en",
+      "voice": "matilda",
+      "characters": 64,
+      "maximum": 0.0026880000000000003,
+      "hash": "012b6f32e3d13034c0fe4dee290ffa2e898b98d75908d4142adf3be1f8137820",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l1",
+      "lang": "ru",
+      "voice": "matilda",
+      "characters": 64,
+      "maximum": 0.0048720000000000005,
+      "hash": "7d45b48422f82611039ab431e4236fd53c776dd0d664e18829ab81a809bb6e4d",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l1",
+      "lang": "et",
+      "voice": "matilda",
+      "characters": 62,
+      "maximum": 0.0026460000000000003,
+      "hash": "a760c767af04ec62f842de8a5a3c69ffbd22d1b431aa32313706ca4ac943d5e4",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f1.wages",
+      "lang": "en",
+      "voice": "matilda",
+      "characters": 90,
+      "maximum": 0.0037800000000000004,
+      "hash": "71da090bb27c62c810b5532389ec8ea4dd4fdc3ecd8f4c8994eb1ab6d2c081f0",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f1.wages",
+      "lang": "ru",
+      "voice": "matilda",
+      "characters": 75,
+      "maximum": 0.005502000000000001,
+      "hash": "61a23359a56f4198e293e03c0d765fd36c9fde5ded1c21271685623255ce86cb",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f1.wages",
+      "lang": "et",
+      "voice": "matilda",
+      "characters": 98,
+      "maximum": 0.004242,
+      "hash": "b38ad2b6609e36606d654cf7ee8926a0bf3bbed389e3746e32ad3b6b38e2ded0",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f1.marks",
+      "lang": "en",
+      "voice": "matilda",
+      "characters": 102,
+      "maximum": 0.0042840000000000005,
+      "hash": "5cb0d83599751a6f8f88433dd2b0c22bdd01e0a425c16b92f67d45cd031224af",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f1.marks",
+      "lang": "ru",
+      "voice": "matilda",
+      "characters": 84,
+      "maximum": 0.0063,
+      "hash": "a202509b037dc2f9473e4cd041ff129c60cbcbadab2cac326d6f57c2e6e7b9f2",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f1.marks",
+      "lang": "et",
+      "voice": "matilda",
+      "characters": 84,
+      "maximum": 0.0035700000000000003,
+      "hash": "a55a985f92c1e0df296b621c212f8308c23f973f76fcec8046d66efa49777f2d",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f1.flax",
+      "lang": "en",
+      "voice": "matilda",
+      "characters": 86,
+      "maximum": 0.0037800000000000004,
+      "hash": "569a0b5b78318d9cd978171879bf45ee1e23b928e2d52291015879fc888313f3",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f1.flax",
+      "lang": "ru",
+      "voice": "matilda",
+      "characters": 89,
+      "maximum": 0.006678000000000001,
+      "hash": "7991f559edd92416c4ee820da937709cdbc0dc8b5ebf371cdd53cda065c7d248",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f1.flax",
+      "lang": "et",
+      "voice": "matilda",
+      "characters": 76,
+      "maximum": 0.00336,
+      "hash": "23acfcbf3ce5b8737aa0dd55f3f85e20a6642a63f4539121a52ef456019fc6f5",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a2.0",
+      "lang": "en",
+      "voice": "daniel",
+      "characters": 58,
+      "maximum": 0.0024360000000000002,
+      "hash": "d1f361c086ef2d5eada40ab4b0052ffee2b0f288da104794474205e195943faf",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a2.0",
+      "lang": "ru",
+      "voice": "daniel",
+      "characters": 58,
+      "maximum": 0.004368,
+      "hash": "4eca8b08bf2bb4325bab15a831b29ac3ccf3e2ff7db2e1fde592624d63602a66",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a2.0",
+      "lang": "et",
+      "voice": "daniel",
+      "characters": 59,
+      "maximum": 0.0025620000000000005,
+      "hash": "f2e5f76a05b0f2b0882eefc68b177537439b1eb43dd5b4abb60a324194399355",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a2.1",
+      "lang": "en",
+      "voice": "daniel",
+      "characters": 42,
+      "maximum": 0.0017640000000000002,
+      "hash": "d9403eebe3eb6750a1292e017b01f021b1b695ab8f4195b4ea838a0d8effc37a",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a2.1",
+      "lang": "ru",
+      "voice": "daniel",
+      "characters": 39,
+      "maximum": 0.003024,
+      "hash": "646da7cac558868fa3b764ef4752922511a31df3990d0ed55c96e7cd3ccb6d2c",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a2.1",
+      "lang": "et",
+      "voice": "daniel",
+      "characters": 37,
+      "maximum": 0.0016380000000000003,
+      "hash": "7f65ea90461dcfcc4f8ba00d844845b18bfef4a0e1dfea4ff76d7d021f5c11dd",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w2",
+      "lang": "en",
+      "voice": "daniel",
+      "characters": 90,
+      "maximum": 0.0038640000000000002,
+      "hash": "928f06213137829263292f9457eda348d827621747dd728bb8b51eae046c0a63",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w2",
+      "lang": "ru",
+      "voice": "daniel",
+      "characters": 91,
+      "maximum": 0.006888000000000001,
+      "hash": "2c39c6e77ab4d7a8bf67908caf7d8ce37eddd3e1d5cede231c92af9b6e0081af",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w2",
+      "lang": "et",
+      "voice": "daniel",
+      "characters": 92,
+      "maximum": 0.004032000000000001,
+      "hash": "bc0a2393b998310d0552f09bf0ecfc313757bee7172db1ae474e44ce5db16a51",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x2",
+      "lang": "en",
+      "voice": "daniel",
+      "characters": 101,
+      "maximum": 0.004242,
+      "hash": "ef52cd62f1483138f51bff37d81065c5eb80a2161fd1e7b199814ddf8fc57ae7",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x2",
+      "lang": "ru",
+      "voice": "daniel",
+      "characters": 76,
+      "maximum": 0.005838000000000001,
+      "hash": "54e3b2cf2272ca07b1c217f9b605c12fbb51d2aa9916d31af1a7925cdbb6a6bf",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x2",
+      "lang": "et",
+      "voice": "daniel",
+      "characters": 83,
+      "maximum": 0.003486000000000001,
+      "hash": "ede9c354e858b784a226956d82d06d581e110c95749f76b427c21b8513b8dfb7",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e2",
+      "lang": "en",
+      "voice": "daniel",
+      "characters": 66,
+      "maximum": 0.0027720000000000006,
+      "hash": "94bbe2a12f37d8137f0cd59e1fa337bdc9f5783630f155a3321b51fdcec5b7e7",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e2",
+      "lang": "ru",
+      "voice": "daniel",
+      "characters": 53,
+      "maximum": 0.003948,
+      "hash": "1d1598cfbefa800d20bc65ab6d7765bfa692086137c013b8931bcea21158890a",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e2",
+      "lang": "et",
+      "voice": "daniel",
+      "characters": 60,
+      "maximum": 0.0026460000000000003,
+      "hash": "e3b3ad8765ec70a435cd1db0a5fb3a2e7b088b2dd3ac108e4c04efa570b9cbd9",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l2",
+      "lang": "en",
+      "voice": "daniel",
+      "characters": 106,
+      "maximum": 0.004452000000000001,
+      "hash": "32f939b14881b7203baf12962e8c24475844a5ad1a0613fe6c91492620aff080",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l2",
+      "lang": "ru",
+      "voice": "daniel",
+      "characters": 96,
+      "maximum": 0.007308000000000001,
+      "hash": "df986f3367a7e02affd9b522aea86d2baf2a155062d4bcf110ec1aae5a6c065f",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l2",
+      "lang": "et",
+      "voice": "daniel",
+      "characters": 102,
+      "maximum": 0.004452000000000001,
+      "hash": "51fc5cfd46fa43239fc9dd049b45173e7eb0fb93d3c7751bdd18ddc8d136b4f6",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f2.burial",
+      "lang": "en",
+      "voice": "daniel",
+      "characters": 144,
+      "maximum": 0.006048,
+      "hash": "42947e56768dddb87bf908e9b4d38dd4c8a1ca523ccbad356d34bf2906eed6d2",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f2.burial",
+      "lang": "ru",
+      "voice": "daniel",
+      "characters": 125,
+      "maximum": 0.009408000000000001,
+      "hash": "3e1e44aad126a24c0bc3557900ab06549ee4dc5c04dee01420ce8e06bce88778",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f2.burial",
+      "lang": "et",
+      "voice": "daniel",
+      "characters": 142,
+      "maximum": 0.006174000000000001,
+      "hash": "d9783ea1b08700fca4f9a3d4b56a9c573ffc54769099f513ea924c7106b2660b",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f2.shelf",
+      "lang": "en",
+      "voice": "daniel",
+      "characters": 102,
+      "maximum": 0.0042840000000000005,
+      "hash": "cbea694d90c8e35ff1298c8b59bab1a88008a8965f102026396098f6461debcd",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f2.shelf",
+      "lang": "ru",
+      "voice": "daniel",
+      "characters": 106,
+      "maximum": 0.008064000000000002,
+      "hash": "adcdfc13433b19cccfe57f8cba7bde030b05ffd7dd0365a1a850b4411f22e301",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f2.shelf",
+      "lang": "et",
+      "voice": "daniel",
+      "characters": 100,
+      "maximum": 0.004410000000000001,
+      "hash": "a97cf07924afc9e8c3225d6ab5be253c6fad37147ea364e4159e28e14027e31e",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a3.0",
+      "lang": "en",
+      "voice": "alice",
+      "characters": 29,
+      "maximum": 0.001302,
+      "hash": "56824e7e412ca6f0a1a30e1734c0f061e5b7b6c44e780aa870f18884fd9b590a",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a3.0",
+      "lang": "ru",
+      "voice": "alice",
+      "characters": 32,
+      "maximum": 0.0024360000000000002,
+      "hash": "0a0e12c0f1bb1be75e10f47ccfe8283b0fc2c8dada3c71b5d208f55fb28dd291",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a3.0",
+      "lang": "et",
+      "voice": "alice",
+      "characters": 26,
+      "maximum": 0.001092,
+      "hash": "9d6230ed4b285485f4e0edfc6ac8481d291b30c4a251e08b843188be0ce0939f",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a3.1",
+      "lang": "en",
+      "voice": "alice",
+      "characters": 32,
+      "maximum": 0.0014280000000000002,
+      "hash": "ad9c9f414adb8e701343060c2c5257c1999e7be86d6e66609f9fc90eb8bfa573",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a3.1",
+      "lang": "ru",
+      "voice": "alice",
+      "characters": 38,
+      "maximum": 0.002814,
+      "hash": "314a563573b83299d673d21eba6be88004e3a685c098edc07eb37975cf0dfa29",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a3.1",
+      "lang": "et",
+      "voice": "alice",
+      "characters": 25,
+      "maximum": 0.001092,
+      "hash": "665ff11f8a515145503e81f0410ccab84d115841abf895c4fe267507e4a03f0d",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w3",
+      "lang": "en",
+      "voice": "alice",
+      "characters": 62,
+      "maximum": 0.002604,
+      "hash": "fbfc274e6a2ed4ba81a5e054e24d8910127ac72adc664c2fab589dcff99d1280",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w3",
+      "lang": "ru",
+      "voice": "alice",
+      "characters": 58,
+      "maximum": 0.004326000000000001,
+      "hash": "d38b811d3ce2487f2425f1d1c7dbf86a74752f77027a0d6a960f5c221147336f",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w3",
+      "lang": "et",
+      "voice": "alice",
+      "characters": 68,
+      "maximum": 0.0028980000000000004,
+      "hash": "81caf45da66b639acbdf7db7040b2d89e5ddd65487f90b4e270746daa8ce3f43",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x3",
+      "lang": "en",
+      "voice": "alice",
+      "characters": 63,
+      "maximum": 0.0027300000000000007,
+      "hash": "49ea09fa378c8eb90e8813bd62c290ee5f84dafe957132ba780256a1115c789e",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x3",
+      "lang": "ru",
+      "voice": "alice",
+      "characters": 62,
+      "maximum": 0.004620000000000001,
+      "hash": "8896aef91a8b0aab4c586ce8ea51b0106a1dc9f2ac8827d0a96e6f100142791d",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x3",
+      "lang": "et",
+      "voice": "alice",
+      "characters": 62,
+      "maximum": 0.0026460000000000003,
+      "hash": "a1d7f179233e28210b5c3d09707f130ceb5d6f0a7dd8f3015b52411d294d73cc",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e3",
+      "lang": "en",
+      "voice": "alice",
+      "characters": 89,
+      "maximum": 0.0038220000000000007,
+      "hash": "65f9e4e704c88df1d1fa6668870a925095de38ec6a789de50a32cf4584ec4852",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e3",
+      "lang": "ru",
+      "voice": "alice",
+      "characters": 94,
+      "maximum": 0.0071400000000000005,
+      "hash": "346bbba5500be9ad05bd71157513008380db29884216482dc9f92acbf25bb1c1",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e3",
+      "lang": "et",
+      "voice": "alice",
+      "characters": 95,
+      "maximum": 0.004368,
+      "hash": "23fec860a8bd2246be30dd85b8320e9f4da1659587cea69fabb93be52d64cdfe",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l3",
+      "lang": "en",
+      "voice": "alice",
+      "characters": 77,
+      "maximum": 0.003318,
+      "hash": "de3d71230254751dc737761cefcbf7e337f1a90788d64f23808e98696d6a0f13",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l3",
+      "lang": "ru",
+      "voice": "alice",
+      "characters": 62,
+      "maximum": 0.004662,
+      "hash": "d19246bcafa67caae80076900f1efee6a5d7d1b2ecc62bb16a06cf90f9c53dcd",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l3",
+      "lang": "et",
+      "voice": "alice",
+      "characters": 58,
+      "maximum": 0.0024360000000000002,
+      "hash": "f958aa8a0531a1c25f8ecd4eb1ea70135c688afcc285d7309526de48d2283411",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f3.booth",
+      "lang": "en",
+      "voice": "alice",
+      "characters": 88,
+      "maximum": 0.0036960000000000005,
+      "hash": "145df1c7342313eb233083cb822ce8f0728f7f39d2a807500ce57046e3765aa8",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f3.booth",
+      "lang": "ru",
+      "voice": "alice",
+      "characters": 74,
+      "maximum": 0.005628,
+      "hash": "182df7e21e4d7532701b48a5dcfb71cfe03ec89b18e2c647dcb0bd00685189ac",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f3.booth",
+      "lang": "et",
+      "voice": "alice",
+      "characters": 65,
+      "maximum": 0.0028560000000000005,
+      "hash": "a60aec86fa646f4b4878ea5d382b15c75fe5cf22d9bd56d86d02cc15eef29e18",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f3.list",
+      "lang": "en",
+      "voice": "alice",
+      "characters": 112,
+      "maximum": 0.0048720000000000005,
+      "hash": "afb1723ecde6f640c3e94df0315900a633445cd4725654a15d1e2b2a9684eb8c",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f3.list",
+      "lang": "ru",
+      "voice": "alice",
+      "characters": 96,
+      "maximum": 0.007224000000000001,
+      "hash": "5ef9c0039ab6314aa5fbc31335334263214721911df51d676b7bee0468df4ad7",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f3.list",
+      "lang": "et",
+      "voice": "alice",
+      "characters": 96,
+      "maximum": 0.004200000000000001,
+      "hash": "c5fdf5caa1a5146006c5c732d6a4660f758c925b3fb61d40e225a0fe57ff51c4",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f3.intro",
+      "lang": "en",
+      "voice": "alice",
+      "characters": 84,
+      "maximum": 0.0035280000000000003,
+      "hash": "c0780ba6fe8dbbed6c68c3d0426da5d63f846de2d68d0d450a7e084f908ad348",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f3.intro",
+      "lang": "ru",
+      "voice": "alice",
+      "characters": 81,
+      "maximum": 0.006132000000000001,
+      "hash": "b94546e582b975fd323f0172e0950139f2839a9278c6d589053ce1740cc3c39f",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f3.intro",
+      "lang": "et",
+      "voice": "alice",
+      "characters": 79,
+      "maximum": 0.003486000000000001,
+      "hash": "4e3b4ff11751d6fd91f5bacdd8e19defd8b4bc658da9d08533d6635e8a3c8279",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a4.0",
+      "lang": "en",
+      "voice": "george",
+      "characters": 73,
+      "maximum": 0.00315,
+      "hash": "20dc10359b87f6bd24d164c5ef425e5c54a037eed8cce111f2190178047f9490",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a4.0",
+      "lang": "ru",
+      "voice": "george",
+      "characters": 58,
+      "maximum": 0.004368,
+      "hash": "a6b7bb95ce3c643ab046bbfb19182fe695853d9abf09ba539603c2ef53cf79d9",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a4.0",
+      "lang": "et",
+      "voice": "george",
+      "characters": 56,
+      "maximum": 0.0025620000000000005,
+      "hash": "1c03dd76cd5f329b4a11afc3be0ecd34815bdcbb5d81066e017ea935c2de94ba",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a4.1",
+      "lang": "en",
+      "voice": "george",
+      "characters": 47,
+      "maximum": 0.001974,
+      "hash": "ce3eecd6b193708291c586aface9ea85e3d872e938ec4f3b6cc83e66d2bac7c5",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a4.1",
+      "lang": "ru",
+      "voice": "george",
+      "characters": 48,
+      "maximum": 0.0036540000000000006,
+      "hash": "a5ad79bbb91ea4aa7b8ead0b4d50e0f8bc18eaad93e7174f571159908ee77ffe",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a4.1",
+      "lang": "et",
+      "voice": "george",
+      "characters": 37,
+      "maximum": 0.0016380000000000003,
+      "hash": "7feb93e61bb1fd0a84bd27f9cad55fbda11c4bf663485af742c5b416f497f129",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w4",
+      "lang": "en",
+      "voice": "george",
+      "characters": 82,
+      "maximum": 0.0034440000000000004,
+      "hash": "9cc4eb86b82be20fd15ce3192ce4c3510abadb544cf1723e63e23dfc4feb7e32",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w4",
+      "lang": "ru",
+      "voice": "george",
+      "characters": 68,
+      "maximum": 0.005040000000000001,
+      "hash": "8c64c44f9d0e3e3e2e79fa1858ec2fd5d5e2e3ce9c53331c45039e51982ba819",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w4",
+      "lang": "et",
+      "voice": "george",
+      "characters": 76,
+      "maximum": 0.003318,
+      "hash": "3cd1b310350111198f7f713a147760c4b098833a6fd369a29675ca6bdce21165",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x4",
+      "lang": "en",
+      "voice": "george",
+      "characters": 73,
+      "maximum": 0.00315,
+      "hash": "047e75f4345446dbf8e71ee9c3a49e46cd089189b570ef215a9180f377b8b122",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x4",
+      "lang": "ru",
+      "voice": "george",
+      "characters": 69,
+      "maximum": 0.005208,
+      "hash": "5dde97938297548f6271703225ed9189133dd9b998d0b26f0333e30d9466d9cb",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x4",
+      "lang": "et",
+      "voice": "george",
+      "characters": 64,
+      "maximum": 0.0028560000000000005,
+      "hash": "3edb37874ae6f6fecd8c1e2de8dfdb22d6b2c0162c838e5851f7e9d3afc57b90",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e4",
+      "lang": "en",
+      "voice": "george",
+      "characters": 62,
+      "maximum": 0.002604,
+      "hash": "545dd953788ff9b47c9d0a2c5a9afacf7ad23f40d4851d33a3270b2360c0c0fa",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e4",
+      "lang": "ru",
+      "voice": "george",
+      "characters": 65,
+      "maximum": 0.004998000000000001,
+      "hash": "4644a53827972f8ebf5d8124f490a80fc865f5cedf8ed7494065e2ea3ed173ef",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e4",
+      "lang": "et",
+      "voice": "george",
+      "characters": 59,
+      "maximum": 0.0026460000000000003,
+      "hash": "ec3ece4bad5aa8852c018f2043989d940237a82f57fe09a1264980dd1dc6aad5",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l4",
+      "lang": "en",
+      "voice": "george",
+      "characters": 107,
+      "maximum": 0.004494,
+      "hash": "9504ed3a5c156060faffdf864e51d7fdc86d5cc4cedafeaa735944002a26c35c",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l4",
+      "lang": "ru",
+      "voice": "george",
+      "characters": 98,
+      "maximum": 0.007518000000000001,
+      "hash": "37f2713f236276920ee7e215acc9e0afc1bf392853fbfbe7fbdeb6019bf35201",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l4",
+      "lang": "et",
+      "voice": "george",
+      "characters": 94,
+      "maximum": 0.004032000000000001,
+      "hash": "f2b1abec51b15e0efcefb2c5d00497107c1310a2544d56304bad7cea44021e78",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.book",
+      "lang": "en",
+      "voice": "george",
+      "characters": 89,
+      "maximum": 0.0037380000000000004,
+      "hash": "6200b5daf97c30ddc90f3a0f529d01927dc88fee9b271aa05dec47089a11d30f",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.book",
+      "lang": "ru",
+      "voice": "george",
+      "characters": 82,
+      "maximum": 0.006006000000000001,
+      "hash": "ac5882eb0352a756ea22a8b4e17a2378125543109a19a81e5693fa1cbc888de3",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.book",
+      "lang": "et",
+      "voice": "george",
+      "characters": 89,
+      "maximum": 0.0038640000000000002,
+      "hash": "6640649e8a27b4a5b5c8a71de70bf183a909d539f6ece53023bd50c5f0020493",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.stone",
+      "lang": "en",
+      "voice": "george",
+      "characters": 69,
+      "maximum": 0.0028980000000000004,
+      "hash": "a00a04813b093a6f0bb140bf9838e5d27ce1bc3f52e610b81284a847e5894c84",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.stone",
+      "lang": "ru",
+      "voice": "george",
+      "characters": 56,
+      "maximum": 0.004200000000000001,
+      "hash": "2c0f9ecdeb917db75db623c1046ef658236b25d49cce70de20dccc8a343cf93f",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.stone",
+      "lang": "et",
+      "voice": "george",
+      "characters": 59,
+      "maximum": 0.0025620000000000005,
+      "hash": "5ef86042cdaf235ffe837d7b9e7fb4d9a2453759cc3190550c9f5fb932a14e24",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.custom",
+      "lang": "en",
+      "voice": "george",
+      "characters": 102,
+      "maximum": 0.0042840000000000005,
+      "hash": "fdf52efaf8236cd95a4916159e7e9e257f1a737aa150d84c67dbb9f064c2672d",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.custom",
+      "lang": "ru",
+      "voice": "george",
+      "characters": 77,
+      "maximum": 0.005712000000000001,
+      "hash": "6989ae0a4940b63d7d2a5569a085ded4ab0429f24ab92373f1c65ec0f9ee761e",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.custom",
+      "lang": "et",
+      "voice": "george",
+      "characters": 89,
+      "maximum": 0.003906,
+      "hash": "449eac94e03004475162db4b5bab7fd9e791ffc40bcffde0c8a580c4876b99ca",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.address",
+      "lang": "en",
+      "voice": "george",
+      "characters": 153,
+      "maximum": 0.006510000000000001,
+      "hash": "59b11c978ee592a743fd7584c645cf1381666e271643bdb2371759558d876f8b",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.address",
+      "lang": "ru",
+      "voice": "george",
+      "characters": 153,
+      "maximum": 0.011424000000000002,
+      "hash": "dc8c9e8bc923c7c498420830737bbdaaf6041d8609801bafcb76d6641ba8e4a1",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f4.address",
+      "lang": "et",
+      "voice": "george",
+      "characters": 153,
+      "maximum": 0.006930000000000001,
+      "hash": "ce1b72e583efe5b13816a027e3abac69cb2d17633ecdb0fee852adb9d5a7a65c",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a5.0",
+      "lang": "en",
+      "voice": "lily",
+      "characters": 26,
+      "maximum": 0.0011760000000000002,
+      "hash": "89d75786f3988f4e6e11cc8d69f579e09cdedce70d8fd5566759f2262d2c38cc",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a5.0",
+      "lang": "ru",
+      "voice": "lily",
+      "characters": 30,
+      "maximum": 0.0023100000000000004,
+      "hash": "4fb3cff0fdd9647a40a9ae3027f7716fdb75f8b54132842c13be5e5084d407bd",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a5.0",
+      "lang": "et",
+      "voice": "lily",
+      "characters": 25,
+      "maximum": 0.001092,
+      "hash": "b9b00071518dbfbc5db31c6fcacc2c5cc381154ec6e47d179479a06902763df0",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a5.1",
+      "lang": "en",
+      "voice": "lily",
+      "characters": 42,
+      "maximum": 0.0017640000000000002,
+      "hash": "519a86ca825ca4513ea31dece900d06d85150e532c31e6312e3755900b8f693d",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a5.1",
+      "lang": "ru",
+      "voice": "lily",
+      "characters": 49,
+      "maximum": 0.0037380000000000004,
+      "hash": "d66ae1b64d0fa2d50e227b307a9cacfa8652489588d19314e2d7b260ae3d79b6",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "a5.1",
+      "lang": "et",
+      "voice": "lily",
+      "characters": 55,
+      "maximum": 0.0023940000000000003,
+      "hash": "1ffaaa695b5d17972dccfe0e1f0bd4e0d57d38fc523ad3716fc94c27ad498efa",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w5",
+      "lang": "en",
+      "voice": "lily",
+      "characters": 76,
+      "maximum": 0.0032760000000000007,
+      "hash": "0af91d183813125d3b9bf3d4c68c51da5cd14530752129c86bdb4162473d590c",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w5",
+      "lang": "ru",
+      "voice": "lily",
+      "characters": 74,
+      "maximum": 0.005460000000000001,
+      "hash": "38107361a787d4d9f6aac6aef3a4549509152e0d28c66dc60e1ad7f740f2c880",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "w5",
+      "lang": "et",
+      "voice": "lily",
+      "characters": 89,
+      "maximum": 0.0038640000000000002,
+      "hash": "05dced7fe92dbd31741683ccd8116d108cc85cc0348a826efc6423e72accf4e1",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x5",
+      "lang": "en",
+      "voice": "lily",
+      "characters": 72,
+      "maximum": 0.003024,
+      "hash": "d8fc85a84c9439983cb0a42f309eda375c0e5bc56489fe5edc04777fe3782790",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x5",
+      "lang": "ru",
+      "voice": "lily",
+      "characters": 78,
+      "maximum": 0.005838000000000001,
+      "hash": "51f779493add1f5952250611e5b579133e303315f6445f881bdc73e068cd30cb",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "x5",
+      "lang": "et",
+      "voice": "lily",
+      "characters": 74,
+      "maximum": 0.00315,
+      "hash": "2a63bfa078ec9259f0f2e35dda4abf8ae536c9e7892021773956c0f9bf91e54c",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e5",
+      "lang": "en",
+      "voice": "lily",
+      "characters": 52,
+      "maximum": 0.002184,
+      "hash": "1384e9f40c6be34558c1541e0ec8cf66ed9bb70740b3fed6a5a995816b210d00",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e5",
+      "lang": "ru",
+      "voice": "lily",
+      "characters": 65,
+      "maximum": 0.004956,
+      "hash": "ec0c79fbae3dd2203a6fa4bcc7fc8dc5be6de40656c25b74876dd20eb10c4c80",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "e5",
+      "lang": "et",
+      "voice": "lily",
+      "characters": 53,
+      "maximum": 0.0023100000000000004,
+      "hash": "b68c91267270bfc729fb716be890f8f4614f53bca0e3c4c609da0a4a863dddb3",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l5",
+      "lang": "en",
+      "voice": "lily",
+      "characters": 73,
+      "maximum": 0.0030660000000000006,
+      "hash": "7fd276d9edc3ce2b78b569b9311f9578d4154ab252df2ad31be290f7b2758da5",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l5",
+      "lang": "ru",
+      "voice": "lily",
+      "characters": 72,
+      "maximum": 0.005292000000000001,
+      "hash": "9d9a5abd82490c9ca6b20cd4518cc246fd9dd011daac2e7e8af07dc9d57d5834",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "l5",
+      "lang": "et",
+      "voice": "lily",
+      "characters": 80,
+      "maximum": 0.0036540000000000006,
+      "hash": "907df489f9921425e9451abe578474c20e58d22afecb0a3207120276dc86d9c8",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f5.mill",
+      "lang": "en",
+      "voice": "lily",
+      "characters": 86,
+      "maximum": 0.0036120000000000006,
+      "hash": "bb1f91b80445c134092c2022904f2575cd1644836e7a6bca73a437487fac5c4c",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f5.mill",
+      "lang": "ru",
+      "voice": "lily",
+      "characters": 89,
+      "maximum": 0.006636,
+      "hash": "574ec74ae382de8a69187759e48dd29830ea6ce080def2582e64be719fd70bbe",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f5.mill",
+      "lang": "et",
+      "voice": "lily",
+      "characters": 99,
+      "maximum": 0.004368,
+      "hash": "42eb878a457cc6da979d42e1004afd2006c404452ac668203e5efdcf1203e433",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f5.loads",
+      "lang": "en",
+      "voice": "lily",
+      "characters": 106,
+      "maximum": 0.004536,
+      "hash": "df74d825a10dd3293ee6bcc5a75c5e96f28fddd434eea35feabecfcbe80a6ec6",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f5.loads",
+      "lang": "ru",
+      "voice": "lily",
+      "characters": 91,
+      "maximum": 0.006762000000000001,
+      "hash": "d29e84e881718b2459ed0cd29e15185cd3db10c9b59cad32babe69ed3f67650d",
+      "direction": "neutral, unhurried"
+    },
+    {
+      "line": "f5.loads",
+      "lang": "et",
+      "voice": "lily",
+      "characters": 99,
+      "maximum": 0.004368,
+      "hash": "9cbac74554dad724fb58bc636bff8be8d3cd0edb9c8d7e4b2f7e9f11ab618620",
       "direction": "neutral, unhurried"
     }
   ]

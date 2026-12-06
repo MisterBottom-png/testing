@@ -2,6 +2,7 @@ import { trades } from "./life.ts";
 import { cast, site, town, sites } from "./content.ts";
 import { records } from "./internal/records.ts";
 import { patterns, dilemmas } from "./internal/patterns.ts";
+import { scenes, sceneFlag, sceneLive, sceneDuty } from "./scenes.ts";
 export const version = 4;
 export type Fact = {
   id: string;
@@ -113,6 +114,8 @@ function duty(s: State, id: number) {
   if (id === 0 && s.flags.curtain && !has(s, "voice"))
     return s.flags.curtain === "stay" ? "mortuary" : "cemetery";
   if (id === 31 && h >= 1080 && h < 1260) return "inn";
+  const scene = sceneDuty(s, id);
+  if (scene) return scene;
   if (id === 0 && s.flags.access === "marta" && !s.flags.purse) return "mill";
   if ([13, 29].includes(id) && s.flags.access === "public" && !s.flags.purse)
     return "mill";
@@ -690,6 +693,16 @@ export function apply(old: State, a: Action): State {
     s.substantive = true;
     s.log.push({ p: s.dialogue, l: a.v, t: s.time });
     s.log = s.log.slice(-80);
+  } else if (k === "asked") {
+    // Remembers a suggested question for this game: flag asked/<id>/<key>.
+    if (s.dialogue < 0 || !/^[a-z0-9]+(:[a-z0-9.]+)?$/.test(a.v ?? ""))
+      return old;
+    f["asked/" + s.dialogue + "/" + a.v] = "yes";
+  } else if (k === "scene") {
+    // A street scene was watched; it does not play again.
+    const sc = scenes.find((x) => x.id === a.v);
+    if (!sc || f[sceneFlag(sc.id)] || !sceneLive(sc, s)) return old;
+    f[sceneFlag(sc.id)] = "seen";
   } else if (k === "farewell") {
     delete f.privacy;
     delete f.privacyWith;
