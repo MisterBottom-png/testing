@@ -17,11 +17,14 @@ import {
   blockedOutside,
   roomHalf,
 } from "./buildings.ts";
-import { person } from "./figures.ts";
+import { person, type Figure, type Drive } from "./figures.ts";
+import { assignStands } from "./stands.ts";
 import { cast, sites, site, town, type Site } from "./content.ts";
 import { views } from "./reconstruction.ts";
 import { lightAt, sunVector, skyVector, type Weather } from "./light.ts";
 import { hour, residentPlace, journey, type State } from "./sim.ts";
+/** Shortest signed angle. */
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export class World {
   renderer: T.WebGLRenderer;
   scene = new T.Scene();
@@ -36,7 +39,16 @@ export class World {
   dog = new T.Group();
   stool = new T.Group();
   boat = new T.Group();
-  actors: ReturnType<typeof person>[] = [];
+  actors: Figure[] = [];
+  /** Cast id of the resident currently speaking (-1 = nobody). */
+  speaking = -1;
+  private clock = 0;
+  private talkUntil = 0;
+  private actorPlace = "";
+  private shadowDue = -1;
+  private closeup: { id: number; cam: T.PerspectiveCamera } | null = null;
+  private closeLast = 0;
+  private closeRunning = false;
   wheel = new T.Group();
   rain: T.LineSegments;
   sun: T.DirectionalLight;
@@ -452,47 +464,174 @@ export class World {
       "-" +
       s.flags.leena;
     if (actorsKey !== this.lastResident) {
+      const snap = force || this.actorPlace !== key;
+      this.actorPlace = key;
       this.lastResident = actorsKey;
-      for (let id = 0; id < cast.length; id++) {
-        const p = residentPlace(s, id),
-          loc = site(p),
-          a = this.actors[id],
-          building = sites.find((b) => b.id === p);
-        a.g.visible = !s.flags.tunnel && (s.inside ? p === s.place : true);
-        if (!a.g.visible) continue;
-        const peers = cast.filter((c) => residentPlace(s, c.id) === p),
-          j = peers.findIndex((c) => c.id === id);
-        if (s.inside)
-          a.g.position.set(loc.x - 1.5 + j * 1.3, 0, loc.z - 0.1 - j * 0.5);
-        else
-          a.g.position.set(
-            loc.x + (building ? building.door * 6.6 : 2.5) + j * 1.08,
-            0,
-            loc.z + (building ? 2.7 : -4.8) - j * 0.7,
-          );
-        a.g.rotation.y = building ? building.door * 1.1 : 2.6;
-        if (
-          !s.inside &&
-          p === "market" &&
-          id === 19 &&
-          hour(s) >= 1047 &&
-          hour(s) < 1095
-        ) {
-          a.g.position.set(
-            s.flags.room ? 2.45 : 4.85,
-            0.29,
-            s.flags.room ? -7.15 : -5,
-          );
-          a.g.rotation.y = -0.2;
-        }
-        if (!s.inside && p === "market" && id === 20) {
-          a.g.position.set(-6.3, 0, -10.65);
-          a.g.rotation.y = 1.4;
-        }
-        if (!s.inside && p === "market" && id === 5)
-          a.g.position.set(4.5, 0, -4.3);
+      this.placeActors(snap);
+    }
+  }
+  /** Put residents on the named standing points of the place they are at. */
+  private placeActors(snap: boolean) {
+    const s = this.state,
+      h = hour(s),
+      groups = new Map<string, number[]>();
+    for (let id = 0; id < cast.length; id++) {
+      const p = residentPlace(s, id),
+        a = this.actors[id];
+      a.g.visible = !s.flags.tunnel && (s.inside ? p === s.place : true);
+      if (!a.g.visible) continue;
+      const walking = !s.inside && !!journey(s, id);
+      a.body.castShadow = a.far.castShadow = a.head.castShadow = !walking;
+      groups.set(p, [...(groups.get(p) ?? []), id]);
+    }
+    for (const [p, ids] of groups) {
+      const loc = site(p),
+        building = sites.find((b) => b.id === p),
+        special =
+          !s.inside && p === "market"
+            ? ids.filter((i) => [5, 19, 20].includes(i))
+            : [],
+        stands = assignStands(
+          building ?? { id: p, x: loc.x, z: loc.z },
+          s.inside,
+          ids.filter((i) => !special.includes(i)),
+          (i) => cast[i].home,
+        );
+      for (const [id, st] of stands)
+        this.actors[id].stand = {
+          x: s.inside ? loc.x + st.x : st.x,
+          z: s.inside ? loc.z + st.z : st.z,
+          y: 0,
+          face: st.face,
+          pose: st.pose,
+          seat: st.seat,
+        };
+      // Rainy-market scene: fiddler, linen seller and the porter.
+      for (const id of special) {
+        const a = this.actors[id];
+        if (id === 19 && h >= 1047 && h < 1095)
+          a.stand = s.flags.room
+            ? { x: 2.45, z: -7.05, y: 0, face: -0.2, pose: "sit", seat: 0.62 }
+            : // Playing from the cart bed.
+              { x: 4.85, z: -5, y: 0, face: -0.2, pose: "sit", seat: 0.93 };
+        else if (id === 19)
+          a.stand = { x: 3.4, z: -2.6, y: 0, face: -0.6, pose: "work" };
+        if (id === 20)
+          a.stand = { x: -6.3, z: -10.65, y: 0, face: 1.4, pose: "work" };
+        if (id === 5)
+          a.stand = { x: 4.5, z: -4.3, y: 0, face: 2.6, pose: "listen" };
       }
     }
+    for (const a of this.actors) {
+      if (!a.g.visible || !a.stand) continue;
+      const st = a.stand,
+        far = Math.hypot(a.g.position.x - st.x, a.g.position.z - st.z) > 12;
+      if (snap || far) {
+        a.g.position.set(st.x, st.y, st.z);
+        a.yaw = st.face;
+        a.headYaw = 0;
+        a.g.rotation.y = a.yaw;
+        a.settle(
+          this.drive(
+            a,
+            st.pose === "work" && this.motion ? "work" : st.pose,
+            0,
+          ),
+        );
+      }
+    }
+    this.renderer.shadowMap.needsUpdate = true;
+    this.shadowDue = this.clock + 5;
+  }
+  private drive(a: Figure, mode: Drive["mode"], dt: number): Drive {
+    return {
+      mode,
+      seat: a.stand?.seat,
+      t: this.clock,
+      dt,
+      phase: a.phase,
+      motion: this.motion,
+      look: a.headYaw,
+      lookUp: a.headPitch,
+      speaking: false,
+    };
+  }
+  /** Brighten a resident slightly while the aim rests on them. */
+  setAimed(actor: Figure | number, on: boolean) {
+    const a = typeof actor === "number" ? this.actors[actor] : actor;
+    a?.setAimed(on);
+  }
+  private isSpeaking(id: number) {
+    return (
+      this.speaking === id ||
+      (id === this.state.dialogue && performance.now() / 1000 < this.talkUntil)
+    );
+  }
+  /** Move, pose, turn and blink one resident for this frame. */
+  private animateActor(a: Figure, i: number, dt: number) {
+    if (!a.g.visible) return;
+    const s = this.state,
+      cam = this.camera.position,
+      walking = !s.inside ? journey(s, i) : null,
+      st = a.stand,
+      pos = a.g.position;
+    let mode: Drive["mode"] = st?.pose ?? "idle",
+      faceYaw = st?.face ?? a.yaw;
+    if (walking) {
+      const moved = Math.hypot(walking.x - pos.x, walking.z - pos.z);
+      if (moved < 2) a.phase += (moved / 1.35) * Math.PI * 2;
+      pos.set(walking.x, 0, walking.z);
+      faceYaw = walking.yaw;
+      mode = "walk";
+    } else if (st) {
+      const dx = st.x - pos.x,
+        dz = st.z - pos.z,
+        d = Math.hypot(dx, dz);
+      if (d > 0.04 && dt > 0) {
+        const step = Math.min(d, dt * 1.3);
+        pos.x += (dx / d) * step;
+        pos.z += (dz / d) * step;
+        pos.y = d < 0.5 ? st.y : 0;
+        a.phase += (step / 1.35) * Math.PI * 2;
+        faceYaw = Math.atan2(dx, dz);
+        mode = "walk";
+      } else pos.y = st.y;
+    }
+    const dist = Math.hypot(cam.x - pos.x, cam.z - pos.z),
+      close = dist < 4 && mode !== "walk",
+      speaking = this.isSpeaking(i);
+    a.setLod(dist > 22);
+    if (close) {
+      const toPlayer = Math.atan2(cam.x - pos.x, cam.z - pos.z);
+      if (mode !== "sit") {
+        faceYaw = toPlayer;
+        mode = speaking ? "talk" : "listen";
+      }
+      const want = wrap(toPlayer - a.yaw);
+      a.headYaw +=
+        (T.MathUtils.clamp(want, -1.2, 1.2) - a.headYaw) *
+        (1 - Math.exp(-dt * 14));
+      a.headPitch +=
+        (T.MathUtils.clamp(
+          (cam.y - 1.6 * a.g.scale.y - pos.y) / Math.max(dist, 0.5),
+          -0.4,
+          0.4,
+        ) -
+          a.headPitch) *
+        (1 - Math.exp(-dt * 8));
+    } else {
+      a.headYaw += (0 - a.headYaw) * (1 - Math.exp(-dt * 4));
+      a.headPitch += (0 - a.headPitch) * (1 - Math.exp(-dt * 4));
+    }
+    // Body follows the head over about half a second.
+    a.yaw +=
+      wrap(faceYaw - a.yaw) * (1 - Math.exp(-dt * (mode === "walk" ? 10 : 5)));
+    a.g.rotation.y = a.yaw;
+    if (close) a.headYaw = T.MathUtils.clamp(a.headYaw, -1.2, 1.2);
+    const drive = this.drive(a, mode, dt);
+    drive.speaking = speaking;
+    a.animate(drive);
+    a.faceTick(dt, speaking, dist < 9);
   }
   look(dx: number, dy: number) {
     if (this.paused) return;
@@ -573,28 +712,13 @@ export class World {
       !s.inside && s.weather === "rain" && this.quality !== 0 && this.motion;
     if (this.rain.visible)
       this.rain.position.set(s.x, 4 - ((s.time * 15) % 8), s.z);
-    this.actors.forEach((a, i) => {
-      if (!a.g.visible) return;
-      const walking = !s.inside ? journey(s, i) : null;
-      if (walking) {
-        a.g.position.set(walking.x, 0, walking.z);
-        a.g.rotation.y = walking.yaw;
-        if (this.motion) {
-          a.limbs[1].rotation.x = 0.47 * Math.sin(t * 90 + i);
-          a.limbs[3].rotation.x = -a.limbs[1].rotation.x;
-        }
-      } else {
-        a.limbs[1].rotation.x = 0;
-        a.limbs[3].rotation.x = 0;
-      }
-      const close = a.g.position.distanceTo(this.camera.position) < 4;
-      if (close)
-        a.g.rotation.y = Math.atan2(s.x - a.g.position.x, s.z - a.g.position.z);
-      if (this.motion)
-        a.limbs[0].rotation.x = -0.42 + 0.32 * Math.sin(t * 5 + i);
-      if (this.motion)
-        a.limbs[2].rotation.z = 0.15 + 0.11 * Math.cos(t * 2 + i);
-    });
+    this.closeup = null;
+    this.clock += dt;
+    if (this.shadowDue > 0 && this.clock > this.shadowDue) {
+      this.shadowDue = -1;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.actors.forEach((a, i) => this.animateActor(a, i, dt));
     this.applyLight();
     this.renderer.render(this.scene, this.camera);
   }
@@ -737,29 +861,88 @@ export class World {
     this.sync();
     const actor = this.actors[id];
     if (!actor?.g.visible) return;
-    const close = this.camera.clone(),
+    const s = this.state,
       pos = actor.g.position,
       portrait = this.host.clientWidth < 700,
-      scale = actor.g.scale.y;
-    close.fov = portrait ? 54 : 49;
-    close.aspect = this.camera.aspect;
+      close = new T.PerspectiveCamera(
+        portrait ? 50 : 42,
+        this.camera.aspect,
+        0.08,
+        280,
+      );
+    // Frame from where the player stands, so walls never come between.
+    let dx = s.x - pos.x,
+      dz = s.z - pos.z;
+    const len = Math.hypot(dx, dz);
+    if (len < 0.2) {
+      dx = Math.sin(actor.yaw);
+      dz = Math.cos(actor.yaw);
+    } else {
+      dx /= len;
+      dz /= len;
+    }
+    actor.yaw = Math.atan2(dx, dz);
+    actor.g.rotation.y = actor.yaw;
+    actor.headYaw = 0;
+    actor.headPitch = 0;
+    actor.setLod(false);
+    actor.face.sharpen();
+    this.talkUntil = performance.now() / 1000 + 2.6;
+    const mode = actor.stand?.pose === "sit" ? "sit" : "talk";
+    actor.settle(this.drive(actor, mode, 0));
+    actor.g.updateMatrixWorld(true);
+    const head = actor.bones[2].getWorldPosition(new T.Vector3());
+    head.y += 0.16 * actor.g.scale.y;
+    const dist = portrait ? 1.45 : 1.6;
     close.position.set(
-      pos.x + 0.26,
-      1.57 * scale,
-      pos.z + (portrait ? 2.16 : 2.43),
+      head.x + dx * dist + dz * 0.16,
+      head.y + 0.02,
+      head.z + dz * dist - dx * 0.16,
     );
-    actor.g.rotation.y = Math.atan2(
-      close.position.x - pos.x,
-      close.position.z - pos.z,
-    );
+    const side = portrait ? 0 : 0.45;
     close.lookAt(
-      pos.x + (portrait ? 0 : 0.65),
-      pos.y + (portrait ? 1.13 : 1.41) * scale,
-      pos.z,
+      head.x - dz * side,
+      head.y - (portrait ? 0.34 : 0.12),
+      head.z + dx * side,
     );
     close.updateProjectionMatrix();
+    this.closeup = { id, cam: close };
     this.renderer.render(this.scene, close);
+    if (!this.closeRunning) {
+      this.closeRunning = true;
+      this.closeLast = performance.now();
+      requestAnimationFrame(this.closeTick);
+    }
   }
+  /** Keep the dialogue close-up alive: blinking, mouth and small gestures. */
+  private closeTick = (now: number) => {
+    const c = this.closeup;
+    if (
+      !c ||
+      this.disposing ||
+      !this.renderer.domElement.isConnected ||
+      !document.querySelector(".conversation")
+    ) {
+      this.closeRunning = false;
+      return;
+    }
+    const dt = (now - this.closeLast) / 1000;
+    if (dt >= 1 / 24) {
+      this.closeLast = now;
+      const a = this.actors[c.id],
+        speaking = this.isSpeaking(c.id),
+        mode = a.stand?.pose === "sit" ? "sit" : speaking ? "talk" : "listen";
+      this.clock += Math.min(dt, 0.1);
+      const drive = this.drive(a, mode, Math.min(dt, 0.1));
+      drive.speaking = speaking;
+      const changed = a.faceTick(Math.min(dt, 0.1), speaking, true);
+      if (this.motion || changed || speaking) {
+        a.animate(drive);
+        this.renderer.render(this.scene, c.cam);
+      }
+    }
+    requestAnimationFrame(this.closeTick);
+  };
   dispose() {
     this.disposing = true;
     this.ro?.disconnect();

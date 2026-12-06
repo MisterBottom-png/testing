@@ -3027,11 +3027,13 @@ function frame(now: number) {
       world.draw(Math.min(dt, 0.12));
       const now = pick(world);
       if (!same(now, aimed)) {
+        if (aimed?.kind === "person") world.setAimed(aimed.id, false);
+        if (now?.kind === "person") world.setAimed(now.id, true);
         aimed = now;
         const label = document.querySelector(".hud .aimlabel");
         if (label) label.innerHTML = aimLabel(aimed);
       }
-      glow?.show(aimed, world.camera.position);
+      glow?.show(aimed?.kind === "person" ? null : aimed, world.camera.position);
     }
     sound.scene(s.time, s.x, s.z, s.inside, s.weather === "rain");
     const label = document.querySelector(".hudplace");
