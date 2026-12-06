@@ -139,50 +139,6 @@ export function leafSpray() {
   t.colorSpace = T.SRGBColorSpace;
   return t;
 }
-export function faceSurface(id: number) {
-  const crops = [
-      [0.41, 0.1, 0.41, 0.53],
-      [0.34, 0.1, 0.44, 0.53],
-      [0.35, 0.04, 0.42, 0.56],
-      [0.32, 0.08, 0.51, 0.55],
-      [0.29, 0.07, 0.45, 0.6],
-      [0.35, 0.05, 0.44, 0.54],
-    ],
-    r = crops[id];
-  const pts: number[] = [],
-    uv: number[] = [],
-    idx: number[] = [];
-  for (let j = 0; j <= 12; j++) {
-    const v = j / 12,
-      yy = 1.425 + v * 0.45,
-      shape = Math.pow(Math.max(0.003, Math.sin(v * Math.PI)), 0.38);
-    for (let i = 0; i <= 12; i++) {
-      const u = i / 12,
-        angle = (u - 0.5) * 2.65,
-        x = Math.sin(angle) * 0.169 * shape,
-        z = Math.cos(angle) * 0.177 * shape;
-      pts.push(x, yy, z + 0.022);
-      uv.push(r[0] + u * r[2], 1 - (r[1] + (1 - v) * r[3]));
-      if (i < 12 && j < 12) {
-        const n = j * 13 + i;
-        idx.push(n, n + 1, n + 13, n + 1, n + 14, n + 13);
-      }
-    }
-  }
-  const g = new T.BufferGeometry();
-  g.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
-  g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return new T.Mesh(
-    g,
-    new T.MeshStandardMaterial({
-      map: texture("/art/resident-" + id + ".webp"),
-      roughness: 1,
-      side: T.DoubleSide,
-    }),
-  );
-}
 export function contactShadow() {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
