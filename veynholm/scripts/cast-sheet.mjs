@@ -70,6 +70,7 @@ try {
       s.name,
       "max triangles",
       data.max,
+      process.env.CAST_TRIS ? "\n" + data.triangles.join(" ") : "",
       errors.length ? "errors: " + errors.join(" | ") : "",
     );
     await page.close();

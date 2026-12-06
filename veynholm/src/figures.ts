@@ -369,7 +369,7 @@ function buildBody(look: Look, id: number, fine: boolean) {
       [(1 - a) * (1 - arm), a * (1 - arm), arm],
     ];
   };
-  b.add(loft(torsoSections(look, 0.008), fine ? 18 : 10, { round: 2.3, capTop: true }), inner, torsoW);
+  b.add(loft(torsoSections(look, 0.008), fine ? 14 : 8, { round: 2.3, capTop: true }), inner, torsoW);
   // Skirt (coat tails, tunic skirt or dress) moves with the thighs below the waist.
   // Skirts follow the thighs (more at the front); long skirts also follow
   // the shin on their side low down, so they drape over the knees when sitting.
@@ -405,7 +405,8 @@ function buildBody(look: Look, id: number, fine: boolean) {
   }
   const folds = (a: number, t: number) =>
     1 + t * (0.055 * Math.sin(a * 9 + 0.6) + 0.025 * Math.sin(a * 4 + 1.3));
-  b.add(loft(skirtRows, fine ? 28 : 12, { round: 2.1, wobble: folds }), inner, skirtW, {
+  const skirtC = g === "dress" ? (look.skirt ?? inner) : inner;
+  b.add(loft(skirtRows, fine ? 20 : 10, { round: 2.1, wobble: folds }), skirtC, skirtW, {
     folds: 0.12,
   });
   if (fine) {
@@ -416,10 +417,10 @@ function buildBody(look: Look, id: number, fine: boolean) {
           [0, hy + 0.001, hz, hx * 0.99, hd * 0.99],
           [0, hy + 0.05, hz, hx * 0.75, hd * 0.75],
         ],
-        28,
+        20,
         { wobble: (a) => folds(a, 1) },
       ),
-      inner,
+      skirtC,
       skirtW,
       { flat: 0.5 },
     );
@@ -478,7 +479,7 @@ function buildBody(look: Look, id: number, fine: boolean) {
       const [x, , z, rx, rz] = skirtRows.find(([, y]) => y < bottom) ?? skirtRows[5];
       panel.push([x, bottom, z, rx + 0.01, rz + 0.012]);
     }
-    b.add(loft(panel, fine ? 10 : 4, { ...front, wobble: (a, t) => folds(a, t * 0.6) }), look.apron, skirtW, {
+    b.add(loft(panel, fine ? 8 : 4, { ...front, wobble: (a, t) => folds(a, t * 0.6) }), look.apron, skirtW, {
       folds: 0.08,
     });
     const bib = torsoSections(look, 0.016).filter(([, y]) => y >= 0.98 && y <= bibTop + 0.001);
@@ -568,7 +569,7 @@ function buildBody(look: Look, id: number, fine: boolean) {
     byHeight(CHEST, HEAD, 1.43, 1.5),
   );
   // Arms: sleeve to the elbow, forearm (sleeve or bare when rolled), mitten hand.
-  const armSeg = fine ? 9 : 5,
+  const armSeg = fine ? 8 : 5,
     blobSeg = fine ? 6 : 4;
   for (const s of [1, -1]) {
     const up = s > 0 ? UL : UR,
@@ -585,7 +586,7 @@ function buildBody(look: Look, id: number, fine: boolean) {
       fore = look.rolled ? look.skin : sleeve;
     // Rounded shoulder cap over the joint.
     b.add(
-      blob(V(s * (J.sx - 0.006), J.shoulderY - 0.035, -0.004), V(0.062, 0.06, 0.064), armSeg, 6),
+      blob(V(s * (J.sx - 0.006), J.shoulderY - 0.035, -0.004), V(0.062, 0.06, 0.064), 6, 4),
       sleeve,
       armW,
     );
@@ -649,7 +650,7 @@ function buildBody(look: Look, id: number, fine: boolean) {
           [1 - a, a],
         ];
       };
-    b.add(loft(legSections(look, s, 0.006), lim + 2, { round: 2.1 }), look.legs, legW);
+    b.add(loft(legSections(look, s, 0.006), lim, { round: 2.1 }), look.legs, legW);
     // Boot shaft and foot.
     b.add(
       loft(
@@ -684,8 +685,8 @@ function cutShell(
   colMax: number,
   fine: boolean,
 ) {
-  const nl = fine ? 18 : 9,
-    nc = fine ? 10 : 5,
+  const nl = fine ? 14 : 9,
+    nc = fine ? 8 : 5,
     pos: number[] = [],
     idx: number[] = [];
   for (let j = 0; j <= nc; j++)

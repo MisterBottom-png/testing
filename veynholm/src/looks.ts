@@ -123,6 +123,8 @@ export type Look = {
   sleeve?: number;
   /** Sleeves rolled to the elbow. */
   rolled?: boolean;
+  /** Skirt colour when it differs from the bodice (dress). */
+  skirt?: number;
   /** Apron colour (dress) or none. */
   apron?: number;
   /** Under-garment worn below a cloak. */
@@ -244,7 +246,6 @@ export const looks: Look[] = [
     garment: "dress",
     main: c.brick,
     second: c.linen,
-    apron: c.linen,
     legs: c.brick,
     prop: "linen",
     work: "fold",
@@ -262,6 +263,7 @@ export const looks: Look[] = [
   }),
   // 1 Eda, mill keeper: dark kerchief, grey braid, cream shirt, dusty pinafore.
   look({
+    apron: c.dun,
     body: { mass: 0.7, belly: 0.5 },
     sex: "f",
     age: 2,
@@ -271,11 +273,11 @@ export const looks: Look[] = [
     headwear: "kerchief",
     hat: c.charcoal,
     garment: "dress",
-    main: c.ink,
+    main: c.umber,
     second: c.leather,
     sleeve: c.linen,
     rolled: true,
-    legs: c.ink,
+    legs: c.umber,
     dust: true,
     prop: "sack",
     work: "scoop",
@@ -324,6 +326,7 @@ export const looks: Look[] = [
   }),
   // 3 Anu, innkeeper: ochre kerchief, white curls, rosy round face.
   look({
+    skirt: c.teal,
     body: { mass: 1.5, belly: 1, bust: 0.9 },
     sex: "f",
     age: 3,
@@ -335,7 +338,7 @@ export const looks: Look[] = [
     garment: "dress",
     main: c.umber,
     second: c.linen,
-    apron: c.peach,
+    apron: c.linen,
     legs: c.umber,
     prop: "jug",
     work: "wipe",
@@ -483,7 +486,7 @@ export const looks: Look[] = [
     second: c.leather,
     apron: c.leather,
     rolled: true,
-    legs: c.ink,
+    legs: c.umber,
     prop: "hoop",
     work: "hammer",
     tall: 0.97,
@@ -644,7 +647,7 @@ export const looks: Look[] = [
     hat: c.sage,
     garment: "cloak",
     main: c.wine,
-    under: c.oat,
+    under: c.teal,
     second: c.leather,
     apron: c.oat,
     legs: c.wine,
@@ -787,7 +790,7 @@ export const looks: Look[] = [
     garment: "tunic",
     main: c.peach,
     second: c.tile,
-    legs: c.tile,
+    legs: c.umber,
     prop: "fiddle",
     work: "fiddle",
     wide: 0.92,
@@ -891,7 +894,7 @@ export const looks: Look[] = [
     garment: "tunic",
     main: c.sage,
     second: c.leather,
-    legs: c.ink,
+    legs: c.umber,
     prop: "rope",
     work: "twist",
     tall: 1.05,
@@ -988,7 +991,7 @@ export const looks: Look[] = [
     garment: "tunic",
     main: c.mustard,
     second: c.leather,
-    legs: c.ink,
+    legs: c.umber,
     prop: "staves",
     work: "carry",
     tall: 0.88,
