@@ -15,7 +15,7 @@ import {
   routeHands,
   familyGraves,
 } from "./places.ts";
-import { openingRoom, type Win } from "./rooms.ts";
+import { furnishOwn, type Win } from "./rooms.ts";
 import { townBuilding, outerHouse } from "./houses.ts";
 import {
   Kit,
@@ -237,7 +237,7 @@ export function furnishRoom(
 ): { k: Kit; win: Win } {
   const k = new Kit(mats);
   unregisterInside();
-  const made = openingRoom(s, k);
+  const made = furnishOwn(s, k);
   if (made) return { k, win: { ...made, z: -roomOf(s.id).z + 0.015 } };
   return {
     k: furnishPlain(s, k),

@@ -535,10 +535,8 @@ export function blocked(x: number, z: number) {
     ),
   );
 }
-const shaped = new Set(["mortuary", "mill", "hall", "inn", "keeper"]);
 /** Walkable half extents of an interior around its site centre. */
 export function walkHalf(id: string) {
-  if (!shaped.has(id)) return { x: 4.45, z: 4.45 };
   const r = roomOf(id);
   return { x: r.x - 0.4, z: r.z - 0.4 };
 }

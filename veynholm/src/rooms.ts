@@ -22,6 +22,7 @@ import {
 } from "./art.ts";
 import { roomOf, type Site } from "./content.ts";
 import { target, estatesBoard, N } from "./places.ts";
+import { tradeRooms } from "./trades.ts";
 
 export type Win = { x: number; y: number; w: number; h: number; z?: number };
 export type Room = { x: number; z: number; h: number };
@@ -1025,8 +1026,8 @@ function inn(k: Kit, g: T.Group, s: Site, r: Room): Win {
   return win;
 }
 
-/** Furnish one of the opening interiors; returns the window or null. */
-export function openingRoom(s: Site, k: Kit): Win | null {
+/** Furnish a site's own interior; returns its window or null. */
+export function furnishOwn(s: Site, k: Kit): Win | null {
   const g = k.group,
     r = roomOf(s.id);
   const make = rooms[s.id];
@@ -1040,6 +1041,7 @@ const rooms: Record<string, Maker> = {
   hall,
   inn,
   keeper: lodge,
+  ...tradeRooms,
 };
 void stone;
 void slateCol;
