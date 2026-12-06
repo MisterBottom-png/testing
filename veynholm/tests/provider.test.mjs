@@ -16,9 +16,14 @@ const approved = {
   },
   input = {
     event: "fixture-0001",
-    person: 1,
-    intent: "conditional",
-    witness: true,
+    point: "eda.bluff",
+    reactions: ["verify", "witness", "refuse"],
+    bands: {
+      trust: "low",
+      suspicion: "none",
+      favourOwed: false,
+      witness: true,
+    },
   },
   j = {
     answers: {
@@ -41,7 +46,14 @@ function ledger() {
 test("Jev typed question, distinct decision fields and privacy boundary", () => {
   const b = prepare("decision", input, approved, rates);
   assert.equal(b.questions.reaction.type, "choice");
-  assert.equal(Object.keys(b.questions.reaction.criteria).length, 3);
+  assert.deepEqual(Object.keys(b.questions.reaction.criteria), input.reactions);
+  assert.deepEqual(b.state, {
+    speaker: "mill keeper, at the wheel room door",
+    trust: "low",
+    suspicion: "none",
+    favourOwed: false,
+    witnessPresent: true,
+  });
   const v = decode("decision", j, input, approved);
   assert.equal(v.public.choice, "verify");
   assert.equal(v.diagnostic.confidence, 0.8);
@@ -198,20 +210,10 @@ test("speech adapter accepts binary MP3, retains the cost bound and rejects JSON
   assert.equal(l.data.rows.filter((r) => r.status === "uncertain").length, 2);
 });
 
-test("dialogue and director responses accept only the localized line or an eligible offer", () => {
+test("director responses accept only an eligible offer", () => {
   const packet = (x) => ({
     choices: [{ message: { content: JSON.stringify(x) } }],
   });
-  const data = { variant: 0, line: approved.p1.ru };
-  assert.deepEqual(
-    decode(
-      "dialogue",
-      packet(data),
-      { intent: "work", person: 1, lang: "ru" },
-      approved,
-    ).public,
-    data,
-  );
   const shortlist = { intent: "director", eligible: [2, 5] };
   assert.deepEqual(
     decode("dialogue", packet({ index: 2 }), shortlist, approved).public,

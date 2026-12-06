@@ -94,15 +94,17 @@ const server = createServer(async (req, res) => {
         fail(429, "rate limited");
         return;
       }
-      let text = "";
+      const chunks = [];
+      let size = 0;
       for await (const chunk of req) {
-        text += chunk;
-        if (Buffer.byteLength(text) > 2300) {
+        size += chunk.length;
+        if (size > 8192) {
           fail(413, "request length");
           return;
         }
+        chunks.push(chunk);
       }
-      const input = JSON.parse(text),
+      const input = JSON.parse(Buffer.concat(chunks).toString("utf8")),
         op = path.slice(5);
       if (op === "active") {
         ledger.touch();

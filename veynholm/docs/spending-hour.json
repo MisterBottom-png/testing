@@ -3,15 +3,15 @@
   "activeMinutes": 60,
   "turns": 240,
   "approvals": {
-    "dialogue": 236,
-    "decision": 80,
-    "speech": 52
+    "dialogue": 98,
+    "decision": 40,
+    "speech": 43
   },
   "rejections": {
-    "dialogue": 4,
-    "decision": 0,
-    "speech": 188
+    "dialogue": 142,
+    "decision": 40,
+    "speech": 197
   },
-  "peakReservedUSD": 0.1799722,
-  "peakOnSpeechApprovalUSD": 0.1389288
+  "peakReservedUSD": 0.1799606,
+  "peakOnSpeechApprovalUSD": 0.1386608
 }

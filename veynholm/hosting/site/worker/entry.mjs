@@ -26,7 +26,7 @@ async function gatewayRequest(request,env,url,op) {
       const {value,done}=await reader.read();
       if(done)break;
       n+=value.length;
-      if(n>2300){await reader.cancel();return fail(413,"request too large");}
+      if(n>8192){await reader.cancel();return fail(413,"request too large");}
       chunks.push(value);
     }
     const buf=new Uint8Array(n);
