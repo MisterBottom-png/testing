@@ -1,8 +1,8 @@
 {
   "mode": "Headless Chromium, SwiftShader, low graphics, 820 × 620, four-second sample.",
-  "samples": 39,
-  "p50": 99.90000000000146,
-  "p95": 183.40000000000146,
-  "max": 199.89999999999418,
-  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36"
+  "samples": 132,
+  "p50": 33.29999999999927,
+  "p95": 33.400000000001455,
+  "max": 50.100000000000364,
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
 }
