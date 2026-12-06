@@ -1260,13 +1260,13 @@ function dialoguePanel() {
   return p(
     esc(personName(c.id)) + " <small>" + tx(c.role) + "</small>",
     '<div class="dialogline">' +
+      '<img class="portrait" src="' +
       (c.id < 6
-        ? '<img class="portrait" src="/art/resident-' +
-          c.id +
-          '.webp" alt="' +
-          esc(personName(c.id)) +
-          '">'
-        : "") +
+        ? "/art/resident-" + c.id + ".webp"
+        : "/art/portraits/portrait-" + c.id + ".webp") +
+      '" alt="' +
+      esc(personName(c.id)) +
+      '">' +
       '<div class="overline">' +
       (s.people["met" + c.id] > 1
         ? tx("Another meeting|Новая встреча|Uus kohtumine")
