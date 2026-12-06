@@ -3,6 +3,9 @@ import "@fontsource/spectral/400-italic.css";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/600.css";
 import "./style.css";
+import { decide, eventIdFor } from "./decisions.ts";
+import { smallTalk, smallTalkRequest, smallTalkTopics } from "./live.ts";
+import { sheets } from "./people.ts";
 import { icon } from "./icons.ts";
 import {
   cast,
@@ -170,7 +173,16 @@ const personName = (id: number) =>
   settings.lang === "ru" ? namesRu[id] : cast[id].name;
 let aimed: Aimed | null = null,
   glow: Glow | null = null;
-let hostedStatus: { signedIn: boolean; configured: boolean; live: boolean; reserved: number } | null = null;
+let hostedStatus: {
+  signedIn: boolean;
+  configured: boolean;
+  live: boolean;
+  reserved: number;
+  playerId?: string;
+  paidPlayer?: boolean;
+  daily?: number;
+  dailyCap?: number;
+} | null = null;
 let lastService = "";
 let sightTarget = 1,
   sightRaised = false,
@@ -734,13 +746,16 @@ function panel(): { title: string; body: string; wide: boolean } {
         ) +
           "<p>" +
           tx(
-            "Fresh speech stops at $0.14. Combined live requests stop before $0.18 per active hour.|Новая речь до $0,14. Все вызовы до $0,18 за активный час.|Värske kõne piir on $0,14. Kõigi päringute piir on $0,18 aktiivse tunni kohta.",
+            "Fresh speech stops at $0.14. Combined live requests stop before $0.18 per active hour and at the owner’s daily limit.|Новая речь до $0,14. Все вызовы до $0,18 за активный час и в пределах дневного лимита владельца.|Värske kõne piir on $0,14. Kõigi päringute piir on $0,18 aktiivse tunni kohta ja omaniku päevalimiit.",
           ) +
           '</p><p class="inset">' +
           (hostedStatus ? hostedStatusText() : usageText ||
             tx("Local simulation|Локальная симуляция|Kohalik simulatsioon")) +
           "</p>" +
-          (voiceReason() ? '<p class="muted">' + voiceReason() + "</p>" : "") + (hostedStatus && !hostedStatus.signedIn ? '<a class="row" target="_top" href="/signin-with-chatgpt">' + tx("Sign in for live AI|Войти для доступа к ИИ|Logi sisse tehisaru kasutamiseks") + "</a>" : "") + (lastService ? '<p class="muted">' + tx(lastService) + "</p>" : ""),
+          (voiceReason() ? '<p class="muted">' + voiceReason() + "</p>" : "") +
+          (hostedStatus?.signedIn && /^[a-f0-9]{64}$/.test(hostedStatus.playerId || "")
+            ? '<p class="muted">' + tx("Your player id|Ваш идентификатор игрока|Sinu mängija tunnus") + ': <code style="user-select:all;word-break:break-all">' + hostedStatus.playerId + "</code></p>"
+            : "") + (hostedStatus && !hostedStatus.signedIn ? '<a class="row" target="_top" href="/signin-with-chatgpt">' + tx("Sign in for live AI|Войти для доступа к ИИ|Logi sisse tehisaru kasutamiseks") + "</a>" : "") + (lastService ? '<p class="muted">' + tx(lastService) + "</p>" : ""),
       );
     case "controls":
       return p(
@@ -1774,8 +1789,12 @@ function context() {
   }
   show("context");
 }
-function enter() {
+function enter(knocked = false) {
   if (!accessible(s, s.place)) {
+    if (!knocked && !settings.offline) {
+      void knock();
+      return;
+    }
     message(
       name(),
       tx(
@@ -1788,8 +1807,74 @@ function enter() {
   sound.door();
   resetScreen("context");
 }
-function runAction(k: string) {
+/** A locked home: in live play the household decides whether to open. */
+async function knock() {
+  const token = session,
+    place = s.place,
+    owner = sites.find((b) => b.id === place)?.owner ?? -1;
+  if (owner < 0) return enter(true);
+  const r = await decide(
+    (op, data, signal) => live(op, data, signal),
+    "household.door",
+    s,
+    { speaker: owner, listeners: listenersOf(s), offline: false },
+    eventIdFor("household.door", s),
+  );
+  if (token !== session || s.place !== place || s.inside) return;
+  if (!r || r.source === "local") return enter(true);
+  dispatch(r.action);
+  if (r.reaction === "invite") enter(true);
+  else message(name(), tx(r.line));
+}
+/** Player actions that put a yes-or-no question to the person answering. */
+const decisionOf: Record<string, string> = {
+  open: "eda.open",
+  favour: "eda.favour",
+  bluff: "eda.bluff",
+  pay: "eda.pay",
+  introduction: "anu.intro",
+  discreet: "marta.entry",
+  share: "marta.entry",
+  direct: "tomas.challenge",
+  source: "tomas.challenge",
+  accuse: "tomas.challenge",
+};
+/** Points where the answer is the whole outcome; for the rest the action follows. */
+const decisionOnly = new Set(["eda.open", "eda.favour", "eda.bluff", "eda.pay", "anu.intro"]);
+/**
+ * In live play Jev answers the point from banded state. Offline, on failure,
+ * or when only one answer is legal, the action runs exactly as authored.
+ */
+async function decideAt(point: string, k: string) {
+  const token = session,
+    uid = s.uid,
+    seq = s.seq;
+  const r = await decide(
+    (op, data, signal) => live(op, data, signal),
+    point,
+    s,
+    { speaker: s.dialogue, listeners: listenersOf(s), offline: false },
+    eventIdFor(point, s),
+  );
+  if (token !== session || uid !== s.uid || seq !== s.seq) return;
+  if (!r || r.source === "local") {
+    runAction(k, true);
+    return;
+  }
+  dispatch(r.action);
+  dialogLine = r.line;
+  dispatch({ k: "reply", v: r.line });
+  paint();
+  if (r.voice) void speech(r.voice);
+  if (!decisionOnly.has(point)) runAction(k, true);
+}
+function runAction(k: string, decided = false) {
   if (!available(s).includes(k)) return;
+  const point = decisionOf[k];
+  if (point && !decided && !settings.offline) {
+    void decideAt(point, k);
+    return;
+  }
   const stage = ["orenB", "orenH"].includes(k)
     ? "oren"
     : ["feesP", "feesQ"].includes(k)
@@ -2094,9 +2179,14 @@ function hostedStatusText() {
   const h=hostedStatus!;
   const message=!h.configured ? "Live AI is waiting for the host’s OpenRouter key.|Для работы ИИ нужен ключ OpenRouter владельца.|Tehisaru ootab omaniku OpenRouteri võtit."
     : !h.signedIn ? "Sign in to use live dialogue, decisions and speech.|Войдите для доступа к диалогам, решениям и озвучке ИИ.|Vestluste, otsuste ja kõne jaoks logi sisse."
+    : h.paidPlayer === false ? "Live AI is reserved for the owner’s invited players. You are playing the full authored game.|Живой ИИ доступен только игрокам, которых пригласил владелец. Вы играете в полную авторскую версию.|Tehisaru on ainult omaniku kutsutud mängijatele. Sina mängid täielikku autori kirjutatud mängu."
     : settings.offline ? "Offline play selected.|Выбран автономный режим.|Valitud on võrguühenduseta mäng."
     : "Live AI enabled for this player.|Для этого игрока включён ИИ.|Tehisaru on selle mängija jaoks lubatud.";
-  return tx(message)+(h.signedIn?" · $"+Number(h.reserved||0).toFixed(4)+" "+tx("reserved|зарезервировано|broneeritud"):"");
+  return tx(message)+(h.signedIn?" · $"+Number(h.reserved||0).toFixed(4)+" "+tx("reserved|зарезервировано|broneeritud")+dailyText(h):"");
+}
+function dailyText(v: { daily?: number; dailyCap?: number }) {
+  if (typeof v.dailyCap !== "number") return "";
+  return " · " + tx("today|сегодня|täna") + " $" + Number(v.daily || 0).toFixed(4) + " / $" + v.dailyCap.toFixed(2);
 }
 async function refreshHosted() {
   try {
@@ -2160,6 +2250,18 @@ function askReply(intent: string, typed = "") {
   if (sheetKey) {
     dispatch({ k: "asked", v: sheetKey });
     line = sheetAnswer(speaker, sheetKey, s, listenersOf(s));
+    const topic = /^(rain|dry|wind|weather)$/.test(sheetKey)
+      ? "weather"
+      : sheetKey === "evening"
+        ? "hour"
+        : sheetKey;
+    if (
+      !settings.offline &&
+      (smallTalkTopics as readonly string[]).includes(topic)
+    ) {
+      void liveSmallTalk(speaker, topic, sheetKey, typed, line);
+      return;
+    }
   } else line = replyLine(intent, s);
   dispatch({ k: "reply", v: line });
   dialogLine = line;
@@ -2183,46 +2285,75 @@ function askReply(intent: string, typed = "") {
     return;
   }
 }
+/**
+ * Small talk in live play: the model may phrase the answer in the resident's
+ * own words from facts they may share. The authored line stands on refusal,
+ * failure or after 2.5 seconds.
+ */
+async function liveSmallTalk(
+  speaker: number,
+  topic: string,
+  key: string,
+  typed: string,
+  authored: string,
+) {
+  const token = session,
+    seq = s.seq,
+    names = cast.map((_, id) => personName(id)),
+    plan = smallTalkRequest({
+      sheet: sheets[speaker],
+      s,
+      speaker,
+      listeners: listenersOf(s),
+      lang: settings.lang,
+      intent: topic,
+      typed,
+      authored,
+      names,
+    }),
+    r = await smallTalk(
+      (op, data, signal) => live(op, data, signal),
+      plan.request,
+      authored,
+      undefined,
+      names,
+    );
+  if (token !== session || seq !== s.seq || s.dialogue !== speaker) return;
+  dispatch({ k: "reply", v: r.line });
+  dialogLine = r.line;
+  paint();
+  if (r.source === "authored") {
+    const v = answerVoice(speaker, key);
+    if (v && voiceText(v) === r.line) void speech(v);
+  }
+}
 async function consequential() {
+  // Eda's answer to a conditional offer is a decision point: Jev picks among
+  // the legal reactions when live play is on; the authored rule decides
+  // offline, on failure or when only one reaction is legal.
   const token = session,
     uid = s.uid,
     seq = s.seq;
-  let reaction = "verify";
-  if (!settings.offline) {
-    try {
-      const r = await live("decision", {
-        person: 1,
-        intent: "conditional",
-        witness: residents(s).length > 1,
-      });
-      const data = await r.json();
-      if (["verify", "witness", "refuse"].includes(data.choice))
-        reaction = data.choice;
-    } catch {}
-  }
-  if (token !== session || uid !== s.uid || seq !== s.seq || s.dialogue !== 1)
+  const r = await decide(
+    settings.offline ? null : (op, data, signal) => live(op, data, signal),
+    "eda.bluff",
+    s,
+    { speaker: 1, listeners: listenersOf(s), offline: settings.offline },
+    eventIdFor("eda.bluff", s),
+  );
+  if (
+    !r ||
+    token !== session ||
+    uid !== s.uid ||
+    seq !== s.seq ||
+    s.dialogue !== 1
+  )
     return;
-  const line = reactions[reaction];
-  if (!settings.offline) {
-    try {
-      const r = await live("dialogue", {
-        person: 1,
-        intent: "reaction",
-        reaction,
-        lang: settings.lang,
-      });
-      const data = await r.json();
-      if (data.line && data.line !== tr(line, settings.lang))
-        throw Error("unapproved line");
-    } catch {}
-  }
-  if (token !== session || uid !== s.uid || seq !== s.seq || s.dialogue !== 1)
-    return;
-  dispatch({ k: "reaction", v: reaction });
-  dialogLine = line;
-  dispatch({ k: "reply", v: line });
+  dispatch(r.action);
+  dialogLine = r.line;
+  dispatch({ k: "reply", v: r.line });
   paint();
-  void speech("r" + reaction);
+  if (r.voice) void speech(r.voice);
 }
 
 async function handle(a: string) {
@@ -2409,7 +2540,8 @@ async function handle(a: string) {
           " · $" +
           Number(v.reserved || 0).toFixed(4) +
           " " +
-          tx("reserved|зарезервировано|broneeritud");
+          tx("reserved|зарезервировано|broneeritud") +
+          dailyText(v);
         if (screen === "usage") paint();
       } catch {}
     }
