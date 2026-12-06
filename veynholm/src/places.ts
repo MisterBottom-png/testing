@@ -622,19 +622,7 @@ function millOutside(L: Lot, s: Site) {
     r1 = hu + 2.6,
     v0 = -hv - 1.2,
     v1 = -1.4;
-  L.box(
-    (r0 + r1) / 2,
-    -0.55,
-    (v0 + v1) / 2,
-    r1 - r0,
-    0.1,
-    v1 - v0,
-    0x1d4048,
-    0,
-    0,
-    0,
-    "light",
-  );
+  L.box((r0 + r1) / 2, -0.75, (v0 + v1) / 2, r1 - r0, 0.1, v1 - v0, 0x1e2b28);
   for (const u of [r0, r1])
     L.box(
       u,
@@ -649,19 +637,20 @@ function millOutside(L: Lot, s: Site) {
       0,
       "stone",
     );
-  L.box(
-    (r0 + r1) / 2,
-    -0.3,
-    v1,
-    r1 - r0,
-    0.8,
-    0.3,
-    darkStone,
-    0,
-    0,
-    0,
-    "stone",
-  );
+  for (const v of [v0, v1])
+    L.box(
+      (r0 + r1) / 2,
+      -0.3,
+      v,
+      r1 - r0,
+      0.8,
+      0.3,
+      darkStone,
+      0,
+      0,
+      0,
+      "stone",
+    );
   // sluice gate at the head of the race
   for (const u of [r0 + 0.15, r1 - 0.15])
     L.box(u, 1.0, v0 + 0.6, 0.22, 2.6, 0.22, oak);

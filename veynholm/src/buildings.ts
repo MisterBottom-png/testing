@@ -1,4 +1,5 @@
 import * as T from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { contactShadow } from "./environment.ts";
 import {
   sites,
@@ -38,6 +39,8 @@ void brick;
 export function building(k: Kit, s: Site, group: T.Group) {
   if (!openingOutside(k, s)) townBuilding(k, s, group);
 }
+/** Autumn crowns: warm tints over the leaf spray. */
+const amber = [0xffd08a, 0xffbd78, 0xf6c47e, 0xffe0a4, 0xf0a868];
 export function tree(k: Kit, x: number, z: number, h: number) {
   const far = Math.abs(x) > 43;
   k.cyl(x, h * 0.34, z, 0.08, h * 0.046, h * 0.68, 0x665342, 7);
@@ -55,7 +58,7 @@ export function tree(k: Kit, x: number, z: number, h: number) {
         xx + (rnd() - 0.5) * 0.8,
         yy + h * 0.035 + (rnd() - 0.5) * 0.7,
         zz + (rnd() - 0.5) * 0.8,
-        0xf5ebca,
+        amber[Math.floor(rnd() * amber.length)],
         (rnd() - 0.5) * 1.8,
         rnd() * Math.PI,
         (rnd() - 0.5) * 0.7,
@@ -66,20 +69,7 @@ export function tree(k: Kit, x: number, z: number, h: number) {
 }
 /** Static exterior: ground, walls, river, buildings, trees, stalls. */
 export function buildTown(k: Kit, group: T.Group, floorTex: T.Texture) {
-  const tex = floorTex.clone();
-  tex.wrapS = tex.wrapT = T.RepeatWrapping;
-  tex.repeat.set(82, 92);
-  const ground = new T.Mesh(
-    new T.PlaneGeometry(185, 210),
-    new T.MeshStandardMaterial({
-      color: 0xc2bdb0,
-      map: tex,
-      roughness: 0.72,
-    }),
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  group.add(ground);
+  void floorTex; // the ground itself is laid by terrain.ts
   const shmat = new T.MeshBasicMaterial({
     map: contactShadow(),
     transparent: true,
@@ -87,19 +77,16 @@ export function buildTown(k: Kit, group: T.Group, floorTex: T.Texture) {
     polygonOffset: true,
     polygonOffsetFactor: -1,
   });
-  for (const b of sites) {
-    const shadow = new T.Mesh(new T.PlaneGeometry(19, 22), shmat);
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.set(b.x + 0.6, 0.029, b.z + 1);
-    group.add(shadow);
-  }
-  for (let i = 0; i < 17; i++) {
-    const xx = -140 + i * 18,
-      h = 6 + rnd() * 16;
-    const hill = new T.IcosahedronGeometry(1, 2);
-    hill.scale(27, h, 17);
-    k.add(hill, xx, 0, -103 - rnd() * 19, 0x819080);
-  }
+  // one mesh for all the soft shadows at the building feet
+  const shadows = mergeGeometries(
+    sites.map((b) => {
+      const g = new T.PlaneGeometry(19, 22);
+      g.rotateX(-Math.PI / 2);
+      g.translate(b.x + 0.6, 0.029, b.z + 1);
+      return g;
+    }),
+  );
+  group.add(new T.Mesh(shadows, shmat));
   for (const s of sites) building(k, s, group);
   // fewer, varied houses outside the walls
   for (let i = 0; i < 16; i++) {
@@ -117,17 +104,6 @@ export function buildTown(k: Kit, group: T.Group, floorTex: T.Texture) {
   southGate(k, group);
   routeHands(group);
   familyGraves(group);
-  k.box(-35, -0.02, 0, 9, 0.07, 198, 0x315d62);
-  for (let i = 0; i < 330; i++)
-    k.box(
-      -39 + rnd() * 8,
-      0.022,
-      -90 + rnd() * 180,
-      0.1 + rnd() * 2,
-      0.014,
-      0.035,
-      0x879a91,
-    );
   for (const z of [-3, 44, -58]) {
     for (let i = 0; i < 22; i++)
       k.box(

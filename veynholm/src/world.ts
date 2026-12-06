@@ -29,6 +29,7 @@ import {
 } from "./content.ts";
 import { townMats, glow } from "./art.ts";
 import { millWheelPos } from "./places.ts";
+import { buildGround } from "./terrain.ts";
 import { views } from "./reconstruction.ts";
 import { hour, residentPlace, journey, type State } from "./sim.ts";
 export class World {
@@ -250,6 +251,13 @@ export class World {
     const k = new Kit(this.mats, true);
     this.exterior.add(k.group);
     buildTown(k, this.exterior, this.floorTex);
+    this.scene.onBeforeRender = buildGround(
+      k,
+      this.exterior,
+      this.floorTex,
+      () => this.state.weather === "rain",
+      () => !this.motion,
+    );
     const cg = new Kit(this.mats);
     cg.box(0, 0.82, 0, 1.48, 0.21, 2.6, trim);
     for (const d of [-1, 1]) {
