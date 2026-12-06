@@ -19,6 +19,7 @@ await page
   );
 await page.locator('[data-a="new"]').click();
 await page.locator(".scene canvas").waitFor({ timeout: 30000 });
+await page.locator('.layer [data-a="back"]').click({ timeout: 10000 });
 await page.waitForTimeout(1400);
 await page.screenshot({ path: "docs/screenshots/gate.jpg", quality: 88 });
 await page.locator('[data-a="context"]').click();

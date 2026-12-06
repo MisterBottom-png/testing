@@ -62,6 +62,7 @@ try {
     await click("back");
     await click("new");
     await p.locator(".scene canvas").waitFor({ timeout: 30000 });
+    if (await p.locator('.layer [data-a="back"]').count()) await click("back");
     await go("mortuary");
     await doAct(mill === "pay" ? "alone" : "stay");
     await click("do/turn");

@@ -72,6 +72,10 @@ try {
   await page.screenshot({ path: "docs/screenshots/title.jpg", quality: 90 });
   await click("new");
   await page.locator(".scene canvas").waitFor({ timeout: 25000 });
+  // New game asks once about sound; answer "no" to keep the run silent.
+  await el("back").waitFor({ timeout: 10000 });
+  assert.match(await page.locator(".layer").innerText(), /sound/i);
+  await click("back");
   await page.waitForTimeout(500);
   await page.screenshot({ path: "docs/screenshots/gate.jpg", quality: 90 });
   // Walk to the lodge with keyboard input. Read the persisted position after each

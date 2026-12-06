@@ -307,7 +307,14 @@ function resetScreen(next = "") {
   if (world) world.paused = !!next;
   paint();
 }
-function ask(title: string, body: string, fn: () => void) {
+let confirmLabels: [string, string] | null = null;
+function ask(
+  title: string,
+  body: string,
+  fn: () => void,
+  labels: [string, string] | null = null,
+) {
+  confirmLabels = labels;
   confirmTitle = title;
   confirmText = body;
   pending = fn;
@@ -619,8 +626,8 @@ function panel(): { title: string; body: string; wide: boolean } {
         '<div class="inset">' +
           confirmText +
           '</div><div class="actions">' +
-          act("yes", u("confirm"), true) +
-          act("back", u("cancel")) +
+          act("yes", confirmLabels?.[0] ?? u("confirm"), true) +
+          act("back", confirmLabels?.[1] ?? u("cancel")) +
           "</div>",
       );
     case "language":
@@ -708,7 +715,8 @@ function panel(): { title: string; body: string; wide: boolean } {
           '</p><p class="inset">' +
           (hostedStatus ? hostedStatusText() : usageText ||
             tx("Local simulation|Локальная симуляция|Kohalik simulatsioon")) +
-          "</p>" + (hostedStatus && !hostedStatus.signedIn ? '<a class="row" target="_top" href="/signin-with-chatgpt">' + tx("Sign in for live AI|Войти для доступа к ИИ|Logi sisse tehisaru kasutamiseks") + "</a>" : "") + (lastService ? '<p class="muted">' + tx(lastService) + "</p>" : ""),
+          "</p>" +
+          (voiceReason() ? '<p class="muted">' + voiceReason() + "</p>" : "") + (hostedStatus && !hostedStatus.signedIn ? '<a class="row" target="_top" href="/signin-with-chatgpt">' + tx("Sign in for live AI|Войти для доступа к ИИ|Logi sisse tehisaru kasutamiseks") + "</a>" : "") + (lastService ? '<p class="muted">' + tx(lastService) + "</p>" : ""),
       );
     case "controls":
       return p(
@@ -753,6 +761,13 @@ function panel(): { title: string; body: string; wide: boolean } {
         row("resume", u("resume"), "play") +
           row("saves", u("saves"), "saves") +
           row("settings", u("settings"), "gear") +
+          row(
+            "sound",
+            settings.muted
+              ? tx("Turn sound on|Включить звук|Lülita heli sisse")
+              : tx("Turn sound off|Выключить звук|Lülita heli välja"),
+            "sound",
+          ) +
           row("controls", tx("Controls|Управление|Juhtimine"), "hand") +
           row("home", u("titlemenu"), "back"),
       );
@@ -1860,7 +1875,7 @@ async function start(v: State) {
     if (s.seq === 0)
       toast(
         tx(
-          "Leena waits by the gate. Look around to speak with her.|Леена ждёт у ворот. Осмотрись, чтобы поговорить с ней.|Leena ootab väravas. Temaga rääkimiseks vaata ringi.",
+          "Leena waits by the gate. Turn to her and tap to talk.|Леена ждёт у ворот. Повернись к ней и нажми, чтобы поговорить.|Leena ootab väravas. Pööra end tema poole ja puuduta, et rääkida.",
         ),
       );
   } finally {
@@ -1883,6 +1898,43 @@ function titleScreen() {
 let localClips: Promise<
   Record<string, { file: string; text: string; voice: string; model: string }>
 > | null = null;
+/** Ask once, after the first New game, whether to play with sound. */
+function askSound() {
+  if (localStorage.getItem("vey.soundAsked") || !settings.muted) return;
+  localStorage.setItem("vey.soundAsked", "yes");
+  ask(
+    tx("Play with sound?|Играть со звуком?|Kas mängida heliga?"),
+    tx(
+      "Voices, rain and the town. You can change this later in the menu.|Голоса, дождь и звуки города. Это можно изменить позже в меню.|Hääled, vihm ja linn. Seda saab hiljem menüüs muuta.",
+    ),
+    () => void handle("sound"),
+    [
+      tx("Yes, with sound|Да, со звуком|Jah, heliga"),
+      tx("No, silent|Нет, без звука|Ei, vaikselt"),
+    ],
+  );
+}
+/** Why voice is silent right now, in one plain line, or "" when it can play. */
+let speechLimit = false;
+function voiceReason() {
+  if (settings.muted)
+    return tx(
+      "Voice is silent because sound is off.|Голоса не слышно: звук выключен.|Hääli pole kuulda, sest heli on välja lülitatud.",
+    );
+  if (hostedStatus && !hostedStatus.signedIn)
+    return tx(
+      "Voice is silent because you are not signed in. Recorded lines still play.|Голоса не слышно: вы не вошли. Записанные реплики всё равно звучат.|Hääli pole kuulda, sest sa pole sisse loginud. Salvestatud read kõlavad siiski.",
+    );
+  if (settings.offline)
+    return tx(
+      "New voice is off because offline play is on. Recorded lines still play.|Новая озвучка выключена: включён автономный режим. Записанные реплики всё равно звучат.|Uus kõne on väljas, sest võrguühenduseta mäng on sees. Salvestatud read kõlavad siiski.",
+    );
+  if (speechLimit)
+    return tx(
+      "Voice is silent because this hour’s speech budget is spent. It returns next hour.|Голоса не слышно: лимит озвучки на этот час исчерпан. Он вернётся в следующий час.|Hääli pole kuulda, sest selle tunni kõne eelarve on otsas. See naaseb järgmisel tunnil.",
+    );
+  return "";
+}
 async function speech(id: string) {
   stopVoice();
   if (settings.muted) return;
@@ -1921,6 +1973,7 @@ async function speech(id: string) {
       { line: id, lang: settings.voice },
       ctrl.signal,
     );
+    speechLimit = resp.status === 429 || resp.status === 402;
     if (
       resp.ok &&
       resp.headers.get("Content-Type")?.startsWith("audio/") &&
@@ -2098,8 +2151,11 @@ async function handle(a: string) {
     return;
   }
   if (k === "new") {
-    const fn = () =>
-      void start(fresh(crypto.getRandomValues(new Uint32Array(1))[0]));
+    const fn = () => {
+      void start(fresh(crypto.getRandomValues(new Uint32Array(1))[0])).then(
+        askSound,
+      );
+    };
     if (load("auto"))
       ask(
         u("new"),

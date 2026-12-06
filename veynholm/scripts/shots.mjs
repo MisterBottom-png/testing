@@ -38,7 +38,7 @@ for (const sc of scenes) {
     if (a.key) await page.keyboard.press(a.key);
     if (a.tap) await page.mouse.click(a.tap[0], a.tap[1]);
     if (a.wait) await page.waitForTimeout(a.wait);
-    if (a.eval) await page.evaluate(a.eval);
+    if (a.eval) { const r = await page.evaluate(a.eval); if (r !== undefined) console.log("eval", r); }
   }
   await page.screenshot({ path: out + "/" + sc.name + ".jpg", quality: 82 });
   if (errors.length) console.log(sc.name, "errors:", errors.join(" | "));
