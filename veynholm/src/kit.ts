@@ -44,7 +44,7 @@ export function painted(mode: string) {
 }
 /** Texture scale (metres per repeat) for planar-mapped material types. */
 /** Size of a batching cell in spatial mode, in metres. */
-const cell = 48;
+const cell = 96;
 const uvScale: Record<string, number> = {
   wood: 1.45,
   roof: 3.1,

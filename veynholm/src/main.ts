@@ -93,6 +93,8 @@ const settings = {
   hints: true,
   travelAny: false,
   low: false,
+  /** Detail when "Lower graphics quality" is off: high (sharper, up to 2x) or standard. */
+  detail: "high",
   fps: false,
   sensitivity: 1,
   offline: true,
@@ -214,7 +216,7 @@ function prefs() {
   if (world) {
     world.motion = !settings.reduced;
     world.sensitivity = settings.sensitivity;
-    world.quality = settings.low ? 0 : 1;
+    world.quality = settings.low ? 0 : settings.detail === "standard" ? 1 : 2;
     world.resize();
   }
 }
@@ -758,6 +760,18 @@ function panel(): { title: string; body: string; wide: boolean } {
             "low",
             "Lower graphics quality|Низкое качество графики|Madal graafikakvaliteet",
           ) +
+          (settings.low
+            ? ""
+            : '<label class="field">' +
+              tx("Detail|Детализация|Detailsus") +
+              '<select data-pref="detail">' +
+              [
+                ["high", "High|Высокая|Kõrge"],
+                ["standard", "Standard|Обычная|Tavaline"],
+              ]
+                .map(([v, n]) => '<option value="' + v + '" ' + (settings.detail === v ? "selected" : "") + ">" + tx(n) + "</option>")
+                .join("") +
+              "</select></label>") +
           check(
             "fps",
             "Show speed (frames per second)|Показывать скорость (кадры в секунду)|Näita kiirust (kaadrit sekundis)",
@@ -3277,7 +3291,7 @@ function speedReport() {
     "sample s " + v.seconds.toFixed(1),
     "screen " + innerWidth + "x" + innerHeight,
     "pixel ratio " + devicePixelRatio,
-    "graphics " + (settings.low ? "low" : "standard"),
+    "graphics " + (settings.low ? "low" : settings.detail) + " · resolution " + (world ? world.resolution.toFixed(2) : "?") + "x",
     "place " + (s.inside ? "inside" : "outside"),
   ].join("\n");
 }

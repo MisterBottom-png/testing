@@ -81,7 +81,28 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 - Renders in `docs/screenshots/rebuild/`: compare-a/b/c.jpg (new left, target right), close-up-<id>.jpg and close-ups.jpg (conversation framing in the viewer, LOD0), anu-turn.gif and anu-turn-strip.jpg (12 angles). Crowd: `docs/screenshots/perf/market-crowd-lod.jpg`.
 - Checkpoint. Done: Anu silhouette, materials and prop passes; prop poses for all nine; comparison sheets; LOD budgets and tests. Left: Anu clay face and profile pass; Runa's kerchief drape is too long and her dress needs the mustard under-skirt edge; Nils needs baggy breeches and curly hair; satchel straps (Tomas, Henrik, Leena); Henrik's capelet and stoop; close-ups from a real in-game conversation (the viewer uses the game's framing); LOD0 pre-build in idle frames. Resume: `node scripts/cast-sheet.mjs <dir> <list.json>` with mode=turn&lod=0, compare against `docs/art-source/rebuild/target-<id>.jpg`, then `node --test tests/lod.test.mjs`, `npm run build`, `node tests/browser.mjs`, `node tests/streets.mjs`, `node tests/touch.mjs`.
 
-## In progress
+## Phase 8 (performance, done as far as possible without a phone)
+- Presets: "Lower graphics quality" = low; otherwise Settings → Detail: High (default) or Standard (EN/RU/ET). High: up to 2.0x pixel ratio, 2048 shadow map, 4 lantern lights. Standard: up to 1.4x, 1024 map, 2 lights. Low: 0.68x, no shadows, no lights, no rain.
+- Adaptive resolution: drops 0.25 when p95 frame time > 36 ms over 2 s, rises 0.25 under 25 ms, never below 1.0. "Copy result" shows the current ratio.
+- Shadow box: 60 m around the player, moves in 8 m steps. Only LOD0–1 residents cast shadows.
+- Draw calls: every busy spot is now under 150 (market 97, gate 147, cathedral 137). The town is batched in 96 m cells, and residents' ground shadows share one material and hide at LOD3. `node scripts/draw-calls.mjs`.
+- Memory: streets test enters 20 doors in a row; textures stay at 111, heap 36 → 42 MB (close-ups of residents met on the way). `docs/perf/doors-memory.json`.
+- Everything is in docs/PERFORMANCE.md. Frame times are emulated only.
+
+## Phase 9 (release checks, done)
+- docs/PLAYTEST.md: session setup and an observer sheet added; all result cells blank.
+- Release checks on the production build all pass: build, npm test (79), browser, streets, touch, alternate-routes, journal-cases, market-watch (611 s), edition, spending-hour, sound. No paid calls.
+- Screenshots at 400 × 800: `docs/screenshots/fixplan/release/` (gate 17:15 rain, market 12:00, mill bridge 18:45 rain, market 22:00, mortuary, inn, dialogue close-up, journal, map, cast, fronts). The journal shot has no player theory in it (it needs a seeded theory; the browser test covers theories).
+- docs/VERIFICATION.md: per-phase evidence and the list of what is not verified.
+
+## Still open
+- Character rebuild: see the checkpoint above (Runa's kerchief, Nils's breeches and curls, satchel straps, Henrik's capelet and stoop and a bluer cloak, Anu's clay face pass, in-game conversation close-ups).
+- 7.3 side-case street steps.
+- Night sky at 22:00 is still a little too blue.
+- Close-up levels are never freed; pre-building them in idle frames is not done.
+- Real-device numbers, voice, live provider calls, native-speaker review and playtests need the owner.
+
+## Earlier notes
 - Server branch merged on `merge-server` (b59e8fd): paid-player allow-list, daily cap, live small talk (wired into dialogue for greet/work/weather/hour/people/place when live play is on; authored line after 2.5 s or on any failure) and decision points (Eda's answer to a conditional offer now goes through `decide()`; offline it is the same authored rule). 69 unit tests pass. Being brought into fix-plan after the browser run.
 - Phase 4b tests after the merge: alternate-routes (EN/RU/ET), journal-cases (all twelve) and spending-hour (peak $0.1800 reserved, fresh speech stops at $0.1387) pass.
 - Do not start the server with `npm start` while `.env` holds the OpenRouter key: it would load the key for live calls. Use `node server/index.mjs` for tests.
@@ -91,6 +112,5 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 - Only Eda's conditional offer is wired to `decide()`. The other nine decision points in `src/decisions.ts` (Marta, Ivo, Tomas, Anu, household doors, side cases) have rules and tests but no UI trigger yet.
 
 ## Next step
-1. Bring `merge-server` into fix-plan, rebuild, restart the server with `node server/index.mjs`, run browser, streets, touch, alternate-routes, journal-cases and spending-hour.
-2. 4.5.1–2 voice plan (owner commands only; no paid calls here).
-3. Phases 7, 8 (adaptive resolution, presets, shadow box; figure budgets are now the four LOD levels in docs/PERFORMANCE.md), 9 (PLAYTEST.md, all tests, screenshots, VERIFICATION); final report.
+1. Owner: measure on the S25 (docs/PERFORMANCE.md), then decide budgets.
+2. Finish the character list under "Still open", then 7.3.

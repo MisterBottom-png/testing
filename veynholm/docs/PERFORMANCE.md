@@ -85,10 +85,55 @@ What this does and does not show:
 - **The still phase has a worse p95** (367 ms vs 283 ms) with the same median. It is likely garbage collection after the close-ups were built just before; it was not seen in the first run. Re-check on the phone before drawing a conclusion.
 - **Draw calls are unchanged** (one body, one hair and one head mesh per resident; shadow passes included in the counts).
 
+## Graphics presets, adaptive resolution and the shadow box (Phase 8)
+
+Settings → "Lower graphics quality" picks **low**. Otherwise Settings → "Detail" picks **high** (the default) or **standard**.
+
+| | low | standard | high |
+|---|---|---|---|
+| Render pixel ratio | fixed 0.68 | up to 1.4 | up to 2.0 |
+| Adaptive resolution | off | on | on |
+| Sun shadows | off | 1024 map | 2048 map |
+| Lantern lights at night | none | 2 nearest | 4 nearest |
+| Rain, sky dome, sky reflections | off | on | on |
+| Far clip | 135 m | 280 m | 280 m |
+| Foliage | on | on | on (it is part of the merged building meshes) |
+
+- **Adaptive resolution** (`World.adapt` in `src/world.ts`): every 2 s it takes the 95th-percentile frame time. Over 36 ms it lowers the pixel ratio by 0.25; under 25 ms it raises it by 0.25. It never goes below 1.0, or above the preset's limit and the screen's own ratio. "Copy result" now includes the current ratio.
+- **Shadow box:** the sun's shadow camera covers 60 × 60 m around the player instead of the whole town (190 m). It moves in 8 m steps, and each step redraws the shadow map once. Shadows are about three times sharper for the same map size.
+- **Resident shadows:** only LOD0 and LOD1 residents cast shadows (and nobody while walking). A distant shadow a few pixels long is not worth two draw calls in the shadow pass.
+
+## Draw calls at the busiest spots (emulated, exact counts)
+
+`node scripts/draw-calls.mjs` loads each spot, looks in four directions, and keeps the worst direction. Writes `docs/perf/draw-calls.json`. Counts are exact in any browser; no frame times here.
+
+| spot | time, weather | max draws before | max draws now | triangles now | residents in view |
+|---|---|---:|---:|---:|---:|
+| market | 12:00 dry | 110 | 86 | 95k | 11 |
+| market | 18:00 rain | 122 | 97 | 100k | 13 |
+| mill bridge | 18:45 rain | 142 | 97 | 97k | 11 |
+| inn front | 19:30 dry | 154 | 114 | 144k | 14 |
+| cathedral steps | 12:00 dry | 202 | 137 | 105k | 23 |
+| south gate | 17:15 rain | 219 | 147 | 107k | 24 |
+
+- **Every spot is now under 150.** Two changes did it:
+  1. The town is batched in 96 m cells instead of 48 m (`cell` in `src/kit.ts`), so each material is drawn in fewer pieces.
+  2. Residents' ground shadows share one material and texture (there were 32 of each), and are hidden at LOD3.
+- **The price:** 10–30k more triangles drawn, because bigger cells are culled less finely. On a phone GPU, draw calls usually cost more than this many triangles, but check it with the readout on the S25.
+- The gate is the closest to the limit (147). If more residents gather there, look at it first. Merging hair into the body mesh at LOD2–3 would save one draw per distant resident.
+- The shadow pass is drawn only when the sun moves about 2° or the shadow box moves, so it is not in these counts.
+
+## Memory across doors
+
+`node tests/streets.mjs` now enters all 18 doors, then two more (20 in a row), and records GPU geometries, textures and JS heap after a forced collection at each door (`docs/perf/doors-memory.json`). The test fails if textures grow by more than 12, or the heap by more than half, between the 5th and 20th door.
+
+Result (2026-12-06, final build): textures 111 → 111, heap 36.0 → 41.7 MB, geometries 258 → 348. Before residents shared one ground-shadow texture, textures went 134 → 141. In the earlier run, the last two doors were second visits and added only 5 and 2 geometries and 0.1 MB. So rooms are freed. The geometry growth comes from residents met on the way, whose close-up levels are built once and kept. Freeing close-ups that have not been used for a while is still open.
+
 ## Owner steps on the real Galaxy S25 (not done here)
 
 1. Deploy or serve the build on the local network. Open it in Chrome on the S25, add `?perf`, and turn on Settings → "Show speed".
 2. Warm the phone with 5 minutes of play, then run the 20-minute route: gate → market (rainy, around noon if possible) → mill → cathedral → inn (enter the Black Stag) → back to the market. On the way, talk to one resident and walk in and out of a crowd.
 3. At each stop, press "Copy result" and paste it into a note. Record: phone model, Chrome version, graphics setting, battery and temperature state, and test length.
 4. Pass: median frame time 33.3 ms or less and p95 under about 36 ms on every stop, held for the whole 20 minutes.
-5. If it fails, read what the readout says before cutting detail. If many draws or high triangle counts go with slow frames, lower `LOD_PX` or `LOD_CAP` in `src/lod.ts`. If frames are slow with modest counts, the cost is pixels (resolution, rain, shadows): adjust those first.
+5. Repeat the market stop with Settings → Detail → Standard, and once with "Lower graphics quality". Note the pixel ratio shown in "Copy result" at each stop; if it sits at 1.0 on high, the phone is dropping resolution to keep up.
+6. If it fails, read what the readout says before cutting detail. If many draws or high triangle counts go with slow frames, lower `LOD_PX` or `LOD_CAP` in `src/lod.ts`. If frames are slow with modest counts, the cost is pixels (resolution, rain, shadows): adjust those first.

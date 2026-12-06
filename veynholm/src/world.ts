@@ -94,7 +94,13 @@ export class World {
   keys = new Set<string>();
   paused = true;
   motion = true;
+  /** Graphics preset: 0 low, 1 standard, 2 high. */
   quality = 1;
+  /** Render pixel ratio, adjusted from frame times (see adapt()). */
+  resolution = 0;
+  adaptive = { samples: [] as number[], since: 0 };
+  /** Where the 60 m shadow box is centred (snapped so it does not shimmer). */
+  shadowAt = new T.Vector3(1e9, 0, 0);
   sensitivity = 1;
   onPlace: () => void = () => {};
   onStep: () => void = () => {};
@@ -187,16 +193,17 @@ export class World {
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(this.sun.shadow.camera, {
-      left: -95,
-      right: 95,
-      top: 98,
-      bottom: -99,
+      // A 60 m box that follows the player (see applyLight).
+      left: -30,
+      right: 30,
+      top: 30,
+      bottom: -30,
       near: 0.5,
       far: 260,
     });
     this.sun.shadow.normalBias = 0.065;
     this.sun.shadow.bias = -0.00015;
-    this.scene.add(this.sun, this.exterior, this.room);
+    this.scene.add(this.sun, this.sun.target, this.exterior, this.room);
     this.makeTown();
     const cellar = new Kit(this.mats);
     cellar.box(0, -0.12, 0, 3.8, 0.24, 22, stone);
@@ -249,18 +256,21 @@ export class World {
     );
     this.scene.add(this.rain);
     this.actors = cast.map((c) => person(c.id));
+    // One soft ground shadow per resident, all sharing one material and
+    // texture. Hidden at the most distant level (see Figure.setLod).
+    const contactMat = new T.MeshBasicMaterial({
+        map: contactShadow(),
+        transparent: true,
+        depthWrite: false,
+      }),
+      contactGeo = new T.PlaneGeometry(1.05, 1.1);
     this.actors.forEach((a) => {
-      const sh = new T.Mesh(
-        new T.PlaneGeometry(1.05, 1.1),
-        new T.MeshBasicMaterial({
-          map: contactShadow(),
-          transparent: true,
-          depthWrite: false,
-        }),
-      );
+      const sh = new T.Mesh(contactGeo, contactMat);
       sh.rotation.x = -Math.PI / 2;
       sh.position.y = 0.038;
       a.g.add(sh);
+      a.contact = sh;
+      sh.visible = a.level <= 2;
       this.scene.add(a.g);
     });
     this.resize();
@@ -277,13 +287,54 @@ export class World {
     this.sync(true);
     this.draw(0);
   }
+  /** The sharpest pixel ratio the preset allows on this screen. */
+  maxResolution() {
+    const dpr = window.devicePixelRatio || 1;
+    return this.quality === 0 ? Math.min(dpr, 0.68) : Math.min(dpr, this.quality === 2 ? 2 : 1.4);
+  }
+  /**
+   * Adaptive resolution: drop a step when the 95th-percentile frame time
+   * over the last 2 s passes 36 ms, raise a step when it stays under 25 ms.
+   * Never below 1.0 (the low preset keeps its own fixed ratio).
+   */
+  adapt(dt: number) {
+    const a = this.adaptive;
+    if (this.quality === 0 || dt <= 0 || dt > 1) return;
+    a.samples.push(dt * 1000);
+    a.since += dt;
+    if (a.samples.length > 240) a.samples.shift();
+    if (a.since < 2) return;
+    const ms = [...a.samples].sort((x, y) => x - y),
+      p95 = ms[Math.floor(ms.length * 0.95)],
+      max = this.maxResolution(),
+      floor = Math.min(1, max);
+    let next = this.resolution;
+    if (p95 > 36) next = Math.max(floor, this.resolution - 0.25);
+    else if (p95 < 25) next = Math.min(max, this.resolution + 0.25);
+    a.since = 0;
+    a.samples.length = 0;
+    if (next !== this.resolution) {
+      this.resolution = next;
+      this.renderer.setPixelRatio(next);
+      const w = this.host.clientWidth || innerWidth,
+        h = this.host.clientHeight || innerHeight;
+      this.renderer.setSize(w, h, false);
+    }
+  }
   resize() {
     const w = this.host.clientWidth || innerWidth,
       h = this.host.clientHeight || innerHeight;
     this.renderer.shadowMap.enabled = this.quality !== 0;
-    this.renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, this.quality === 0 ? 0.68 : 1.4),
-    );
+    const size = this.quality === 2 ? 2048 : 1024;
+    if (this.sun.shadow.mapSize.x !== size) {
+      this.sun.shadow.mapSize.set(size, size);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.resolution = Math.min(this.resolution, this.maxResolution());
+    if (this.quality === 0 || this.resolution < 1) this.resolution = this.maxResolution();
+    this.renderer.setPixelRatio(this.resolution);
     this.renderer.setSize(w, h, false);
     this.camera.far = this.quality === 0 ? 135 : 280;
     this.camera.aspect = w / h;
@@ -896,6 +947,7 @@ export class World {
     if (this.bench) this.renderer.shadowMap.needsUpdate = true;
     const t1 = performance.now();
     this.applyLight();
+    this.adapt(dt);
     this.renderer.render(this.scene, this.camera);
     this.timing.animate = t1 - t0;
     this.timing.render = performance.now() - t1;
@@ -913,7 +965,15 @@ export class World {
       light = this.mats.light as T.MeshStandardMaterial;
     this.renderer.toneMappingExposure = l.exposure;
     this.sun.color.set(l.sun);
-    this.sun.position.set(v[0] * 110, v[1] * 110, v[2] * 110);
+    // The shadow box follows the player in 8 m steps; each step redraws it once.
+    const snap = (x: number) => Math.round(x / 8) * 8;
+    if (snap(s.x) !== this.shadowAt.x || snap(s.z) !== this.shadowAt.z) {
+      this.shadowAt.set(snap(s.x), 0, snap(s.z));
+      this.renderer.shadowMap.needsUpdate = true;
+    }
+    this.sun.target.position.copy(this.shadowAt);
+    this.sun.target.updateMatrixWorld();
+    this.sun.position.set(v[0] * 110, v[1] * 110, v[2] * 110).add(this.shadowAt);
     const dir = new T.Vector3(...v);
     if (dir.dot(this.lastSun) < Math.cos((2 * Math.PI) / 180)) {
       this.lastSun.copy(dir);
@@ -984,7 +1044,7 @@ export class World {
       ? this.townLanterns
           .map((p) => ({ p, d: (p[0] - s.x) ** 2 + (p[2] - s.z) ** 2 }))
           .sort((a, b) => a.d - b.d)
-          .slice(0, 4)
+          .slice(0, this.quality === 2 ? 4 : 2)
       : [];
     this.lamps.forEach((lamp, i) => {
       const n = near[i];

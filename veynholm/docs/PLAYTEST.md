@@ -2,6 +2,22 @@
 
 Use a fresh profile for each participant. Give no hints, names of hypotheses or introductions to the relevant ambiguity. Use participant codes. Keep personal contact information outside the game.
 
+## Before each session (this build)
+
+- Use the production build from `node server/index.mjs` or the deployed site, never the dev server. Clear site data (or use a fresh browser profile) so the game starts at New game.
+- Leave Settings at their defaults (Detail: High, sound on). Do not turn on "Show speed" during a session; it changes what the player looks at.
+- Phones: the S25 or the participant's own phone in portrait. Desktop: a window of at least 1280 × 720. Note which in the sheet.
+- Offline dialogue stays on unless the session is a planned live-play session with an approved budget.
+- After the session, write down any moment the player was stuck for more than a minute, any time they tried to talk to someone or open something that did not respond, and any resident they could not tell apart from another.
+
+| Participant | Device and browser | Language | Session length | Stuck moments (where, how long) | Things they tried that did not respond | Residents confused with each other |
+| --- | --- | --- | --- | --- | --- | --- |
+| A | | | | | | |
+| B | | | | | | |
+| C | | | | | | |
+| D | | | | | | |
+| E | | | | | | |
+
 ## First evening
 
 Recruit five new players. After the opening, ask the following questions in order.

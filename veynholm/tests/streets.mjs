@@ -12,6 +12,8 @@ const base = process.env.TEST_URL || "http://127.0.0.1:3000",
       "--use-angle=swiftshader",
       "--enable-unsafe-swiftshader",
       "--disable-dev-shm-usage",
+      "--enable-precise-memory-info",
+      "--js-flags=--expose-gc",
     ],
   });
 const c = await browser.newContext({ viewport: { width: 820, height: 620 } }),
@@ -37,7 +39,7 @@ travel(s, "mortuary", true);
 s = apply(apply(s, { k: "alone" }), { k: "turn" });
 travel(s, "mill", true);
 try {
-  await page.goto(base);
+  await page.goto(base + "/?debug");
   await page.evaluate((s) => {
     localStorage.setItem("veynholm.v3.auto", JSON.stringify(s));
     localStorage.setItem(
@@ -66,7 +68,23 @@ try {
   });
   await top();
   await page.setViewportSize({ width: 820, height: 620 });
-  for (const b of sites) {
+  // Memory after each door: GPU geometries and textures alive, and JS heap
+  // after a forced collection. Rooms left behind must be freed.
+  const doorMemory = [];
+  const measure = async (id) => {
+    const m = await page.evaluate(() => {
+      window.gc?.();
+      const info = window.veyWorld?.renderer.info.memory;
+      return {
+        geometries: info?.geometries ?? 0,
+        textures: info?.textures ?? 0,
+        heapMB: performance.memory ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1) : null,
+      };
+    });
+    doorMemory.push({ door: id, ...m });
+  };
+  const doors = [...sites, sites[0], sites[1]];
+  for (const b of doors) {
     await goto(b.id);
     await top();
     // Press E once the action button offers the door, as a player would.
@@ -80,7 +98,9 @@ try {
     });
     assert.equal((await state()).inside, true);
     assert.equal((await state()).place, b.id);
-    if (b.id === "inn") {
+    await page.waitForTimeout(200);
+    await measure(b.id);
+    if (b.id === "inn" && doorMemory.filter((d) => d.door === "inn").length === 1) {
       await top();
       await page.waitForTimeout(300);
       await page.screenshot({
@@ -111,6 +131,17 @@ try {
       assert.equal((await state()).place, "mill");
       assert.equal((await state()).inside, true);
     }
+  }
+  mkdirSync("docs/perf", { recursive: true });
+  writeFileSync("docs/perf/doors-memory.json", JSON.stringify(doorMemory, null, 2) + "\n");
+  {
+    // Compare the 5th door with the 20th: textures must not pile up, and
+    // geometry and heap may grow only by close-up residents met on the way.
+    const a = doorMemory[4],
+      z = doorMemory[doorMemory.length - 1];
+    console.log("Door memory, 5th → 20th door:", JSON.stringify(a), "→", JSON.stringify(z));
+    assert.ok(z.textures <= a.textures + 12, "textures grew across doors");
+    if (a.heapMB && z.heapMB) assert.ok(z.heapMB < a.heapMB * 1.5 + 10, "heap grew across doors");
   }
   await goto("bridge");
   await top();

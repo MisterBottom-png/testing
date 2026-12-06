@@ -1,0 +1,126 @@
+{
+  "where": "Headless Chromium, SwiftShader, 412x915 at pixel ratio 1. Counts are exact; frame times are not measured here.",
+  "date": "2026-12-06",
+  "rows": [
+    {
+      "detail": "standard",
+      "place": "market",
+      "minute": 720,
+      "weather": "dry",
+      "maxCalls": 86,
+      "triangles": 95418,
+      "visible": 11,
+      "pixelRatio": 1
+    },
+    {
+      "detail": "standard",
+      "place": "market",
+      "minute": 1080,
+      "weather": "rain",
+      "maxCalls": 97,
+      "triangles": 99562,
+      "visible": 13,
+      "pixelRatio": 1
+    },
+    {
+      "detail": "standard",
+      "place": "gate",
+      "minute": 1035,
+      "weather": "rain",
+      "maxCalls": 147,
+      "triangles": 107480,
+      "visible": 24,
+      "pixelRatio": 1
+    },
+    {
+      "detail": "standard",
+      "place": "bridge",
+      "minute": 1125,
+      "weather": "rain",
+      "maxCalls": 97,
+      "triangles": 96888,
+      "visible": 11,
+      "pixelRatio": 1
+    },
+    {
+      "detail": "standard",
+      "place": "cathedral",
+      "minute": 720,
+      "weather": "dry",
+      "maxCalls": 137,
+      "triangles": 105483,
+      "visible": 23,
+      "pixelRatio": 1
+    },
+    {
+      "detail": "standard",
+      "place": "inn",
+      "minute": 1170,
+      "weather": "dry",
+      "maxCalls": 112,
+      "triangles": 144824,
+      "visible": 13,
+      "pixelRatio": 1
+    },
+    {
+      "detail": "high",
+      "place": "market",
+      "minute": 720,
+      "weather": "dry",
+      "maxCalls": 86,
+      "triangles": 95418,
+      "visible": 11,
+      "pixelRatio": 1
+    },
+    {
+      "detail": "high",
+      "place": "market",
+      "minute": 1080,
+      "weather": "rain",
+      "maxCalls": 97,
+      "triangles": 99562,
+      "visible": 13,
+      "pixelRatio": 1
+    },
+    {
+      "detail": "high",
+      "place": "gate",
+      "minute": 1035,
+      "weather": "rain",
+      "maxCalls": 147,
+      "triangles": 107480,
+      "visible": 24,
+      "pixelRatio": 1
+    },
+    {
+      "detail": "high",
+      "place": "bridge",
+      "minute": 1125,
+      "weather": "rain",
+      "maxCalls": 97,
+      "triangles": 96888,
+      "visible": 11,
+      "pixelRatio": 1
+    },
+    {
+      "detail": "high",
+      "place": "cathedral",
+      "minute": 720,
+      "weather": "dry",
+      "maxCalls": 137,
+      "triangles": 105483,
+      "visible": 23,
+      "pixelRatio": 1
+    },
+    {
+      "detail": "high",
+      "place": "inn",
+      "minute": 1170,
+      "weather": "dry",
+      "maxCalls": 114,
+      "triangles": 144158,
+      "visible": 14,
+      "pixelRatio": 1
+    }
+  ]
+}

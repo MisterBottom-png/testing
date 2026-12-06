@@ -68,3 +68,39 @@ The live gateway was checked against public provider contracts. No paid token or
 On 6 December 2026 the public custom domain began offering live services to signed-in players. The production gateway received a real Gemini reply, a legal Jev decision and a 71,514-byte ElevenLabs MP3. The global ledger showed $0.0048362118 in total commitments after verification, including conservative reservations for earlier unsuccessful calls. This figure includes estimates.
 
 The public site served all 57 game files with matching bytes. Its sign-in route redirected to OpenAI, the anonymous status endpoint reported the key configured, and the decision endpoint returned HTTP 401 for a signed-out request. A fixture verified the authenticated Site-to-gateway forwarding path. A personal interactive sign-in was not part of this check. All 23 deterministic and provider-fixture tests passed. Final voice production and the physical-device and blind-player checks above remain open.
+
+## Fix plan (December 2026)
+
+Branch `fix-plan`. Each line says what changed and where the evidence is. "Emulated" means headless Chromium with SwiftShader in a cloud container: right for counts and comparisons, wrong for frame rates on a phone.
+
+| Phase | What changed | Evidence |
+|---|---|---|
+| 1 Quick wins | Light follows the town clock and weather; place label names the street; wider portrait view; small dialogue and map fixes; speed readout | `tests/browser.mjs`; light screenshots in `docs/screenshots/fixplan/` |
+| 2 / 2b Characters | One painted face style; lofted bodies, garments, headwear, props, poses; hair meshes with strand textures | cast sheets in `docs/screenshots/fixplan/hair/` and `docs/screenshots/rebuild/` |
+| Character rebuild | Four levels of detail per resident; the nine sheet residents rebuilt (Anu first); props in both hands | `tests/lod.test.mjs` (budgets, valid geometry and skin weights, picker, hysteresis); `docs/screenshots/rebuild/compare-a/b/c.jpg`, `close-up-<id>.jpg`, `anu-turn.gif` |
+| 3 Aim and tap | Action button names the target; tap acts on what is under the finger; doors aimed at eye level | `tests/touch.mjs`, `tests/streets.mjs` |
+| 4a / 4b Talk | Resident sheets and questions; ask about a journal entry; overheard scenes; decision points and live small talk behind the paid-player list and caps | `tests/browser.mjs`, `tests/alternate-routes.mjs`, `tests/journal-cases.mjs`, `tests/spending-hour.mjs`, unit tests |
+| 5 Theories | Player-made theories, asking witnesses, wrong public claims and corrections; save version 5 with migration | unit tests (v4 saves load), `tests/browser.mjs` |
+| 6 Town | Own outlines and trades for every building; interiors; ground, river, hills, mist; painted textures, signs and backdrops | `tests/streets.mjs` (18 doors); `docs/screenshots/fixplan/art-after/` |
+| 7 Living town | Written days for residents; cart and dog paths; usable bench, tub, stones board and windows; footsteps and rain by surface | `tests/routines.test.mjs`, `tests/market-watch.mjs` |
+| 8 Performance | Presets (low, standard, high), adaptive resolution, 60 m shadow box, shadows only on near residents, per-level triangle budgets, draw-call and door-memory measurements | `docs/PERFORMANCE.md`, `docs/perf/*.json`; door memory checked in `tests/streets.mjs` |
+| 9 Release | PLAYTEST setup sheet; release checks below | this file |
+
+### Release checks on the production build (2026-12-06)
+
+All pass with no paid calls: `npm run build`; `npm test` (79 tests); `tests/browser.mjs` (gate to a resolution and the next market day, offline reload, locale switch, saves); `tests/streets.mjs` (18 doors plus two repeats with the memory check); `tests/touch.mjs`; `tests/alternate-routes.mjs` (RU, ET, EN); `tests/journal-cases.mjs` (all twelve); `tests/market-watch.mjs` (611 s real time); `tests/edition.mjs`; `tests/spending-hour.mjs` (peak on speech approval $0.1387, under $0.14); `tests/sound.mjs`. After the final draw-call changes, browser, streets and touch were run again (see PROGRESS.md).
+
+- No-key, no-bribe run from the gate through an ending and the next market day: `tests/browser.mjs`.
+- v4 and v5 saves open and continue: unit tests in `tests/` (storage migration), and `tests/browser.mjs` saves and reloads.
+- Offline reload after the first visit: `tests/browser.mjs`, `tests/edition.mjs`, `tests/market-watch.mjs`.
+- Language switch mid-case keeps journal, evidence, costs and outcome: `tests/browser.mjs` (locale switch) and `tests/alternate-routes.mjs`.
+- No spoilers in README, screenshots and logs: checked by eye for the screenshots added in this round (cast renders, close-ups, crowd).
+
+### Not verified here
+
+- **Frame rate on a real Galaxy S25 or on a desktop GPU.** Every frame time in this repository is emulated. Steps for the owner are in `docs/PERFORMANCE.md` ("Owner steps on the real Galaxy S25").
+- **Recorded voice.** No paid voice calls were made; `node scripts/voices.mjs plan` is a dry run.
+- **Live provider calls** (small talk, decisions). Tested with fixtures and offline fallbacks only; no live smoke test was run.
+- **Native-speaker review** of the Russian and Estonian text.
+- **Human playtests.** `docs/PLAYTEST.md` has blank sheets only.
+- **Side-case street steps (7.3)** are not built; the journal path is still the way to solve those cases.

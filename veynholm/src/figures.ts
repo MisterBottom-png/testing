@@ -1849,7 +1849,7 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
       // A tall ledger held up against the chest in both hands (HOLD.clasp).
       const at = (g: T.BufferGeometry) => g.rotateX(-0.18).translate(0, 1.13, 0.27);
       b.add(at(box(V(0, 0, 0), V(0.22, 0.3, 0.05))), 0x6b2e22, chest, { flat: 0.9 });
-      b.add(at(box(V(0, 0.0, -0.002), V(0.2, 0.285, 0.056))), 0xd8c9a4, chest, { flat: 1 });
+      b.add(at(box(V(0.014, 0, 0), V(0.2, 0.285, 0.042))), 0xd8c9a4, chest, { flat: 1 });
       if (hero) b.add(at(box(V(0, 0.07, 0.027), V(0.12, 0.05, 0.004))), 0xb38a4a, chest, { flat: 1 });
       break;
     }
@@ -2018,19 +2018,6 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
         flat: 1.05,
         dust: true,
       });
-      break;
-    case "shuttle":
-      b.add(
-        r(blob(V(0, 0.0, 0.05), V(0.025, 0.025, 0.11), 6, 4)),
-        0x9b6a3b,
-        inR,
-      );
-      b.add(
-        ring(V(0.15, 1.36, 0.02), 0.07, 0.03, new T.Euler(0.3, 0.5, 0), 8),
-        cloth.river,
-        chest,
-        { flat: 1.05 },
-      );
       break;
     case "loaves":
       b.add(
@@ -2470,7 +2457,7 @@ function props(b: Builder, look: Look, fine: boolean, sx: number) {
       // A heavy book held to the chest with both forearms.
       const at = (g: T.BufferGeometry) => g.rotateX(-0.25).translate(0, 1.1, 0.28);
       b.add(at(box(V(0, 0, 0), V(0.22, 0.27, 0.06))), 0x6a4228, chest, { flat: 0.95 });
-      b.add(at(box(V(0, 0, -0.003), V(0.2, 0.255, 0.064))), 0xd8c9a4, chest, { flat: 1 });
+      b.add(at(box(V(0.014, 0, 0), V(0.2, 0.255, 0.05))), 0xd8c9a4, chest, { flat: 1 });
       if (b.lod <= 1) b.add(at(box(V(-0.105, 0, 0), V(0.02, 0.275, 0.066))), 0x4e2f1c, chest, { flat: 0.9 });
       break;
     }
@@ -2806,6 +2793,8 @@ export class Figure {
   level: Lod = 1;
   /** Seconds since the level last changed (for the hold in lod.ts). */
   held = 0;
+  /** The soft ground shadow under the resident, set by the world. */
+  contact: T.Object3D | null = null;
   head: T.Mesh;
   face: FaceCanvas;
   look: Look;
@@ -2955,12 +2944,18 @@ export class Figure {
     this.head.geometry = to.head;
     this.level = want;
     this.held = 0;
+    if (this.contact) this.contact.visible = want <= 2;
+    this.setShadows(this.shadows);
   }
-  /** Whether the body casts shadows (off while walking). */
+  /**
+   * Whether the body casts shadows: off while walking, and off for the two
+   * distant levels (a shadow a few pixels long is not worth two draw calls).
+   */
   setShadows(on: boolean) {
     this.shadows = on;
-    for (const v of this.levels) if (v) v.body.castShadow = on;
-    this.head.castShadow = on;
+    const cast = on && this.level <= 1;
+    for (const v of this.levels) if (v) v.body.castShadow = cast;
+    this.head.castShadow = cast;
   }
   setAimed(on: boolean) {
     this.aimed = on;
