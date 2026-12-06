@@ -84,6 +84,9 @@ export function loft(
   return g;
 }
 
+/** The town's look is slightly chunky: every width is a little fuller than life. */
+export const CHUNK = 1.1;
+
 /** Body numbers with defaults from sex, age and width. */
 export type Build = {
   /** -1 thin .. 0 ordinary .. 1 heavy. */
@@ -99,7 +102,7 @@ export type Build = {
 };
 export function buildOf(look: Look): Build {
   const f = look.sex === "f",
-    mass = look.body?.mass ?? (look.wide - 1) * 3.5,
+    mass = look.body?.mass ?? (look.wide - 1) * 3.5 + 0.3,
     old = look.age >= 2 ? 0.15 * (look.age - 1) : 0;
   return {
     mass,
@@ -115,9 +118,9 @@ export function joints(look: Look) {
   const b = buildOf(look);
   return {
     /** Shoulder joint x (arm axis). */
-    sx: 0.168 * b.shoulders + 0.012 * b.mass,
+    sx: (0.168 * b.shoulders + 0.02 * b.mass) * CHUNK,
     /** Hip joint x (leg axis). */
-    lx: 0.082 * b.hips + 0.006 * b.mass,
+    lx: (0.082 * b.hips + 0.012 * b.mass) * CHUNK,
     shoulderY: 1.4,
     elbowY: 1.105,
     wristY: 0.86,
@@ -133,13 +136,13 @@ export function joints(look: Look) {
 export function torsoSections(look: Look, pad = 0): Section[] {
   const b = buildOf(look),
     f = look.sex === "f",
-    m = 1 + 0.16 * b.mass,
-    d = 1 + 0.2 * b.mass,
+    m = CHUNK * (1 + 0.22 * b.mass),
+    d = CHUNK * (1 + 0.32 * b.mass),
     hip = 0.168 * b.hips * m,
     waist = (f ? 0.128 : 0.142) * m * (1 + 0.12 * b.belly),
     chest = (f ? 0.152 : 0.165) * b.shoulders * m,
     sh = 0.175 * b.shoulders * m,
-    belly = b.belly * 0.055,
+    belly = b.belly * 0.085,
     bust = b.bust * 0.03;
   // [y, half width, half depth, z offset]
   const rows: [number, number, number, number][] = [
@@ -163,7 +166,7 @@ export function torsoSections(look: Look, pad = 0): Section[] {
 export function armSections(look: Look, s: number, pad = 0, cuff = 0): Section[] {
   const b = buildOf(look),
     j = joints(look),
-    m = 1 + 0.18 * b.mass,
+    m = CHUNK * (1 + 0.24 * b.mass),
     x = s * j.sx,
     // Arms hang slightly forward and the forearm slightly in.
     rows: [number, number, number, number, number][] = [
@@ -182,7 +185,7 @@ export function armSections(look: Look, s: number, pad = 0, cuff = 0): Section[]
 export function legSections(look: Look, s: number, pad = 0): Section[] {
   const b = buildOf(look),
     j = joints(look),
-    m = 1 + 0.2 * b.mass,
+    m = CHUNK * (1 + 0.26 * b.mass),
     x = s * j.lx,
     rows: [number, number, number, number, number][] = [
       [x + s * 0.004, j.hipY + 0.02, 0, 0.082, 0.086],

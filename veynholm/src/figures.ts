@@ -20,7 +20,7 @@ import {
   type Mouth,
 } from "./faces.ts";
 import type { Pose } from "./stands.ts";
-import { loft, joints, torsoSections, armSections, legSections } from "./anatomy.ts";
+import { loft, joints, torsoSections, armSections, legSections, type Section } from "./anatomy.ts";
 
 const HIPS = 0,
   CHEST = 1,
@@ -40,8 +40,8 @@ const smooth = (v: number) => {
   return t * t * (3 - 2 * t);
 };
 /** Head size, centre height and neck base, shared by the whole cast. */
-const HR = 0.112,
-  HEAD_Y = 1.615,
+const HR = 0.126,
+  HEAD_Y = 1.63,
   NECK_Y = 1.455,
   HS = V(0.86, 1.13, 0.96);
 
@@ -395,7 +395,7 @@ function buildBody(look: Look, id: number, fine: boolean) {
   const T0 = torsoSections(look, 0.008),
     hipW = T0[1][3],
     hipD = T0[1][4],
-    flare = skirtLong ? 0.11 : g === "coat" ? 0.06 : 0.045,
+    flare = (skirtLong ? 0.12 : g === "coat" ? 0.06 : 0.045) * (1 + 0.25 * Math.max(0, look.body?.mass ?? 0)),
     skirtRows: [number, number, number, number, number][] = [];
   for (let i = 0; i <= 5; i++) {
     const t = i / 5,
@@ -465,54 +465,28 @@ function buildBody(look: Look, id: number, fine: boolean) {
       { m: new T.Matrix4().makeScale(w, 1, 0.8) },
     );
   }
-  // Apron: bib on the chest, panel over the skirt.
+  // Apron: a front panel over the skirt and a bib on the chest, both
+  // following the body underneath so nothing cuts through.
   if (look.apron !== undefined) {
-    const bottom = g === "dress" ? 0.18 : 0.5,
-      bibTop = g === "dress" ? 1.27 : 1.33;
-    b.add(
-      lathe(
-        [
-          [0.163, waistY + 0.02],
-          [0.185, 0.9],
-          [skirtR * 0.86, (waistY + Math.max(hem, 0.3)) / 2 + 0.05],
-          [Math.max(skirtR, 0.22) * 1.0, bottom],
-        ],
-        3,
-        w * 1.03,
-        0.88,
-        -0.75,
-        1.5,
-      ),
-      look.apron,
-      skirtW,
-    );
-    b.add(
-      lathe(
-        [
-          [0.19, bibTop],
-          [0.193, 1.2],
-          [0.175, 1.08],
-          [0.158, 0.99],
-        ],
-        3,
-        w * 1.03,
-        (female ? 0.74 : 0.7) * 1.12,
-        -0.55,
-        1.1,
-      ),
-      look.apron,
-      byHeight(HIPS, CHEST, 0.98, 1.12),
-    );
+    const bottom = g === "dress" ? 0.2 : 0.5,
+      bibTop = g === "dress" ? 1.27 : 1.33,
+      front = { phiStart: -0.78, phiLen: 1.56 },
+      panel: Section[] = skirtRows
+        .filter(([, y]) => y >= bottom - 0.001)
+        .map(([x, y, z, rx, rz]) => [x, y, z, rx + 0.01, rz + 0.012] as Section);
+    if (panel[panel.length - 1][1] > bottom + 0.01) {
+      const [x, , z, rx, rz] = skirtRows.find(([, y]) => y < bottom) ?? skirtRows[5];
+      panel.push([x, bottom, z, rx + 0.01, rz + 0.012]);
+    }
+    b.add(loft(panel, fine ? 10 : 4, { ...front, wobble: (a, t) => folds(a, t * 0.6) }), look.apron, skirtW, {
+      folds: 0.08,
+    });
+    const bib = torsoSections(look, 0.016).filter(([, y]) => y >= 0.98 && y <= bibTop + 0.001);
+    b.add(loft(bib, fine ? 6 : 3, { phiStart: -0.62, phiLen: 1.24 }), look.apron, torsoW);
     if (fine)
       for (const s of [-1, 1])
         b.add(
-          tube(
-            V(s * 0.08, bibTop, 0.12),
-            V(s * 0.06, 1.455, 0.02),
-            0.008,
-            0.008,
-            3,
-          ),
+          tube(V(s * 0.075, bibTop, 0.1), V(s * 0.06, 1.45, 0.02), 0.008, 0.008, 3),
           look.apron,
           rigid(CHEST),
         );

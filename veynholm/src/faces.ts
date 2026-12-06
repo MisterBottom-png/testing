@@ -456,7 +456,7 @@ export function paintFace(
  * EYE_Y of its height and its mouth at MOUTH_Y; the rectangle is placed so
  * those land on the canvas eye line (colatitude 90) and mouth line (121.5).
  */
-export const ART = { EYE_Y: 0.44, MOUTH_Y: 0.75, HALF_LON: 58 };
+export const ART = { EYE_Y: 0.36, MOUTH_Y: 0.7, EYE_X: 0.173 };
 const artImages = new Map<number, HTMLImageElement | null>();
 const artWaiting = new Map<number, (() => void)[]>();
 /** The face texture for a resident once loaded, or null. Calls ready() when it arrives. */
@@ -483,7 +483,8 @@ export function faceArt(id: number, ready: () => void): HTMLImageElement | null 
   img.src = "/art/faces/face-" + id + ".webp";
   return null;
 }
-const masked = new Map<string, HTMLCanvasElement>();
+const masked = new Map<string, HTMLCanvasElement>(),
+  topColour = new Map<number, string>();
 /** Paints the face texture over the centre of the painted face, with soft edges. */
 export function paintFaceArt(
   ctx: CanvasRenderingContext2D,
@@ -500,8 +501,10 @@ export function paintFaceArt(
     per = (121.5 - 90) / (ART.MOUTH_Y - ART.EYE_Y),
     top = 90 - ART.EYE_Y * per,
     bottom = top + per,
-    x0 = X(-ART.HALF_LON),
-    w = X(ART.HALF_LON) - x0,
+    // Put the texture's eyes on the painted eye positions (gap + 5 degrees).
+    half = (look.face.gap + 5) / (2 * ART.EYE_X),
+    x0 = X(-half),
+    w = X(half) - x0,
     y0 = Y(top),
     h = Y(bottom) - y0,
     key = id + ":" + W;
@@ -512,18 +515,34 @@ export function paintFaceArt(
     soft.height = Math.ceil(h);
     const c = soft.getContext("2d")!;
     c.drawImage(img, 0, 0, soft.width, soft.height);
-    // Fade the edges into the painted head (hair, ears, jaw) around it.
+    // Fade the sides and chin into the painted head; keep the top solid so no
+    // painted skin shows between the texture and the hair or headwear.
     c.globalCompositeOperation = "destination-in";
-    c.save();
-    c.translate(soft.width / 2, soft.height * 0.5);
-    c.scale(1, soft.height / soft.width);
-    const g = c.createRadialGradient(0, 0, soft.width * 0.3, 0, 0, soft.width * 0.5);
-    g.addColorStop(0, "rgba(0,0,0,1)");
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    c.fillStyle = g;
-    c.fillRect(-soft.width, -soft.width, soft.width * 2, soft.width * 2);
-    c.restore();
+    const sides = c.createLinearGradient(0, 0, soft.width, 0);
+    sides.addColorStop(0, "rgba(0,0,0,0)");
+    sides.addColorStop(0.12, "rgba(0,0,0,1)");
+    sides.addColorStop(0.88, "rgba(0,0,0,1)");
+    sides.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = sides;
+    c.fillRect(0, 0, soft.width, soft.height);
+    const chin = c.createLinearGradient(0, 0, 0, soft.height);
+    chin.addColorStop(0.86, "rgba(0,0,0,1)");
+    chin.addColorStop(1, "rgba(0,0,0,0)");
+    c.fillStyle = chin;
+    c.fillRect(0, 0, soft.width, soft.height);
     masked.set(key, soft);
+    // The colour along the texture's top edge, to fill the scalp above it.
+    const probe = document.createElement("canvas");
+    probe.width = probe.height = 1;
+    const pc = probe.getContext("2d")!;
+    pc.drawImage(img, 0, 0, img.width, img.height * 0.04, 0, 0, 1, 1);
+    const [r, gg, bb] = pc.getImageData(0, 0, 1, 1).data;
+    topColour.set(id, `rgb(${r},${gg},${bb})`);
+  }
+  const scalp = topColour.get(id);
+  if (scalp && y0 > 0) {
+    ctx.fillStyle = scalp;
+    ctx.fillRect(x0 + w * 0.06, 0, w * 0.88, y0 + 1);
   }
   ctx.drawImage(soft, x0, y0, w, h);
   // Blinks and speech on top of the texture, at its eye and mouth lines.

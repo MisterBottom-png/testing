@@ -233,6 +233,7 @@ const look = (o: Omit<L, "tall" | "wide" | "stoop"> & Partial<L>): Look => ({
 export const looks: Look[] = [
   // 0 Marta, attendant: cream wimple, red-brown laced dress, stern.
   look({
+    body: { mass: 0.3 },
     sex: "f",
     age: 2,
     skin: skin[1],
@@ -261,6 +262,7 @@ export const looks: Look[] = [
   }),
   // 1 Eda, mill keeper: dark kerchief, grey braid, cream shirt, dusty pinafore.
   look({
+    body: { mass: 0.7, belly: 0.5 },
     sex: "f",
     age: 2,
     skin: skin[1],
@@ -291,6 +293,7 @@ export const looks: Look[] = [
   }),
   // 2 Tomas, clerk: curly fair hair, red cowl, ledger.
   look({
+    body: { mass: 0 },
     sex: "m",
     age: 0,
     skin: skin[0],
@@ -321,6 +324,7 @@ export const looks: Look[] = [
   }),
   // 3 Anu, innkeeper: ochre kerchief, white curls, rosy round face.
   look({
+    body: { mass: 1.5, belly: 1, bust: 0.9 },
     sex: "f",
     age: 3,
     skin: skin[4],
@@ -350,6 +354,7 @@ export const looks: Look[] = [
   }),
   // 4 Ivo, sexton: olive hood up, white beard, stooped, lantern.
   look({
+    body: { mass: 0.1 },
     sex: "m",
     age: 3,
     skin: skin[2],
@@ -379,6 +384,7 @@ export const looks: Look[] = [
   }),
   // 5 Leena, porter: red curls, freckles, teal cloak, satchel.
   look({
+    body: { mass: 0.15 },
     sex: "f",
     age: 0,
     skin: skin[4],
@@ -407,6 +413,7 @@ export const looks: Look[] = [
   }),
   // 6 Lina, apothecary
   look({
+    body: { mass: 0.25 },
     sex: "f",
     age: 1,
     skin: skin[0],
@@ -435,6 +442,7 @@ export const looks: Look[] = [
   }),
   // 7 Helmi, bath attendant
   look({
+    body: { mass: 0.3 },
     sex: "f",
     age: 1,
     skin: skin[2],
@@ -462,6 +470,7 @@ export const looks: Look[] = [
   }),
   // 8 Otto, cooper
   look({
+    body: { mass: 1.1, belly: 0.6, shoulders: 1.18 },
     sex: "m",
     age: 2,
     skin: skin[3],
@@ -492,6 +501,7 @@ export const looks: Look[] = [
   }),
   // 9 Maret, baker
   look({
+    body: { mass: 0.4 },
     sex: "f",
     age: 1,
     skin: skin[1],
@@ -520,6 +530,7 @@ export const looks: Look[] = [
   }),
   // 10 Els, weaver
   look({
+    body: { mass: 0.05 },
     sex: "f",
     age: 0,
     skin: skin[0],
@@ -548,6 +559,7 @@ export const looks: Look[] = [
   }),
   // 11 Sander, bread steward
   look({
+    body: { mass: 0.9, belly: 0.7 },
     sex: "m",
     age: 2,
     skin: skin[2],
@@ -567,6 +579,7 @@ export const looks: Look[] = [
   }),
   // 12 Karel, copyist
   look({
+    body: { mass: -0.25 },
     sex: "m",
     age: 1,
     skin: skin[4],
@@ -595,6 +608,7 @@ export const looks: Look[] = [
   }),
   // 13 Vesta, weigher
   look({
+    body: { mass: 0.5 },
     sex: "f",
     age: 2,
     skin: skin[3],
@@ -620,6 +634,7 @@ export const looks: Look[] = [
   }),
   // 14 Alma, seamstress
   look({
+    body: { mass: 0.35 },
     sex: "f",
     age: 2,
     skin: skin[0],
@@ -649,6 +664,7 @@ export const looks: Look[] = [
   }),
   // 15 Jaan, ferryman
   look({
+    body: { mass: 0.7, shoulders: 1.12 },
     sex: "m",
     age: 2,
     skin: skin[3],
@@ -676,6 +692,7 @@ export const looks: Look[] = [
   }),
   // 16 Bert, carpenter
   look({
+    body: { mass: 0.9, shoulders: 1.16, belly: 0.4 },
     sex: "m",
     age: 1,
     skin: skin[2],
@@ -704,6 +721,7 @@ export const looks: Look[] = [
   }),
   // 17 Grete, gatekeeper
   look({
+    body: { mass: 0.25 },
     sex: "f",
     age: 2,
     skin: skin[1],
@@ -730,6 +748,7 @@ export const looks: Look[] = [
   }),
   // 18 Ulla, landlady
   look({
+    body: { mass: 0.6, belly: 0.4 },
     sex: "f",
     age: 3,
     skin: skin[4],
@@ -757,6 +776,7 @@ export const looks: Look[] = [
   }),
   // 19 Pärt, fiddler
   look({
+    body: { mass: 0.15 },
     sex: "m",
     age: 1,
     skin: skin[1],
@@ -782,6 +802,7 @@ export const looks: Look[] = [
   }),
   // 20 Runa, linen seller
   look({
+    body: { mass: 0.25 },
     sex: "f",
     age: 1,
     skin: skin[2],
@@ -807,6 +828,7 @@ export const looks: Look[] = [
   }),
   // 21 Lutz, carter
   look({
+    body: { mass: 1.2, belly: 0.9 },
     sex: "m",
     age: 2,
     skin: skin[3],
@@ -831,6 +853,7 @@ export const looks: Look[] = [
   }),
   // 22 Mari, candle maker
   look({
+    body: { mass: 0.35 },
     sex: "f",
     age: 1,
     skin: skin[1],
@@ -857,6 +880,7 @@ export const looks: Look[] = [
   }),
   // 23 Nils, ropemaker
   look({
+    body: { mass: 0.25 },
     sex: "m",
     age: 0,
     skin: skin[0],
@@ -883,6 +907,7 @@ export const looks: Look[] = [
   }),
   // 24 Ada, petition writer
   look({
+    body: { mass: 0.35 },
     sex: "f",
     age: 2,
     skin: skin[0],
@@ -902,6 +927,7 @@ export const looks: Look[] = [
   }),
   // 25 Veiko, gravedigger
   look({
+    body: { mass: 0.5 },
     sex: "m",
     age: 2,
     skin: skin[2],
@@ -930,6 +956,7 @@ export const looks: Look[] = [
   }),
   // 26 Ilse, washerwoman
   look({
+    body: { mass: 0.7, belly: 0.4 },
     sex: "f",
     age: 1,
     skin: skin[3],
@@ -950,6 +977,7 @@ export const looks: Look[] = [
   }),
   // 27 Rik, apprentice
   look({
+    body: { mass: -0.2 },
     sex: "m",
     age: 0,
     skin: skin[1],
@@ -977,6 +1005,7 @@ export const looks: Look[] = [
   }),
   // 28 Mina, herb gatherer
   look({
+    body: { mass: 0.15 },
     sex: "f",
     age: 0,
     skin: skin[1],
@@ -1006,6 +1035,7 @@ export const looks: Look[] = [
   }),
   // 29 Toivo, bailiff
   look({
+    body: { mass: 1.1, belly: 0.8 },
     sex: "m",
     age: 2,
     skin: skin[4],
@@ -1033,6 +1063,7 @@ export const looks: Look[] = [
   }),
   // 30 Silja, bell founder
   look({
+    body: { mass: 0.6 },
     sex: "f",
     age: 1,
     skin: skin[3],
@@ -1054,6 +1085,7 @@ export const looks: Look[] = [
   }),
   // 31 Henrik, retired reader
   look({
+    body: { mass: 0.05 },
     sex: "m",
     age: 3,
     skin: skin[0],
