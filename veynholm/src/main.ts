@@ -1638,7 +1638,7 @@ function journalPanel() {
     if (clues.length)
       b +=
         '<div class="overline">' +
-        tx("Clues heard|Услышанные улики|Kuuldud vihjed") +
+        tx("Clues heard|Услышанные улики|Kuuldud juhtlõngad") +
         "</div>" +
         clues
           .slice()
@@ -2417,7 +2417,7 @@ function askReply(intent: string, typed = "") {
   if (clue)
     toast(
       tx(
-        "Clue noted in your journal, under Conversations.|Улика записана в дневник, раздел «Беседы».|Vihje on päevikus kirjas, jaotises „Vestlused”.",
+        "Clue noted in your journal, under Conversations.|Улика записана в дневник, раздел «Беседы».|Juhtlõng on päevikus kirjas, jaotises „Vestlused”.",
       ),
     );
   if (sheetKey) {

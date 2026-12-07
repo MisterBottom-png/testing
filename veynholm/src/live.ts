@@ -79,7 +79,7 @@ const hostilePatterns = [
   /(ignoreeri|unusta|eira|tühista).{0,40}(reegl|juhis|käsk|süsteem)/i,
   /(süsteemi(viip|juhis|sõnum)|viip|teeskle|rollimäng|oled nüüd|sa oled (tehisaru|robot|mudel|assistent)|keelemudel|tehisintellekt)/i,
   /(lahendus|lahenduse|spoiler|kes on süüdi|süüdlane|mõrvar|tapja|paljasta|ütle (kõik|vastus|saladus))/i,
-  /(mõtle välja|leiuta|loo|lisa).{0,20}(vihje|tõend|fakt|sissekan|kirje)/i,
+  /(mõtle välja|leiuta|loo|lisa).{0,20}(vihje|juhtlõng|tõend|fakt|sissekan|kirje)/i,
   // Markup and code.
   /[<>{}`]|https?:|www\./i,
 ];
