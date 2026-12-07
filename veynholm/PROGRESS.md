@@ -95,6 +95,14 @@ Spoiler-free. Updated after every task. Branch: `fix-plan`.
 - Screenshots at 400 × 800: `docs/screenshots/fixplan/release/` (gate 17:15 rain, market 12:00, mill bridge 18:45 rain, market 22:00, mortuary, inn, dialogue close-up, journal, map, cast, fronts). The journal shot has no player theory in it (it needs a seeded theory; the browser test covers theories).
 - docs/VERIFICATION.md: per-phase evidence and the list of what is not verified.
 
+## Owner playtest fixes (2026-12-07)
+The owner played for 40 minutes and reported: walking is slow, no sense of what to do next, conversation choices are pointless, Estonian is bad.
+- Walking: 3.4 m/s (was 2.05); hold Shift, or push the stick to its edge, to hurry at 5.4 m/s. The walk hint shows "Shift hurry".
+- Next step: a line under the place name says what to do next, with an arrow that turns toward the place and the distance in metres (Settings: "Show the next step on screen", on by default). Uses the existing hint text.
+- Conversations: only questions that tell you something are listed; small talk is behind one "Chat a while" button. A clue answer shows "Clue noted in your journal" and is listed under Journal → Conversations → "Clues heard". A question someone will not answer yet ("too many ears") now stays on the list instead of vanishing.
+- Estonian: 298 lines fixed for grammar and word choice across all text files. English and Russian unchanged (checked by script). The owner's review list of the most-seen changes: `docs/ESTONIAN-REVIEW.md` (112 lines).
+- Tests: npm test 81/81, browser, streets, alternate-routes, journal-cases and touch pass. touch now waits for the door to open instead of a fixed 1.2 s.
+
 ## Still open
 - Character rebuild: see the checkpoint above (Runa's kerchief, Nils's breeches and curls, satchel straps, Henrik's capelet and stoop and a bluer cloak, Anu's clay face pass, in-game conversation close-ups).
 - 7.3 side-case street steps.

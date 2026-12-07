@@ -3,119 +3,119 @@
     "door": "mortuary",
     "geometries": 178,
     "textures": 109,
-    "heapMB": 33.7
+    "heapMB": 34.2
   },
   {
     "door": "mill",
     "geometries": 191,
     "textures": 109,
-    "heapMB": 35.5
+    "heapMB": 35.9
   },
   {
     "door": "hall",
     "geometries": 205,
     "textures": 110,
-    "heapMB": 36
+    "heapMB": 36.5
   },
   {
     "door": "inn",
     "geometries": 254,
     "textures": 111,
-    "heapMB": 36.3
+    "heapMB": 36.7
   },
   {
     "door": "cathedral",
     "geometries": 258,
     "textures": 111,
-    "heapMB": 36
+    "heapMB": 37.1
   },
   {
     "door": "lodgings",
-    "geometries": 285,
+    "geometries": 298,
     "textures": 111,
-    "heapMB": 37.4
+    "heapMB": 37.5
   },
   {
     "door": "apothecary",
-    "geometries": 288,
-    "textures": 111,
-    "heapMB": 38.8
-  },
-  {
-    "door": "bath",
-    "geometries": 292,
-    "textures": 111,
-    "heapMB": 39.2
-  },
-  {
-    "door": "cooper",
-    "geometries": 304,
+    "geometries": 301,
     "textures": 111,
     "heapMB": 38.9
   },
   {
+    "door": "bath",
+    "geometries": 305,
+    "textures": 111,
+    "heapMB": 39.3
+  },
+  {
+    "door": "cooper",
+    "geometries": 314,
+    "textures": 111,
+    "heapMB": 39
+  },
+  {
     "door": "bakery",
-    "geometries": 309,
+    "geometries": 319,
     "textures": 111,
     "heapMB": 39
   },
   {
     "door": "weaver",
-    "geometries": 308,
+    "geometries": 318,
     "textures": 111,
     "heapMB": 38.9
   },
   {
     "door": "house",
-    "geometries": 311,
+    "geometries": 321,
     "textures": 111,
     "heapMB": 39.4
   },
   {
     "door": "scribe",
-    "geometries": 310,
+    "geometries": 320,
     "textures": 111,
-    "heapMB": 39.1
+    "heapMB": 39.2
   },
   {
     "door": "guild",
-    "geometries": 320,
+    "geometries": 324,
     "textures": 111,
     "heapMB": 40.2
   },
   {
     "door": "widow",
-    "geometries": 331,
+    "geometries": 335,
     "textures": 111,
     "heapMB": 39.8
   },
   {
     "door": "ferry",
-    "geometries": 331,
+    "geometries": 335,
     "textures": 111,
     "heapMB": 39.9
   },
   {
     "door": "carver",
-    "geometries": 333,
+    "geometries": 337,
     "textures": 111,
     "heapMB": 39.9
   },
   {
     "door": "keeper",
-    "geometries": 341,
+    "geometries": 345,
     "textures": 111,
     "heapMB": 41.5
   },
   {
     "door": "mortuary",
-    "geometries": 346,
+    "geometries": 350,
     "textures": 111,
     "heapMB": 41.6
   },
   {
     "door": "mill",
-    "geometries": 348,
+    "geometries": 352,
     "textures": 111,
     "heapMB": 41.7
   }

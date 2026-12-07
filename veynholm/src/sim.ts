@@ -428,25 +428,25 @@ export function travel(s: State, p: string, inside = false) {
 export const actions: Record<string, string> = {
   repay: "Repay the household penny|Вернуть пенни семье|Tagasta pere penn",
   entrusted:
-    "Use one entrusted penny for copying|Взять доверенный пенни за копию|Kasuta koopia jaoks üht hoiupenni",
+    "Use one entrusted penny for copying|Взять доверенный пенни за копию|Kasuta ärakirja jaoks üht hoiupenni",
   repairTrust:
-    "Ask the household to witness a correction|Позвать семью засвидетельствовать исправление|Palu perel parandust tunnistada",
+    "Ask the household to witness a correction|Позвать семью засвидетельствовать исправление|Palu pere paranduse tunnistajaks",
   list: "Read the estates list|Прочесть список имущества|Loe varanimekirja",
   invite:
     "Follow the painted hands|Пойти по нарисованным ладоням|Järgi maalitud käsi",
   stay: "Ask Marta to stay|Попросить Марту остаться|Palu Martal jääda",
   alone:
     "Draw the curtain alone|Задёрнуть занавесь без Марты|Tõmba kardin üksi ette",
-  turn: "Turn the lead tally|Перевернуть свинцовую бирку|Pööra pliimärki",
+  turn: "Turn the lead tally|Перевернуть свинцовую бирку|Pööra pliimärk ümber",
   share:
     "Quote Oren to Marta|Повторить Марте слова Орена|Korda Martale Oreni sõnu",
   discreet:
     "Enter only the tally|Записать только бирку|Kanna kirja ainult märk",
   direct:
     "Quote Oren to Tomas|Повторить Томасу слова Орена|Korda Tomasele Oreni sõnu",
-  source: "Ask who said it first|Спросить об источнике|Küsi, kes seda ütles",
+  source: "Ask who said it first|Спросить об источнике|Küsi, kes seda esimesena ütles",
   delay:
-    "Ask for a private meeting at prayers|Назначить отдельную встречу к молитве|Lepi palvuseks kokku eravestlus",
+    "Ask for a private meeting at prayers|Назначить отдельную встречу к молитве|Palu palvuse ajal eravestlust",
   open: "Attend the public inspection|Прийти на общий осмотр|Osale avalikul ülevaatusel",
   favour:
     "Promise an inventory copy|Обещать копию описи|Luba varaloendi ärakiri",
@@ -457,16 +457,16 @@ export const actions: Record<string, string> = {
     "Ask Leena to verify the claim|Попросить Леену проверить слова|Palu Leenal väidet kontrollida",
   search:
     "Lift the older wheel stone|Поднять камень со старым колесом|Tõsta vana rattamärgiga kivi",
-  count: "Count with a witness|Пересчитать при свидетеле|Loe tunnistaja ees",
+  count: "Count with a witness|Пересчитать при свидетеле|Loe üle tunnistaja ees",
   seal: "Seal the unopened purse|Запечатать кошель|Pitseeri avamata kukkur",
   pocket:
-    "Carry the purse yourself|Забрать кошель с собой|Võta kukkur enda kätte",
+    "Carry the purse yourself|Забрать кошель с собой|Kanna kukrut ise",
   deliver:
     "Deliver the inventory copy|Отнести копию описи|Anna loendi ärakiri üle",
   accuse:
     "Accuse Tomas in public|Публично обвинить Томаса|Süüdista Tomast avalikult",
   correct:
-    "File a public correction|Внести публичное исправление|Paranda avalikku kannet",
+    "File a public correction|Внести публичное исправление|Esita avalik parandus",
   withdraw: "Withdraw the complaint|Отозвать жалобу|Võta kaebus tagasi",
   persist:
     "Stand by the complaint|Настаивать на жалобе|Jää kaebuse juurde",
@@ -477,21 +477,21 @@ export const actions: Record<string, string> = {
   feesP:
     "Reconcile the books in public|Сверить книги публично|Võrdle arveid avalikult",
   feesQ:
-    "Settle the account privately|Сверить книги втайне|Lahenda arve nelja silma all",
+    "Settle the account privately|Сверить книги втайне|Õienda arve nelja silma all",
   synthesis: "Compare the two hands|Сравнить два почерка|Võrdle kaht käekirja",
-  endP: "Read the amended register aloud|Прочесть исправленную книгу вслух|Loe parandatud kannet ette",
+  endP: "Read the amended register aloud|Прочесть исправленную книгу вслух|Loe parandatud kanne ette",
   endQ: "Return the letters to the households|Вернуть письма семьям|Tagasta kirjad peredele",
   endS: "Seal your deposition|Запечатать показание|Pitseeri oma tunnistus",
   witnessCopy:
-    "Witness Ada’s first amended entry|Засвидетельствовать первую поправку Ады|Tunnista Ada esimest parandatud kannet",
+    "Witness Ada’s first amended entry|Засвидетельствовать первую поправку Ады|Ole Ada esimese paranduse tunnistaja",
   familyRead:
-    "Read a letter at Alma’s kitchen table|Прочесть письмо за столом Альмы|Loe kiri Alma köögilauas ette",
+    "Read a letter at Alma’s kitchen table|Прочесть письмо за столом Альмы|Loe kiri Alma köögilaua taga ette",
   consultArchive:
     "Open the coffer with both witnesses|Открыть ларец при двух свидетелях|Ava kirst mõlema tunnistaja juuresolekul",
   sitother: "Take the hearth seat|Сесть у очага|Istu kolde juurde",
-  millSteps: "Climb to the wheel room|Подняться к колесу|Tõuse rattaruumi",
+  millSteps: "Climb to the wheel room|Подняться к колесу|Roni rattaruumi",
   innSteps:
-    "Climb to the Black Stag|Подняться в трактир|Tõuse Musta Hirve kõrtsi",
+    "Climb to the Black Stag|Подняться в трактир|Mine üles Musta Hirve kõrtsi",
   twoKeys:
     "Bring the two archive witnesses together|Собрать двух архивных свидетелей|Kutsu kaks arhiivitunnistajat kokku",
   aftermath:
@@ -503,7 +503,7 @@ export const actions: Record<string, string> = {
   passage: "Take the cellar passage|Пройти через подвал|Mine keldrikäiku",
   sit: "Sit under the eaves|Сесть под навесом|Istu räästa alla",
   room: "Make room on the bench|Подвинуться на скамье|Tee pingil ruumi",
-  pole: "Hold the wet awning pole|Подержать стойку тента|Hoia märga varjuposti",
+  pole: "Hold the wet awning pole|Подержать стойку тента|Hoia märga varikatuse posti",
   beat: "Keep time|Подхватить ритм|Löö takti",
   sketch: "Sketch this view|Зарисовать вид|Visanda vaade",
   trace:
@@ -1280,14 +1280,31 @@ export function guidance(s: State) {
   return !has(s, "voice")
     ? "Marta is expecting you at the mortuary, east of the cathedral.|Марта ждёт в покойницкой к востоку от собора.|Marta ootab sind surnukambris, toomkirikust idas."
     : !f.purse
-      ? "The split wheel is also carved on the old mill, across the western bridge.|Расколотое колесо вырезано и на старой мельнице за западным мостом.|Lõhestatud ratas on ka vanal veskil üle läänesilla."
+      ? "The split wheel is also carved on the old mill, across the western bridge.|Расколотое колесо вырезано и на старой мельнице за западным мостом.|Lõhestatud ratas on nikerdatud ka vanale veskile läänesilla taga."
       : !f.oren
         ? "The hall keeps the burial book and copies of the mill accounts.|В ратуше хранят погребальную книгу и копии мельничных счетов.|Raekojas on matuseraamat ja veskiarvete ärakirjad."
         : !f.fees
           ? "Alma has two receipts for one burial. Compare her tally or the counterfoils at the hall.|У Альмы две расписки за одни похороны. Сверь её бирку или корешки в ратуше.|Almal on ühe matuse kohta kaks kviitungit. Võrdle tema pügalpulka või rae kviitungikontse."
           : !f.synthesis
-            ? "A primer waits in your lodging. Henrik remembers the old reader. Compare the hand with your tally at your desk.|Дома лежит букварь. Хенрик помнит прежнего чтеца. Сравни почерк с насечками за своим столом.|Korteris on aabits. Henrik mäletab ettelugejat. Võrdle oma laual kirja ja pliimärki."
+            ? "A primer waits in your lodging. Henrik remembers the old reader. Compare the hand with your tally at your desk.|Дома лежит букварь. Хенрик помнит прежнего чтеца. Сравни почерк с насечками за своим столом.|Korteris on aabits. Henrik mäletab ettelugejat. Võrdle oma laua taga käekirja pliimärgiga."
             : !f.finale
               ? "Bring your findings to the hall. Choose whose words enter the record.|Отнеси выводы в ратушу. Реши, чьи слова записать.|Vii järeldused raekotta. Otsusta, kelle sõnad kirja lähevad."
               : "The next market day brings the town’s answer.|Следующий базарный день принесёт ответ города.|Järgmine turupäev toob linna vastuse.";
+}
+/** The building the next step points to, if it is one place (for the on-screen pointer). */
+export function goalPlace(s: State): string | null {
+  const f = s.flags;
+  return !has(s, "voice")
+    ? "mortuary"
+    : !f.purse
+      ? "mill"
+      : !f.oren
+        ? "hall"
+        : !f.fees
+          ? null
+          : !f.synthesis
+            ? "lodgings"
+            : !f.finale
+              ? "hall"
+              : null;
 }

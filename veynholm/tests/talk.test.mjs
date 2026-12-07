@@ -6,6 +6,8 @@ import { records } from "../src/internal/records.ts";
 import { sheets } from "../src/people.ts";
 import {
   suggestions,
+  chatKey,
+  cluesHeard,
   answer,
   greeting,
   markAsked,
@@ -132,7 +134,10 @@ test("no suggestion mentions the word, before or after the testimony", () => {
 test("suggestions come from the sheet and drop what was asked", () => {
   let s = at("cathedral", 4);
   const first = suggestions(4, s);
-  assert.equal(first.length, 4);
+  // Useful questions, then "Chat a while", then the journal entry picker.
+  assert.ok(first.length >= 3);
+  assert.equal(first.at(-2).key, "chat");
+  assert.notEqual(first[0].key, "chat");
   assert.notDeepEqual(
     first.map((q) => q.label),
     suggestions(1, at("mill", 1)).map((q) => q.label),
@@ -323,4 +328,27 @@ test("the voice list covers the lines worth hearing", () => {
   for (const id of produced) assert.ok(trio(approved[id].text), id);
   assert.equal(approved.oren.voice, 6);
   assert.ok(Object.values(approved).every((v) => v.voice >= 0 && v.voice <= 6));
+});
+
+test("small talk sits behind one chat button and never repeats until all is said", () => {
+  let s = at("cathedral", 4);
+  for (const q of suggestions(4, s))
+    assert.ok(!["work", "rain", "dry", "wind", "evening", "habit"].includes(q.key));
+  const seen = [];
+  for (let i = 0; i < 7; i++) {
+    const k = chatKey(4, s);
+    assert.ok(!seen.includes(k), "repeated " + k);
+    seen.push(k);
+    s = apply(s, { k: "asked", v: k });
+  }
+  assert.ok(chatKey(4, s));
+});
+
+test("a fact told is listed as a clue heard", () => {
+  let s = at("cathedral", 4);
+  const q = suggestions(4, s).find((x) => x.key.startsWith("fact:"));
+  if (!q) return;
+  s = apply(s, { k: "asked", v: q.key });
+  assert.equal(cluesHeard(s).length, 1);
+  assert.equal(cluesHeard(s)[0][0], 4);
 });

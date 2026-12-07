@@ -9,19 +9,19 @@ export const records: Record<string, [string, string, string, string]> = {
   swatch: [
     "Record|Запись|Ürik",
     "A teaching swatch|Учебный лоскут|Õppelapp",
-    "On a strip dated 1338, Nele taught her daughter a red backstitch. The reader wrote her words along the hem while she worked. The same two cuts mark a pause.|На лоскуте 1338 года Неле учила дочь красному стежку. Чтец записал её слова по кромке, пока она работала. Пауза отмечена двумя насечками.|1338. aasta lapil õpetas Nele tütrele punast tikkpistet. Ettelugeja pani tema sõnad töö ajal palistusele kirja. Kaks sälku tähistavad pausi.",
+    "On a strip dated 1338, Nele taught her daughter a red backstitch. The reader wrote her words along the hem while she worked. The same two cuts mark a pause.|На лоскуте 1338 года Неле учила дочь красному стежку. Чтец записал её слова по кромке, пока она работала. Пауза отмечена двумя насечками.|1338. aasta lapil õpetas Nele tütrele punast tikkpistet. Ettelugeja pani tema sõnad töö ajal palistusele kirja. Samad kaks sälku tähistavad pausi.",
     "weaver",
   ],
   letter: [
     "Record|Запись|Ürik",
     "Council letter|Письмо совета|Raekiri",
-    "Attend the dead at Veynholm. Report to Marta. The council entrusts no household money to its physician without a witnessed receipt.|Осматривай умерших в Вейнхольме. Явись к Марте. Совет не доверяет лекарю семейных денег без расписки при свидетеле.|Teenista Veynholmi surnuid. Anna end Martale teada. Arst võtab pere raha vastu üksnes tunnistajaga kviitungi alusel.",
+    "Attend the dead at Veynholm. Report to Marta. The council entrusts no household money to its physician without a witnessed receipt.|Осматривай умерших в Вейнхольме. Явись к Марте. Совет не доверяет лекарю семейных денег без расписки при свидетеле.|Hoolitse Veynholmi surnute eest. Ilmu Marta juurde. Raad ei usalda arstile pere raha tunnistatud kviitungita.",
     "council",
   ],
   list: [
     "Record|Запись|Ürik",
     "Unclaimed estates|Невостребованное имущество|Nõudmata vara",
-    "Oren, mill hand. Effects: a split-wheel tally, one linen coat. Awaiting collection.|Орен, мельничный работник. Бирка с расколотым колесом, полотняная куртка. Ожидают выдачи.|Oren, veskitööline. Lõhestatud rattaga märk, linane kuub. Ootavad üleandmist.",
+    "Oren, mill hand. Effects: a split-wheel tally, one linen coat. Awaiting collection.|Орен, мельничный работник. Бирка с расколотым колесом, полотняная куртка. Ожидают выдачи.|Oren, veskitööline. Vara: lõhestatud rattaga märk, linane kuub. Ootab väljaandmist.",
     "clerk",
   ],
   voice: [
@@ -45,7 +45,7 @@ export const records: Record<string, [string, string, string, string]> = {
   wage: [
     "Record|Запись|Ürik",
     "Wage roll|Платёжная ведомость|Palgaleht",
-    "Spring 1339. Ansel: four days at the wheel. Collected against a forked mark.|Весна 1339 года. Ансель: четыре дня у колеса. Получено под знаком развилки.|1339. aasta kevad. Ansel: neli päeva rattal. Vastu võetud hargimärgiga.",
+    "Spring 1339. Ansel: four days at the wheel. Collected against a forked mark.|Весна 1339 года. Ансель: четыре дня у колеса. Получено под знаком развилки.|1339. aasta kevad. Ansel: neli päeva ratta juures. Kätte saadud hargimärgi vastu.",
     "millbook",
   ],
   family: [
@@ -56,32 +56,32 @@ export const records: Record<string, [string, string, string, string]> = {
   ],
   rota: [
     "Record|Запись|Ürik",
-    "Hospice rota|Список дежурств|Hospiitsi kord",
-    "Alongside a loaf and two unrelated members’ marks: “My brother will bring the bread.”|Рядом с хлебом и знаками двух неродственных членов общины: «Брат принесёт хлеб».|Leiva ja kahe eri perest liikme märgi kõrval: „Vend toob leiva.”",
+    "Hospice rota|Список дежурств|Hospiitsi valvekord",
+    "Alongside a loaf and two unrelated members’ marks: “My brother will bring the bread.”|Рядом с хлебом и знаками двух неродственных членов общины: «Брат принесёт хлеб».|Leiva ja kahe eri pere liikme märgi kõrval: „Vend toob leiva.”",
     "housebook",
   ],
   custom: [
     "Testimony|Свидетельство|Ütlus",
-    "Collection custom|Порядок выдачи|Vastuvõtmise tava",
+    "Collection custom|Порядок выдачи|Väljavõtmise tava",
     "Ivo: “A widow could draw a dead man’s wages. She made her own mark.”|Иво: «Вдова могла получить плату за умершего. Ставила свой знак».|Ivo: „Lesk võis surnu palga välja võtta. Ta jättis oma märgi.”",
     "ivo",
   ],
   receipt: [
     "Record|Запись|Ürik",
     "Forked receipt|Расписка с развилкой|Hargimärgiga kviitung",
-    "Alma received four days’ wages in Ansel’s name. Her forked mark crosses the fold.|Альма получила плату за четыре дня на имя Анселя. Знак развилки пересекает сгиб.|Alma võttis Anseli nime all vastu nelja päeva palga. Hargimärk ulatub üle voldi.",
+    "Alma received four days’ wages in Ansel’s name. Her forked mark crosses the fold.|Альма получила плату за четыре дня на имя Анселя. Знак развилки пересекает сгиб.|Alma võttis Anseli nimel vastu nelja päeva palga. Hargimärk ulatub üle voldi.",
     "alma",
   ],
   repair: [
     "Record|Запись|Ürik",
     "Wheel repair bill|Счёт за колесо|Rattaparanduse arve",
-    "1338: seven pennies advanced from the bread chest for the old wheel. Oren promises repayment to its keeper.|1338: из хлебного ларя выдано семь пенни на старое колесо. Орен обещает вернуть их хранителю.|1338: leivakirstust anti vanale rattale seitse penni. Oren lubab need hoidjale tagastada.",
+    "1338: seven pennies advanced from the bread chest for the old wheel. Oren promises repayment to its keeper.|1338: из хлебного ларя выдано семь пенни на старое колесо. Орен обещает вернуть их хранителю.|1338: leivakirstust anti vana ratta jaoks seitse penni. Oren lubab need hoidjale tagastada.",
     "builder",
   ],
   tie: [
     "Observation|Наблюдение|Vaatlus",
     "Fresh flax|Свежий лён|Värske lina",
-    "The purse cord is this autumn’s undyed flax. Eda cut it for Oren three days ago.|На кошеле некрашеный лён этой осени. Эда отрезала его Орену три дня назад.|Kotiköis on selle sügise värvimata linast. Eda lõikas selle Orenile kolm päeva tagasi.",
+    "The purse cord is this autumn’s undyed flax. Eda cut it for Oren three days ago.|На кошеле некрашеный лён этой осени. Эда отрезала его Орену три дня назад.|Kukrupael on tänavusest värvimata linast. Eda lõikas selle Orenile kolm päeva tagasi.",
     "flax",
   ],
   doors: [
@@ -117,7 +117,7 @@ export const records: Record<string, [string, string, string, string]> = {
   books: [
     "Record|Запись|Ürik",
     "Counterfoils|Корешки расписок|Kviitungikontsud",
-    "Two receipts read “Alma, three pennies”. Both have the same torn corner. Only one payment appears in the balance.|На двух расписках «Альма, три пенни». У обеих один рваный угол. В итоге учтён один платёж.|Kahel kviitungil on „Alma, kolm penni”. Mõlemal sama rebitud nurk. Saldos on üks makse.",
+    "Two receipts read “Alma, three pennies”. Both have the same torn corner. Only one payment appears in the balance.|На двух расписках «Альма, три пенни». У обеих один рваный угол. В итоге учтён один платёж.|Kahel kviitungil on „Alma, kolm penni”. Mõlemal sama rebitud nurk. Saldos on ainult üks makse.",
     "counter",
   ],
   halves: [
@@ -135,13 +135,13 @@ export const records: Record<string, [string, string, string, string]> = {
   memory: [
     "Testimony|Свидетельство|Ütlus",
     "A reader remembers|Воспоминание чтеца|Ettelugeja mälestus",
-    "Henrik: “You read us our words before the flood work. When your thumb moved, you knew the next line. Oren walked home that night.”|Хенрик: «Ты читал нам наши слова до работы в паводок. Вёл пальцем и вспоминал строку. В тот вечер Орен ушёл домой».|Henrik: „Sa lugesid meile meie sõnu enne tulvatöid. Pöidla liikudes meenus järgmine rida. Oren läks tol õhtul koju.”",
+    "Henrik: “You read us our words before the flood work. When your thumb moved, you knew the next line. Oren walked home that night.”|Хенрик: «Ты читал нам наши слова до работы в паводок. Вёл пальцем и вспоминал строку. В тот вечер Орен ушёл домой».|Henrik: „Sa lugesid meile meie sõnu enne tulvatöid. Kui su pöial liikus, teadsid järgmist rida. Oren läks tol õhtul koju.”",
     "henrik",
   ],
   oath: [
     "Record|Запись|Ürik",
     "Council oath|Присяга совету|Raevanne",
-    "Your signature binds the reader to keep living testimony separate from burial entries. The old book lost its dated flyleaf in the flood.|Твоя подпись обязывает чтеца отделять слова живых от записей о погребении. Датированный лист старой книги унёс паводок.|Su allkiri kohustab elavate ütlusi matusekannetest lahus hoidma. Tulv viis vana raamatu kuupäevadega eestlehe.",
+    "Your signature binds the reader to keep living testimony separate from burial entries. The old book lost its dated flyleaf in the flood.|Твоя подпись обязывает чтеца отделять слова живых от записей о погребении. Датированный лист старой книги унёс паводок.|Su allkiri kohustab ettelugejat hoidma elavate ütlusi matusekannetest lahus. Tulv viis vana raamatu dateeritud eeslehe.",
     "council",
   ],
 };

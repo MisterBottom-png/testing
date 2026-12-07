@@ -5,7 +5,7 @@ export function tr(value: Text, lang: Lang = "en") {
   return parts[{ en: 0, ru: 1, et: 2 }[lang]] ?? parts[0];
 }
 export const confession =
-  "I buried the money beneath the mill. Tell my brother I am sorry.|Я закопал деньги под мельницей. Передай брату, что я прошу прощения.|Ma matsin raha veski alla. Ütle vennale, et palun andeks.";
+  "I buried the money beneath the mill. Tell my brother I am sorry.|Я закопал деньги под мельницей. Передай брату, что я прошу прощения.|Ma matsin raha veski alla. Ütle vennale, et ma palun andeks.";
 export const bread =
   "My brother will bring the bread.|Брат принесёт хлеб.|Vend toob leiva.";
 export type Site = {
@@ -63,7 +63,7 @@ const rows: [string, Text, number, number, number, string, Text][] = [
     -74,
     4,
     "bell",
-    "A bell rope ends in a knot polished smooth by palms.|Колокольная верёвка кончается гладким от рук узлом.|Kellaköie sõlm on pihkudest siledaks kulunud.",
+    "A bell rope ends in a knot polished smooth by palms.|Колокольная верёвка кончается гладким от рук узлом.|Kellaköie sõlm on kätes siledaks kulunud.",
   ],
   [
     "lodgings",
@@ -72,7 +72,7 @@ const rows: [string, Text, number, number, number, string, Text][] = [
     40,
     18,
     "desk",
-    "The desk has a shallow drawer. A folded letter fits the hollow exactly.|В столе мелкий ящик. Сложенное письмо точно входит в углубление.|Laua madalasse sahtlisse mahub täpselt kokkuvolditud kiri.",
+    "The desk has a shallow drawer. A folded letter fits the hollow exactly.|В столе мелкий ящик. Сложенное письмо точно входит в углубление.|Laua madalasse sahtlisse mahub kokkuvolditud kiri täpselt.",
   ],
   [
     "apothecary",
@@ -94,7 +94,7 @@ const rows: [string, Text, number, number, number, string, Text][] = [
   ],
   [
     "cooper",
-    "Cooper’s Yard|Бондарный двор|Pütsepa õu",
+    "Cooper’s Yard|Бондарный двор|Püttsepa õu",
     -18,
     19,
     8,
@@ -108,7 +108,7 @@ const rows: [string, Text, number, number, number, string, Text][] = [
     -28,
     9,
     "oven",
-    "The loaves cool beneath a cloth stitched with ears of rye.|Караваи остывают под полотном с вышитыми колосьями.|Leivad jahtuvad rukkipäid täis tikitud lapi all.",
+    "The loaves cool beneath a cloth stitched with ears of rye.|Караваи остывают под полотном с вышитыми колосьями.|Leivad jahtuvad rukkipeadega tikitud rätiku all.",
   ],
   [
     "weaver",
@@ -135,7 +135,7 @@ const rows: [string, Text, number, number, number, string, Text][] = [
     -49,
     12,
     "desk",
-    "Sheets hang from a line, their dry corners lifting in the draught.|Листы сушатся на бечёвке, углы поднимает сквозняк.|Lehed ripuvad nööril, kuivad nurgad tuules liikumas.",
+    "Sheets hang from a line, their dry corners lifting in the draught.|Листы сушатся на бечёвке, углы поднимает сквозняк.|Lehed ripuvad nööril, kuivad nurgad liiguvad tõmbetuules.",
   ],
   [
     "guild",
@@ -153,7 +153,7 @@ const rows: [string, Text, number, number, number, string, Text][] = [
     46,
     14,
     "cloth",
-    "Someone has mended the same sleeve with three colours of thread.|Один рукав заштопан нитками трёх цветов.|Sama käist on lapitud kolme värvi lõngaga.",
+    "Someone has mended the same sleeve with three colours of thread.|Один рукав заштопан нитками трёх цветов.|Sama käist on lapitud kolme värvi niidiga.",
   ],
   [
     "ferry",
@@ -218,13 +218,13 @@ export const castRows = [
   [
     "Marta",
     "Attendant|Смотрительница|Talitaja",
-    "Tell me which words are his and which are yours.|Скажи, какие слова его, а какие твои.|Ütle, millised sõnad on tema ja millised sinu.",
+    "Tell me which words are his and which are yours.|Скажи, какие слова его, а какие твои.|Ütle, millised sõnad on tema omad ja millised sinu.",
     "mortuary",
   ],
   [
     "Eda",
-    "Mill keeper|Мельничиха|Veskiemanda",
-    "Flour takes a mark better than wax. Mind your sleeves.|Мука держит оттиск лучше воска. Береги рукава.|Jahu hoiab jälge paremini kui vaha. Hoia käiseid.",
+    "Mill keeper|Мельничиха|Veskiemand",
+    "Flour takes a mark better than wax. Mind your sleeves.|Мука держит оттиск лучше воска. Береги рукава.|Jahu hoiab jälge paremini kui vaha. Hoia käised eemal.",
     "mill",
   ],
   [
@@ -298,7 +298,7 @@ export const castRows = [
   [
     "Jaan",
     "Ferryman|Паромщик|Parvemees",
-    "The river charges for both directions.|Река берёт плату в обе стороны.|Jõgi küsib tasu mõlemal suunal.",
+    "The river charges for both directions.|Река берёт плату в обе стороны.|Jõgi küsib tasu mõlemas suunas.",
     "ferry",
   ],
   [
@@ -364,7 +364,7 @@ export const castRows = [
   [
     "Ilse",
     "Washerwoman|Прачка|Pesunaine",
-    "Wind saves me a morning of wringing.|Ветер экономит утро отжима.|Tuul säästab mulle hommiku väänamist.",
+    "Wind saves me a morning of wringing.|Ветер экономит утро отжима.|Tuul säästab mind hommikusest väänamisest.",
     "bath",
   ],
   [
@@ -388,7 +388,7 @@ export const castRows = [
   [
     "Silja",
     "Bell founder|Литейщица|Kellavalaja",
-    "Listen after the note ends.|Слушай после того, как звук стихнет.|Kuula pärast noodi lõppu.",
+    "Listen after the note ends.|Слушай после того, как звук стихнет.|Kuula, kui heli on vaibunud.",
     "house",
   ],
   [
@@ -407,7 +407,7 @@ export const cast = castRows.map(([name, role, line, home], id) => ({
 }));
 
 export const secondLine =
-  "Leave the red stitch in. My girl knows my work by the wrong side.|Оставь красный стежок. Дочка узнает мою работу с изнанки.|Jäta punane piste alles. Mu tütar tunneb mu tööd pahemalt poolt.";
+  "Leave the red stitch in. My girl knows my work by the wrong side.|Оставь красный стежок. Дочка узнает мою работу с изнанки.|Jäta punane piste alles. Mu tütar tunneb mu töö pahupoolelt ära.";
 /** Named street areas, for the place label. First match wins; rectangles in world x/z. */
 export const areas: { id: string; name: Text; x0: number; x1: number; z0: number; z1: number }[] = [
   { id: "churchyard", name: "Churchyard|Погост|Kirikuaed", x0: -40, x1: -17, z0: -88, z1: -61 },

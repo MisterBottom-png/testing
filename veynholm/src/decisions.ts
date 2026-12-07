@@ -196,11 +196,11 @@ export const decisionPoints: Record<string, DecisionPoint> = {
       refuse: "Decline to make the introduction.",
     },
     lines: {
-      fee: "“Two pennies, and I will seat you at her table.”|«Два пенни — и я посажу тебя за её стол».|„Kaks penni ja ma panen su tema lauda istuma.”",
+      fee: "“Two pennies, and I will seat you at her table.”|«Два пенни — и я посажу тебя за её стол».|„Kaks penni ja ma panen su tema laua taha istuma.”",
       favour:
-        "“Keep your coin. Carry a basket to the bakery for me, and I will introduce you.”|«Оставь деньги себе. Отнеси для меня корзину в пекарню — и я вас познакомлю».|„Hoia oma raha. Vii minu eest üks korv pagariäri, siis tutvustan teid.”",
+        "“Keep your coin. Carry a basket to the bakery for me, and I will introduce you.”|«Оставь деньги себе. Отнеси для меня корзину в пекарню — и я вас познакомлю».|„Hoia oma raha. Vii minu eest üks korv pagari juurde, siis tutvustan teid.”",
       refuse:
-        "“I seat guests. I do not hand them to one another.”|«Я рассаживаю гостей, а не свожу их друг с другом».|„Mina panen külalisi istuma, mitte ei vii neid kokku.”",
+        "“I seat guests. I do not hand them to one another.”|«Я рассаживаю гостей, а не свожу их друг с другом».|„Mina juhatan külalised lauda, kokku ma neid ei vii.”",
     },
     trigger: "Inn, talking to Anu: the player picks the introduction action.",
   },

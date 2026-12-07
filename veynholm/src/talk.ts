@@ -35,6 +35,7 @@ export const labels = {
   habit: "What’s that you’re doing?|Что это ты делаешь?|Mis sa seal teed?",
   entry:
     "Ask about a journal entry|Спросить о записи из дневника|Küsi päeviku sissekande kohta",
+  chat: "Chat a while|Поболтать|Ajame juttu",
 };
 /** "And Leena?" in every language; nominative only, so no case endings. */
 export const personAsk = (n: number) =>
@@ -52,7 +53,7 @@ export const placeAsk: Record<string, Text> = {
   lodgings: "And my lodgings?|А моё жильё?|Aga minu korter?",
   apothecary: "And the apothecary?|А аптека?|Aga apteek?",
   bath: "And the bathhouse?|А баня?|Aga saun?",
-  cooper: "And the cooper’s yard?|А бондарный двор?|Aga pütsepa õu?",
+  cooper: "And the cooper’s yard?|А бондарный двор?|Aga püttsepa õu?",
   bakery: "And the bread oven?|А пекарня?|Aga leivaahi?",
   weaver: "And the weaver’s house?|А дом ткачихи?|Aga kuduja maja?",
   house: "And the House of the Lamp?|А Дом лампады?|Aga Lambikoda?",
@@ -72,7 +73,7 @@ export const kept: Record<string, Text> = {
     "The burial register? The archive has it by day, and a copy sits on the hall shelf.|Погребальная книга? Днём она в архиве, а копия — на полке в ратуше.|Matuseraamat? Päeval on see arhiivis, ärakiri on raekoja riiulil.",
   wage: "The wage roll? At the mill, and a copy on the hall shelf.|Ведомость? На мельнице, и копия на полке в ратуше.|Palgaleht? Veskis, ärakiri on raekoja riiulil.",
   family:
-    "That letter? On the hall shelf with the others left for collection. The baker has a copy.|Это письмо? На полке в ратуше, с другими невостребованными. Копия есть у пекаря.|See kiri? Raekoja riiulil koos teistega, mis on järele jäetud. Pagaril on ärakiri.",
+    "That letter? On the hall shelf with the others left for collection. The baker has a copy.|Это письмо? На полке в ратуше, с другими невостребованными. Копия есть у пекаря.|See kiri? Raekoja riiulil teiste järeletulemata kirjade seas. Pagaril on ärakiri.",
   rota: "The hospice rota? By the hospice counter in the hall, and at the House of the Lamp.|Список дежурств? У стола приюта в ратуше и в Доме лампады.|Hospiitsi kord? Raekoja hospiitsileti juures ja Lambikojas.",
   custom:
     "Ask Ivo at the cathedral. He knows the old customs.|Спроси Иво в соборе. Он знает старые обычаи.|Küsi Ivolt toomkirikus. Tema teab vanu tavasid.",
@@ -81,18 +82,18 @@ export const kept: Record<string, Text> = {
   repair:
     "Repair bills are at the hall. The mill keeps its own.|Счета за починку — в ратуше. У мельницы свои.|Parandusarved on raekojas. Veskil on omad.",
   doors:
-    "Door plans? The hall has the town copies. Bert keeps the rest.|Чертежи дверей? Городские копии в ратуше. Остальные у Берта.|Uksejoonised? Linna ärakirjad on raekojas. Ülejäänud on Berdi käes.",
+    "Door plans? The hall has the town copies. Bert keeps the rest.|Чертежи дверей? Городские копии в ратуше. Остальные у Берта.|Uksejoonised? Linna ärakirjad on raekojas. Ülejäänud on Berti käes.",
 };
 /** Authored lines used at pivotal points. Approved for voice in voicelines.ts. */
 export const pivot = {
   tomasWritten:
-    "I will answer that in writing, to a signed question. Here is the form.|Отвечу на это письменно, на подписанный вопрос. Вот бланк.|Vastan sellele kirjalikult, allkirjastatud küsimusele. Siin on vorm.",
+    "I will answer that in writing, to a signed question. Here is the form.|Отвечу на это письменно, на подписанный вопрос. Вот бланк.|Vastan kirjalikult, kui küsimus on allkirjastatud. Siin on vorm.",
   tomasComplaint:
     "Then sign a complaint. I do not answer accusations across my own counter.|Тогда подпиши жалобу. На обвинения через собственный стол я не отвечаю.|Siis kirjuta kaebusele alla. Oma leti tagant süüdistustele ma ei vasta.",
   tomasCorrected:
     "The correction is entered beside the old line. Both stay. That is how a book stays honest.|Исправление внесено рядом со старой строкой. Обе остаются. Так книга остаётся честной.|Parandus on kantud vana rea kõrvale. Mõlemad jäävad. Nii jääb raamat ausaks.",
   martaWrite:
-    "What shall I write in the register? His words, or only the tally?|Что мне записать в книгу? Его слова или только бирку?|Mida ma raamatusse kirjutan? Tema sõnu või ainult märgi?",
+    "What shall I write in the register? His words, or only the tally?|Что мне записать в книгу? Его слова или только бирку?|Mis ma raamatusse kirjutan? Tema sõnad või ainult märgi?",
 };
 const generic = {
   self: "That’s me. Ask me something else.|Это я. Спроси что-нибудь другое.|See olen mina. Küsi midagi muud.",
@@ -104,11 +105,11 @@ const generic = {
   trust:
     "Ask me another day. I don’t know you well enough yet.|Спроси в другой день. Я тебя ещё мало знаю.|Küsi mõni teine päev. Ma ei tunne sind veel piisavalt.",
   notYet:
-    "I’ve nothing to say about that yet.|Об этом мне пока нечего сказать.|Sellest pole mul veel midagi öelda.",
+    "I’ve nothing to say about that yet.|Об этом мне пока нечего сказать.|Selle kohta pole mul veel midagi öelda.",
   habit:
     "This? Nothing. A habit.|Это? Да так. Привычка.|See? Ei midagi. Harjumus.",
   entry: [
-    "I can read the date, not the meaning. Ask someone who keeps books.|Дату я прочту, а смысл — нет. Спроси того, кто ведёт книги.|Kuupäeva loen, tähendust mitte. Küsi kelleltki, kes raamatuid peab.",
+    "I can read the date, not the meaning. Ask someone who keeps books.|Дату я прочту, а смысл — нет. Спроси того, кто ведёт книги.|Kuupäeva loen, tähendust mitte. Küsi kelleltki, kes raamatut peab.",
     "That’s not my trade. I won’t pretend it is.|Это не моё ремесло. Притворяться не стану.|See pole minu amet. Ma ei hakka teesklema.",
     "I’ve nothing to add to that. Truly.|Мне нечего к этому добавить. Правда.|Mul pole sellele midagi lisada. Tõesti.",
   ],
@@ -197,10 +198,12 @@ export function weatherKey(s: State) {
 }
 
 /**
- * Up to three suggested questions from the resident's sheet, minus those
- * already asked this game (flags `asked/<id>/<key>` plus `asked`), then the
- * "Ask about a journal entry" entry (key "entry"; the UI opens its picker).
- * Never mentions a kinship word.
+ * The questions worth asking now: up to three from the resident's sheet that
+ * tell the player something (facts first; a person or place question only
+ * when there is no fact to ask), minus those already asked this game (flags
+ * `asked/<id>/<key>` plus `asked`). Then "Chat a while" (key "chat": small
+ * talk, see chatKey) and last "Ask about a journal entry" (key "entry"; the UI
+ * opens its picker). Never mentions a kinship word.
  */
 export function suggestions(
   id: number,
@@ -218,24 +221,52 @@ export function suggestions(
         after(s, r.after) &&
         (r.trust ?? 0) <= trustOf(id, s),
     );
-    const w = weatherKey(s);
-    const pool: Suggestion[] = [
-      ...open.slice(0, 1).map((r) => ({ key: "fact:" + r.id, label: r.ask! })),
-      { key: "work", label: labels.work },
-      { key: "know0", label: personAsk(sh.knows[0][0]) },
-      { key: "place", label: placeAsk[sh.place[0]] ?? labels.work },
-      { key: w, label: labels[w as "rain"] },
-      { key: "know1", label: personAsk(sh.knows[1][0]) },
-      { key: "refuse", label: sh.refuse.topic },
-      ...open.slice(1).map((r) => ({ key: "fact:" + r.id, label: r.ask! })),
-      { key: "habit", label: labels.habit },
-    ];
-    for (const q of pool) {
-      if (out.length >= 3) break;
-      if (!done.has(q.key)) out.push(q);
+    out.push(...open.slice(0, 3).map((r) => ({ key: "fact:" + r.id, label: r.ask! })));
+    if (!out.length) {
+      const lead = [
+        { key: "know0", label: personAsk(sh.knows[0][0]) },
+        { key: "place", label: placeAsk[sh.place[0]] ?? labels.work },
+        { key: "know1", label: personAsk(sh.knows[1][0]) },
+      ].find((q) => !done.has(q.key));
+      if (lead) out.push(lead);
     }
+    out.push({ key: "chat", label: labels.chat });
   }
   out.push({ key: "entry", label: labels.entry });
+  return out;
+}
+
+/**
+ * The small-talk question "Chat a while" stands for: the first not yet asked
+ * of work, the weather or hour, a person, the place, the topic they avoid and
+ * their habit; once all are asked, the weather or hour again.
+ */
+export function chatKey(id: number, s: State, asked: string[] = []): string {
+  const done = new Set([...asked, ...askedKeys(id, s)]),
+    w = weatherKey(s);
+  return (
+    ["work", w, "know0", "place", "know1", "refuse", "habit"].find(
+      (k) => !done.has(k),
+    ) ?? w
+  );
+}
+
+/** Whether a sheet key is a fact the resident will not tell yet (so it stays askable). */
+export function factWithheld(id: number, key: string, s: State, listeners: number[]) {
+  if (!key.startsWith("fact:")) return false;
+  const r = sheets[id]?.facts.find((f) => f.id === key.slice(5));
+  return !r || !!blocked(r, id, s, listeners);
+}
+
+/** Facts the player has been told this game, newest last: [resident id, text]. */
+export function cluesHeard(s: State): [number, Text][] {
+  const out: [number, Text][] = [];
+  for (const k of Object.keys(s.flags)) {
+    const m = /^asked\/(\d+)\/fact:(.+)$/.exec(k);
+    if (!m) continue;
+    const r = sheets[Number(m[1])]?.facts.find((f) => f.id === m[2]);
+    if (r) out.push([Number(m[1]), r.text]);
+  }
   return out;
 }
 

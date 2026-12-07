@@ -86,8 +86,8 @@ export function unregisterInside() {
 /** Plain description lines for "look:" actions. They never change saved state. */
 export const looks: Record<string, Text> = {
   bench:
-    "Worn smooth where people wait out the rain.|Отполирована теми, кто пережидает дождь.|Kulunud siledaks seal, kus inimesed vihma ootavad.",
-  tub: "Rain drums into it from the awning.|Сюда барабанит дождь с навеса.|Varjualuselt trummeldab vihm sinna sisse.",
+    "Worn smooth where people wait out the rain.|Отполирована теми, кто пережидает дождь.|Siledaks kulunud seal, kus inimesed vihma üle ootavad.",
+  tub: "Rain drums into it from the awning.|Сюда барабанит дождь с навеса.|Varikatuselt trummeldab vihm sinna sisse.",
   stones:
     "A grid scratched into the board, black and white stones.|На доске процарапана сетка, чёрные и белые камешки.|Lauale kraabitud ruudustik, mustad ja valged kivid.",
   window:
@@ -103,7 +103,7 @@ export const looks: Record<string, Text> = {
     "A tin basin and a folded cloth. The water is cold.|Жестяной таз и сложенная ткань. Вода холодная.|Plekist kauss ja kokkuvolditud riie. Vesi on külm.",
   mark: "A mark cut into the wheel housing, split down the middle.|Знак, вырезанный на кожухе колеса, расколот посередине.|Rattakorpusesse lõigatud märk on keskelt lõhki.",
   stone:
-    "One stone by the sluice sits loose in its bed.|Один камень у шлюза неплотно сидит в своём гнезде.|Üks kivi lüüsi ääres istub oma pesas lõdvalt.",
+    "One stone by the sluice sits loose in its bed.|Один камень у шлюза неплотно сидит в своём гнезде.|Üks kivi lüüsi ääres logiseb oma pesas.",
   shelf:
     "The public shelf. Anyone may ask to read what lies here.|Общая полка. Любой может попросить прочесть то, что здесь лежит.|Avalik riiul. Igaüks võib paluda siin olevat lugeda.",
   counter:

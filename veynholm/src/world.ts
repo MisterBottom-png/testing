@@ -907,8 +907,13 @@ export class World {
         (this.keys.has("KeyW") || this.keys.has("ArrowUp") ? 1 : 0) -
         (this.keys.has("KeyS") || this.keys.has("ArrowDown") ? 1 : 0);
     if (!this.paused && !s.chair && (mx || mz)) {
+      // Walk at 3.4 m/s; hold Shift, or push the stick to its edge, to hurry (5.4 m/s).
       const l = Math.max(1, Math.hypot(mx, mz)),
-        d = (dt * 2.05) / l,
+        hurry =
+          this.keys.has("ShiftLeft") ||
+          this.keys.has("ShiftRight") ||
+          Math.hypot(this.move.x, this.move.z) > 0.95,
+        d = (dt * (hurry ? 5.4 : 3.4)) / l,
         dx = (Math.cos(s.yaw) * mx - Math.sin(s.yaw) * mz) * d,
         dz = (-Math.sin(s.yaw) * mx - Math.cos(s.yaw) * mz) * d;
       if (this.allowed(s.x + dx, s.z)) s.x += dx;

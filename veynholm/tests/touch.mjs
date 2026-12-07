@@ -169,7 +169,10 @@ try {
     side = Math.sign(wall.z - marta[2]) || 1;
   await tapWorld([wall.x, 1.6, wall.z + side * 0.4]);
   if (await el("enter").count()) await tap("enter");
-  await page.waitForTimeout(1200);
+  // Entering builds the room: wait for it rather than a fixed time.
+  await page
+    .waitForFunction(() => window.veyWorld.state.inside, null, { timeout: 6000 })
+    .catch(() => {});
   assert.equal((await live()).inside, true);
   console.log("Opened the mortuary door with a tap.");
 

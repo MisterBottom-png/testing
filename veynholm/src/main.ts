@@ -30,6 +30,7 @@ import {
   hour,
   has,
   guidance,
+  goalPlace,
   residents,
   type State,
   type Action,
@@ -38,6 +39,9 @@ import { records } from "./internal/records.ts";
 import { pick, same, Glow, type Aimed } from "./aim.ts";
 import {
   suggestions,
+  chatKey,
+  factWithheld,
+  cluesHeard,
   greeting,
   answer as sheetAnswer,
   askedKeys,
@@ -91,6 +95,8 @@ const settings = {
   dot: true,
   captions: true,
   hints: true,
+  /** Show the next step at the top of the screen, with a pointer. */
+  goal: true,
   travelAny: false,
   low: false,
   /** Detail when "Lower graphics quality" is off: high (sharper, up to 2x) or standard. */
@@ -520,6 +526,29 @@ function passBy() {
   document.querySelector(".hud")?.append(el);
   window.setTimeout(() => el.remove(), 3400);
 }
+/** Turn the next-step pointer toward the goal building and show how far it is. */
+function pointGoal() {
+  const box = document.querySelector<HTMLElement>(".hud .hudgoal");
+  if (!box || !world) return;
+  const arrow = box.querySelector<HTMLElement>(".goalarrow")!,
+    dist = box.querySelector<HTMLElement>(".goaldist")!,
+    id = goalPlace(s),
+    site = id ? sites.find((b) => b.id === id) : null;
+  if (!site || s.inside) {
+    arrow.style.visibility = "hidden";
+    dist.textContent = "";
+    return;
+  }
+  const vx = site.x - s.x,
+    vz = site.z - s.z,
+    fwd = vx * -Math.sin(s.yaw) + vz * -Math.cos(s.yaw),
+    right = vx * Math.cos(s.yaw) + vz * -Math.sin(s.yaw),
+    m = Math.hypot(vx, vz);
+  arrow.style.visibility = "visible";
+  arrow.style.transform = "rotate(" + Math.atan2(right, fwd) + "rad)";
+  dist.textContent = m < 12 ? tx("here|здесь|siin") : Math.round(m) + " m";
+}
+setInterval(pointGoal, 150);
 function hud() {
   const hint =
     s.visited.length < 3 && !movedOnce
@@ -527,6 +556,8 @@ function hud() {
         u("move") +
         " &nbsp; · &nbsp; " +
         u("look") +
+        " &nbsp; · &nbsp; Shift " +
+        tx("hurry|быстрее|kiiremini") +
         "</span>"
       : "";
   return (
@@ -540,7 +571,13 @@ function hud() {
     u(s.weather as "rain") +
     '</div><div class="hudplace">' +
     name() +
-    '</div></div><div class="tools">' +
+    "</div>" +
+    (settings.goal
+      ? '<div class="hudgoal"><i class="goalarrow" aria-hidden="true">↑</i><span>' +
+        tx(guidance(s)) +
+        '</span><b class="goaldist"></b></div>'
+      : "") +
+    '</div><div class="tools">' +
     btn(
       "map",
       "<span>" + u("map") + "</span>",
@@ -723,7 +760,7 @@ function panel(): { title: string; body: string; wide: boolean } {
         check("large", "Large text|Крупный текст|Suur tekst") +
           check(
             "contrast",
-            "High contrast|Высокая контрастность|Suur kontrast",
+            "High contrast|Высокая контрастность|Kõrge kontrastsus",
           ) +
           check(
             "reduced",
@@ -731,13 +768,13 @@ function panel(): { title: string; body: string; wide: boolean } {
           ) +
           check(
             "left",
-            "Left-handed touch layout|Кнопки для левшей|Vasakukäeline paigutus",
+            "Left-handed touch layout|Кнопки для левшей|Paigutus vasakukäelistele",
           ) +
           check("dot", "Centre dot|Точка в центре|Keskpunkt") +
           check("captions", "Sound captions|Подписи звуков|Helikirjeldused") +
           check(
             "hints",
-            "Enable optional journal hints|Подсказки по запросу|Lubatud päevikuvihjed",
+            "Enable optional journal hints|Подсказки по запросу|Luba valikulised päevikuvihjed",
           ) +
           check(
             "travelAny",
@@ -758,7 +795,7 @@ function panel(): { title: string; body: string; wide: boolean } {
           ) +
           check(
             "low",
-            "Lower graphics quality|Низкое качество графики|Madal graafikakvaliteet",
+            "Lower graphics quality|Низкое качество графики|Madalam graafikakvaliteet",
           ) +
           (settings.low
             ? ""
@@ -772,6 +809,10 @@ function panel(): { title: string; body: string; wide: boolean } {
                 .map(([v, n]) => '<option value="' + v + '" ' + (settings.detail === v ? "selected" : "") + ">" + tx(n) + "</option>")
                 .join("") +
               "</select></label>") +
+          check(
+            "goal",
+            "Show the next step on screen|Показывать следующий шаг на экране|Näita järgmist sammu ekraanil",
+          ) +
           check(
             "fps",
             "Show speed (frames per second)|Показывать скорость (кадры в секунду)|Näita kiirust (kaadrit sekundis)",
@@ -798,7 +839,7 @@ function panel(): { title: string; body: string; wide: boolean } {
         ) +
           "<p>" +
           tx(
-            "Fresh speech stops at $0.14. Combined live requests stop before $0.18 per active hour and at the owner’s daily limit.|Новая речь до $0,14. Все вызовы до $0,18 за активный час и в пределах дневного лимита владельца.|Värske kõne piir on $0,14. Kõigi päringute piir on $0,18 aktiivse tunni kohta ja omaniku päevalimiit.",
+            "Fresh speech stops at $0.14. Combined live requests stop before $0.18 per active hour and at the owner’s daily limit.|Новая речь до $0,14. Все вызовы до $0,18 за активный час и в пределах дневного лимита владельца.|Uue kõne piir on $0,14. Kõigi päringute piir on $0,18 aktiivse tunni kohta ja omaniku päevalimiit.",
           ) +
           '</p><p class="inset">' +
           (hostedStatus ? hostedStatusText() : usageText ||
@@ -806,7 +847,7 @@ function panel(): { title: string; body: string; wide: boolean } {
           "</p>" +
           (voiceReason() ? '<p class="muted">' + voiceReason() + "</p>" : "") +
           (hostedStatus?.signedIn && /^[a-f0-9]{64}$/.test(hostedStatus.playerId || "")
-            ? '<p class="muted">' + tx("Your player id|Ваш идентификатор игрока|Sinu mängija tunnus") + ': <code style="user-select:all;word-break:break-all">' + hostedStatus.playerId + "</code></p>"
+            ? '<p class="muted">' + tx("Your player id|Ваш идентификатор игрока|Sinu mängijatunnus") + ': <code style="user-select:all;word-break:break-all">' + hostedStatus.playerId + "</code></p>"
             : "") + (hostedStatus && !hostedStatus.signedIn ? '<a class="row" target="_top" href="/signin-with-chatgpt">' + tx("Sign in for live AI|Войти для доступа к ИИ|Logi sisse tehisaru kasutamiseks") + "</a>" : "") + (lastService ? '<p class="muted">' + tx(lastService) + "</p>" : ""),
       );
     case "controls":
@@ -833,7 +874,7 @@ function panel(): { title: string; body: string; wide: boolean } {
           .join("") +
           "<p>" +
           tx(
-            "On touchscreens, move with the thumb pad and drag the street to look. The map also lets you walk directly to any door.|На сенсорном экране движение слева, обзор касанием улицы. На карте можно выбрать любую дверь.|Puuteseadmel liigu pöidlapadjaga, vaata tänavat lohistades. Kaardilt saad kõndida iga ukse juurde.",
+            "On touchscreens, move with the thumb pad and drag the street to look. The map also lets you walk directly to any door.|На сенсорном экране движение слева, обзор касанием улицы. На карте можно выбрать любую дверь.|Puuteekraanil liigu juhtnupuga, vaata ringi tänavat lohistades. Kaardilt saad kõndida iga ukse juurde.",
           ) +
           "</p>",
       );
@@ -978,7 +1019,7 @@ function panel(): { title: string; body: string; wide: boolean } {
             ? ""
             : '<p class="inset">' +
               tx(
-                "You have not walked there yet. Find it on foot first; after that the map can take you.|Ты ещё не ходил туда пешком. Сначала найди это место сам, потом карта сможет туда отвести.|Sa pole sinna veel jalgsi läinud. Leia see esmalt ise üles, siis viib kaart sind sinna.",
+                "You have not walked there yet. Find it on foot first; after that the map can take you.|Ты ещё не ходил туда пешком. Сначала найди это место сам, потом карта сможет туда отвести.|Sa pole seal veel jalgsi käinud. Leia see esmalt ise üles, siis viib kaart sind sinna.",
               ) +
               "</p>") +
           '<div class="actions">' +
@@ -1011,19 +1052,19 @@ function panel(): { title: string; body: string; wide: boolean } {
           "</p>" +
           row(
             "wait/" + Math.ceil(bell),
-            tx("Next bell|Следующий звон|Järgmine kell"),
+            tx("Next bell|Следующий звон|Järgmise kellalöögini"),
             "clock",
             tm(s.time + bell),
           ) +
           row(
             "wait/" + Math.ceil(dawn),
-            tx("Next morning|Ближайшее утро|Järgmine hommik"),
+            tx("Next morning|Ближайшее утро|Järgmise hommikuni"),
             "sun",
             tm(s.time + dawn),
           ) +
           row(
             "wait/1440",
-            tx("Same time tomorrow|До этого часа завтра|Sama aeg homme"),
+            tx("Same time tomorrow|До этого часа завтра|Homme samal ajal"),
             "moon",
             "24 h",
           ),
@@ -1043,7 +1084,7 @@ function panel(): { title: string; body: string; wide: boolean } {
           esc(personName(s.opponent)) +
           " · " +
           tx(
-            "Take one or two. Whoever takes the last stone loses.|Бери один или два. Кто взял последний — проиграл.|Võta üks või kaks. Viimase võtja kaotab.",
+            "Take one or two. Whoever takes the last stone loses.|Бери один или два. Кто взял последний — проиграл.|Võta üks või kaks. Kes viimase võtab, kaotab.",
           ) +
           '</p><div class="stonepile">' +
           Array.from({ length: s.chips }, () => "<i></i>").join("") +
@@ -1053,7 +1094,7 @@ function panel(): { title: string; body: string; wide: boolean } {
             : tx(
                 s.flags.roundResult === "win"
                   ? "You won the round.|Ты выиграл партию.|Võitsid mängu."
-                  : "Your partner won.|Победа соперника.|Kaaslane võitis.",
+                  : "Your partner won.|Победа соперника.|Vastane võitis.",
               )) +
           '</div><div class="actions">' +
           (s.chips
@@ -1183,7 +1224,7 @@ function marketLine() {
   if (h < 1077)
     return s.flags.pole
       ? "The awning rope holds. Water drums into a tub.|Верёвка держит. Вода барабанит в кадку.|Nöör peab. Vesi trummeldab tünni."
-      : "A spare shaft props the awning. A wet dog noses the tub.|Тент подпёрт оглоблей. Мокрый пёс обнюхивает кадку.|Varuvars toetab varju. Märg koer nuusutab tünni.";
+      : "A spare shaft props the awning. A wet dog noses the tub.|Тент подпёрт оглоблей. Мокрый пёс обнюхивает кадку.|Varuais toetab varikatust. Märg koer nuusutab tünni.";
   if (h < 1095)
     return "The wheel slows. Two wooden cups answer the fiddle’s missing beat.|Колесо замедляется. Две кружки подхватывают ритм скрипки.|Ratas aeglustub. Kaks puukruusi täidavad puuduva takti.";
   return "A dry strip of cobbles marks the cart’s place. The tune has moved to the inn.|На месте телеги сухая полоса мостовой. Напев переместился в трактир.|Käru kohal on kuiv kiviriba. Viis kolis kõrtsi.";
@@ -1208,17 +1249,17 @@ function contextPanel() {
     : s.place === "market"
       ? marketLine()
       : s.place === "gate"
-        ? "A painted hand points north. Leena waits beside a stack of unclaimed bundles.|Нарисованная ладонь указывает на север. Леена ждёт у стопки тюков.|Maalitud käsi näitab põhja. Leena ootab pakkide juures."
+        ? "A painted hand points north. Leena waits beside a stack of unclaimed bundles.|Нарисованная ладонь указывает на север. Леена ждёт у стопки тюков.|Maalitud käsi näitab põhja poole. Leena ootab pakkide juures."
         : s.place === "bridge"
           ? "The boards tremble with the turning wheel.|Доски дрожат в такт колесу.|Lauad värisevad pöörleva ratta taktis."
-          : "Two family stones share a wheel mark.|На двух семейных камнях знак колеса.|Kahel perekivil on ratas.";
+          : "Two family stones share a wheel mark.|На двух семейных камнях знак колеса.|Kahel perekivil on rattamärk.";
   if (s.place === "cooper" && s.weather !== "rain")
     prose =
       day(s) === 1
         ? "A stool rocks outside the workshop.|Табурет качается у мастерской.|Taburet kõigub töökoja ees."
         : day(s) === 2
-          ? "A wedge steadies the stool.|Клин держит табурет.|Kiil hoiab taburetti."
-          : "A child sails a wedge in the gutter. The stool stands level.|Мальчик пускает клин по канаве. Табурет стоит ровно.|Laps ujutab rennis kiilu. Taburet seisab kindlalt.";
+          ? "A wedge steadies the stool.|Клин держит табурет.|Kiil hoiab tabureti paigal."
+          : "A child sails a wedge in the gutter. The stool stands level.|Мальчик пускает клин по канаве. Табурет стоит ровно.|Laps laseb rennis kiilu ujuda. Taburet seisab kindlalt.";
   let body = '<p class="locintro">' + tx(prose) + "</p>";
   if (
     s.flags.finale &&
@@ -1240,14 +1281,14 @@ function contextPanel() {
     body +=
       '<p class="inset">' +
       tx(
-        "Tomas slides a blank complaint across the counter. He will issue copies again after a correction.|Томас подаёт бланк жалобы. Копии вновь выдаст после исправления.|Tomas lükkab kaebuslehe üle laua. Ärakirju annab ta pärast parandust.",
+        "Tomas slides a blank complaint across the counter. He will issue copies again after a correction.|Томас подаёт бланк жалобы. Копии вновь выдаст после исправления.|Tomas lükkab kaebuslehe üle laua. Ärakirju annab ta jälle pärast parandust.",
       ) +
       "</p>";
   if (s.place === "widow" && s.flags.familyMemory)
     body +=
       '<p class="inset">' +
       tx(
-        "Alma remembers whose name stood under the first complaint. She leaves her written account at the door.|Альма помнит подпись под первой жалобой. Письменные показания она оставляет у двери.|Alma mäletab esimese kaebuse allkirja. Kirjaliku ütluse jätab ta uksele.",
+        "Alma remembers whose name stood under the first complaint. She leaves her written account at the door.|Альма помнит подпись под первой жалобой. Письменные показания она оставляет у двери.|Alma mäletab esimese kaebuse allkirja. Kirjaliku ütluse jätab ta ukse juurde.",
       ) +
       "</p>";
   if (s.place === "inn" && s.people.regular >= 3)
@@ -1299,10 +1340,10 @@ function contextPanel() {
 }
 function afterLine() {
   return s.flags.finale === "endP"
-    ? "At Ada’s counter the new register has two columns: “spoken” and “entered”. A widow asks to see both.|В новой книге Ады две графы: «сказано» и «записано». Вдова просит показать обе.|Ada uues raamatus on kaks veergu: „öeldud” ja „kirja pandud”. Lesk küsib mõlemat."
+    ? "At Ada’s counter the new register has two columns: “spoken” and “entered”. A widow asks to see both.|В новой книге Ады две графы: «сказано» и «записано». Вдова просит показать обе.|Ada uues raamatus on kaks veergu: „öeldud” ja „kirja pandud”. Lesk palub mõlemat näha."
     : s.flags.finale === "endQ"
-      ? "Alma reads her letter to one neighbour, then folds it away. The clerk waits outside.|Альма читает письмо одной соседке и прячет его. Писарь ждёт снаружи.|Alma loeb kirja ühele naabrile ja paneb selle ära. Kirjutaja ootab väljas."
-      : "Two stools stand by the archive. A single visitor can read the wrapper but cannot break the seal.|У архива два табурета. Один посетитель может прочесть опись, но не вскрыть печать.|Arhiivi ees on kaks taburetti. Üksik külaline loeb ümbrist, kuid ei ava pitserit.";
+      ? "Alma reads her letter to one neighbour, then folds it away. The clerk waits outside.|Альма читает письмо одной соседке и прячет его. Писарь ждёт снаружи.|Alma loeb kirja ühele naabrile ette ja paneb ära. Kirjutaja ootab väljas."
+      : "Two stools stand by the archive. A single visitor can read the wrapper but cannot break the seal.|У архива два табурета. Один посетитель может прочесть опись, но не вскрыть печать.|Arhiivi ees on kaks taburetti. Üksik külaline saab ümbrist lugeda, kuid mitte pitserit murda.";
 }
 
 function dialoguePanel() {
@@ -1570,6 +1611,29 @@ function journalPanel() {
       '</textarea><div class="actions">' +
       act("notesave", u("save"), true) +
       "</div>";
+  if (tab === "transcript") {
+    const clues = cluesHeard(s);
+    if (clues.length)
+      b +=
+        '<div class="overline">' +
+        tx("Clues heard|Услышанные улики|Kuuldud vihjed") +
+        "</div>" +
+        clues
+          .slice()
+          .reverse()
+          .map(
+            ([p, l]) =>
+              '<div class="inset clue"><small>' +
+              esc(personName(p)) +
+              "</small><p>" +
+              tx(l) +
+              "</p></div>",
+          )
+          .join("") +
+        '<div class="overline">' +
+        tx("Everything said|Всё сказанное|Kõik öeldu") +
+        "</div>";
+  }
   if (tab === "transcript")
     b += s.log.length
       ? s.log
@@ -1976,7 +2040,7 @@ function runAction(k: string, decided = false) {
       message(
         actionNameText(k),
         tx(
-          "Eda glances at the stamped sheet and unlatches the door. “His seal is good until he tells me otherwise.”|Эда смотрит на печать и отодвигает засов. «Печать в силе, пока он сам не опровергнет».|Eda vaatab pitserit ja avab riivi. „Tema pitser kehtib, kuni ta ise teisiti ütleb.”",
+          "Eda glances at the stamped sheet and unlatches the door. “His seal is good until he tells me otherwise.”|Эда смотрит на печать и отодвигает засов. «Печать в силе, пока он сам не опровергнет».|Eda vaatab pitserit ja tõmbab riivi eest. „Tema pitser kehtib, kuni ta ise teisiti ütleb.”",
         ),
       );
       return;
@@ -2032,7 +2096,7 @@ function runAction(k: string, decided = false) {
     const term =
       disclosure ||
       (k === "stones"
-        ? "A completed round takes two town minutes. Leaving early is free.|Полная партия займёт две городские минуты. Уйти раньше можно бесплатно.|Lõppenud mäng võtab kaks linnaminutit. Pooleli jätmine on tasuta."
+        ? "A completed round takes two town minutes. Leaving early is free.|Полная партия займёт две городские минуты. Уйти раньше можно бесплатно.|Lõpuni mängitud mäng võtab kaks linnaminutit. Pooleli jätmine on tasuta."
         : actionName(k));
     ask(
       actionNameText(k),
@@ -2153,7 +2217,7 @@ function askSound() {
     () => void handle("sound"),
     [
       tx("Yes, with sound|Да, со звуком|Jah, heliga"),
-      tx("No, silent|Нет, без звука|Ei, vaikselt"),
+      tx("No, silent|Нет, без звука|Ei, ilma helita"),
     ],
   );
 }
@@ -2166,11 +2230,11 @@ function voiceReason() {
     );
   if (hostedStatus && !hostedStatus.signedIn)
     return tx(
-      "Voice is silent because you are not signed in. Recorded lines still play.|Голоса не слышно: вы не вошли. Записанные реплики всё равно звучат.|Hääli pole kuulda, sest sa pole sisse loginud. Salvestatud read kõlavad siiski.",
+      "Voice is silent because you are not signed in. Recorded lines still play.|Голоса не слышно: вы не вошли. Записанные реплики всё равно звучат.|Hääli pole kuulda, sest sa pole sisse loginud. Salvestatud repliigid kõlavad siiski.",
     );
   if (settings.offline)
     return tx(
-      "New voice is off because offline play is on. Recorded lines still play.|Новая озвучка выключена: включён автономный режим. Записанные реплики всё равно звучат.|Uus kõne on väljas, sest võrguühenduseta mäng on sees. Salvestatud read kõlavad siiski.",
+      "New voice is off because offline play is on. Recorded lines still play.|Новая озвучка выключена: включён автономный режим. Записанные реплики всё равно звучат.|Uus kõne on väljas, sest võrguühenduseta mäng on sees. Salvestatud repliigid kõlavad siiski.",
     );
   if (speechLimit)
     return tx(
@@ -2233,10 +2297,10 @@ function hostedStatusText() {
   const h=hostedStatus!;
   const message=!h.configured ? "Live AI is waiting for the host’s OpenRouter key.|Для работы ИИ нужен ключ OpenRouter владельца.|Tehisaru ootab omaniku OpenRouteri võtit."
     : !h.signedIn ? "Sign in to use live dialogue, decisions and speech.|Войдите для доступа к диалогам, решениям и озвучке ИИ.|Vestluste, otsuste ja kõne jaoks logi sisse."
-    : h.paidPlayer === false ? "Live AI is reserved for the owner’s invited players. You are playing the full authored game.|Живой ИИ доступен только игрокам, которых пригласил владелец. Вы играете в полную авторскую версию.|Tehisaru on ainult omaniku kutsutud mängijatele. Sina mängid täielikku autori kirjutatud mängu."
+    : h.paidPlayer === false ? "Live AI is reserved for the owner’s invited players. You are playing the full authored game.|Живой ИИ доступен только игрокам, которых пригласил владелец. Вы играете в полную авторскую версию.|Tehisaru on ainult omaniku kutsutud mängijatele. Sa mängid mängu täielikku autoriversiooni."
     : settings.offline ? "Offline play selected.|Выбран автономный режим.|Valitud on võrguühenduseta mäng."
     : "Live AI enabled for this player.|Для этого игрока включён ИИ.|Tehisaru on selle mängija jaoks lubatud.";
-  return tx(message)+(h.signedIn?" · $"+Number(h.reserved||0).toFixed(4)+" "+tx("reserved|зарезервировано|broneeritud")+dailyText(h):"");
+  return tx(message)+(h.signedIn?" · $"+Number(h.reserved||0).toFixed(4)+" "+tx("reserved|зарезервировано|reserveeritud")+dailyText(h):"");
 }
 function dailyText(v: { daily?: number; dailyCap?: number }) {
   if (typeof v.dailyCap !== "number") return "";
@@ -2265,7 +2329,7 @@ async function live(op: string, data: object, signal?: AbortSignal) {
     if (op !== "active") {
       lastService = result.ok
         ? "Last request served by OpenRouter.|Последний запрос обработан OpenRouter.|Viimasele päringule vastas OpenRouter."
-        : "Last request used the local fallback.|Последний запрос перешёл в автономный режим.|Viimane päring kasutas kohalikku vastust.";
+        : "Last request used the local fallback.|Последний запрос перешёл в автономный режим.|Viimane päring kasutas kohalikku varulahendust.";
     }
     return result;
   }
@@ -2293,6 +2357,8 @@ function askReply(intent: string, typed = "") {
     return;
   }
   choices = null;
+  // "Chat a while" stands for the next small-talk question.
+  if (intent === "chat") intent = chatKey(speaker, s);
   // Questions from the resident's sheet (buttons or understood typed text).
   const sheetKey =
     /^(work|know[01]|place|rain|dry|wind|evening|weather|refuse|habit|greet|again[01])$|^(fact|person|place|record|entry):/.test(
@@ -2301,9 +2367,13 @@ function askReply(intent: string, typed = "") {
       ? intent
       : "";
   let line: string;
+  let clue = false;
   if (sheetKey) {
-    dispatch({ k: "asked", v: sheetKey });
+    // A fact they will not tell yet stays on the list for later.
+    const withheld = factWithheld(speaker, sheetKey, s, listenersOf(s));
+    clue = sheetKey.startsWith("fact:") && !withheld && !s.flags["asked/" + speaker + "/" + sheetKey];
     line = sheetAnswer(speaker, sheetKey, s, listenersOf(s));
+    if (!withheld) dispatch({ k: "asked", v: sheetKey });
     const topic = /^(rain|dry|wind|weather)$/.test(sheetKey)
       ? "weather"
       : sheetKey === "evening"
@@ -2320,6 +2390,12 @@ function askReply(intent: string, typed = "") {
   dispatch({ k: "reply", v: line });
   dialogLine = line;
   paint();
+  if (clue)
+    toast(
+      tx(
+        "Clue noted in your journal, under Conversations.|Улика записана в дневник, раздел «Беседы».|Vihje on päevikus kirjas, jaotises „Vestlused”.",
+      ),
+    );
   if (sheetKey) {
     const v = answerVoice(speaker, sheetKey);
     if (v && voiceText(v) === line) void speech(v);
@@ -2490,7 +2566,7 @@ async function handle(a: string) {
       ask(
         u("new"),
         tx(
-          "Replace the current autosave? Manual manuscripts stay in Saved games.|Заменить текущее автосохранение? Ручные рукописи доступны в сохранениях.|Asenda praegune automaatsalvestus? Käsitsi salvestatud käsikirjad on salvestuste all.",
+          "Replace the current autosave? Manual manuscripts stay in Saved games.|Заменить текущее автосохранение? Ручные рукописи доступны в сохранениях.|Kas asendada praegune automaatsalvestus? Käsitsi salvestatud käsikirjad on salvestuste all.",
         ),
         fn,
       );
@@ -2518,7 +2594,7 @@ async function handle(a: string) {
         ask(
           u("load"),
           tx(
-            "Replace the active autosave with this manuscript?|Заменить текущее автосохранение этой рукописью?|Asenda praegune automaatsalvestus selle käsikirjaga?",
+            "Replace the active autosave with this manuscript?|Заменить текущее автосохранение этой рукописью?|Kas asendada praegune automaatsalvestus selle käsikirjaga?",
           ),
           fn,
         );
@@ -2536,7 +2612,7 @@ async function handle(a: string) {
       ask(
         u("save"),
         tx(
-          "Overwrite this manuscript?|Перезаписать рукопись?|Kirjuta see käsikiri üle?",
+          "Overwrite this manuscript?|Перезаписать рукопись?|Kas kirjutada see käsikiri üle?",
         ),
         fn,
       );
@@ -2589,12 +2665,12 @@ async function handle(a: string) {
           tx(
             v.live
               ? "Private gateway ready|Частный шлюз готов|Privaatne lüüs valmis"
-              : "Authored offline dialogue|Авторские автономные реплики|Kohalikud kirjutatud repliigid",
+              : "Authored offline dialogue|Авторские автономные реплики|Autori kirjutatud repliigid",
           ) +
           " · $" +
           Number(v.reserved || 0).toFixed(4) +
           " " +
-          tx("reserved|зарезервировано|broneeritud") +
+          tx("reserved|зарезервировано|reserveeritud") +
           dailyText(v);
         if (screen === "usage") paint();
       } catch {}
@@ -3023,7 +3099,7 @@ app.addEventListener("change", async (e) => {
       ask(
         u("import"),
         tx(
-          "Restore this manuscript as your active autosave?|Восстановить рукопись как текущее автосохранение?|Taasta see käsikiri aktiivse automaatsalvestusena?",
+          "Restore this manuscript as your active autosave?|Восстановить рукопись как текущее автосохранение?|Kas taastada see käsikiri aktiivseks automaatsalvestuseks?",
         ),
         () => void start(v),
       );
@@ -3552,7 +3628,7 @@ function workbench(id: number) {
     b +=
       "<p>" +
       tx(
-        "Compare the speakers in order. Select the retelling that introduced a new claim.|Сопоставь слова по порядку. Выбери пересказ, в котором появилось новое утверждение.|Võrdle kõnelejaid järjest. Vali uusi väiteid lisav ümberjutustus.",
+        "Compare the speakers in order. Select the retelling that introduced a new claim.|Сопоставь слова по порядку. Выбери пересказ, в котором появилось новое утверждение.|Võrdle kõnelejaid järjest. Vali ümberjutustus, mis lisas uue väite.",
       ) +
       "</p></div>" +
       c.pieces

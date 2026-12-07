@@ -47,7 +47,7 @@ export const scenes: Scene[] = [
       {
         who: 9,
         stage:
-          "Maret sets a tray of loaves on the stall. A small painted board leans against the crate: a family at one table.|Марет ставит на прилавок поднос с хлебами. К ящику прислонена маленькая расписная доска: семья за одним столом.|Maret paneb leivakandiku letile. Kasti najal on väike maalitud laud: pere ühe laua ääres.",
+          "Maret sets a tray of loaves on the stall. A small painted board leans against the crate: a family at one table.|Марет ставит на прилавок поднос с хлебами. К ящику прислонена маленькая расписная доска: семья за одним столом.|Maret paneb leivakandiku letile. Kasti najal on väike maalitud tahvel: pere ühe laua ääres.",
       },
       {
         who: -1,
@@ -57,7 +57,7 @@ export const scenes: Scene[] = [
       {
         who: 9,
         stage:
-          "She taps the young man in the painting, the one with her chin.|Она стучит пальцем по юноше на картине — у него её подбородок.|Ta koputab sõrmega pildil olevale noormehele, kellel on tema lõug.",
+          "She taps the young man in the painting, the one with her chin.|Она стучит пальцем по юноше на картине — у него её подбородок.|Ta koputab sõrmega pildil olevat noormeest, kellel on tema lõug.",
         say: bread,
         voice: "p9",
       },

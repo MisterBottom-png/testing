@@ -15,7 +15,7 @@ export const methods = [
   "Trace the wording|Проследить слова|Jälgi sõnastust",
   "Reconcile accounts|Сверить счета|Võrdle arveid",
   "Reconstruct the view|Восстановить обзор|Taasta vaade",
-  "Trace the handovers|Проследить передачу|Jälgi üleandmist",
+  "Trace the handovers|Проследить передачу|Jälgi üleandmisi",
   "Interpret the promise|Истолковать обещание|Tõlgenda lubadust",
 ];
 const raw: [
@@ -42,32 +42,32 @@ const raw: [
       "Ash at last bell|Зола к последнему звону|Tuhk viimase kella ajal",
     ],
     [0, 1, 2],
-    "The first batch left before the sacks arrived.|Первый хлеб увезли до доставки мешков.|Esimene leib viidi enne kottide saabumist.",
+    "The first batch left before the sacks arrived.|Первый хлеб увезли до доставки мешков.|Esimene ahjutäis viidi enne kottide saabumist.",
     "The shutter book sets ash after flour.|Ставни закрыли после выгрузки муки, золу вывезли позже.|Luugiraamatus järgneb tuhk jahule.",
-    "The hearing names the late porter.|На слушании назовут опоздавшего.|Istungil nimetatakse hilinenud kandja.",
+    "The hearing names the late porter.|На слушании назовут опоздавшего.|Istungil öeldakse hilinenud kandja nimi.",
   ],
   [
     "The borrowed prayer|Чужая молитва|Laenatud palve",
     1,
     22,
     "cathedral",
-    "Which retelling changed permission into a command?|Кто превратил разрешение в приказ?|Milline ütlus muutis loa käsuks?",
+    "Which retelling changed permission into a command?|Кто превратил разрешение в приказ?|Milline ümberjutustus muutis loa käsuks?",
     [
-      "You may ring|Можно звонить|Võid helistada",
-      "You must ring|Надо звонить|Pead helistama",
+      "You may ring|Можно звонить|Võid kella lüüa",
+      "You must ring|Надо звонить|Pead kella lööma",
       "I heard the bell|Я слышал звон|Kuulsin kella",
     ],
     [1],
     "The first prayer uses “may”.|В первой молитве стоит «можно».|Algpalves on „võid”.",
     "A dated note gives permission alone.|Записка с датой лишь разрешает.|Kuupäevaga sedel annab üksnes loa.",
-    "The first speaker will be named.|Назовут первого рассказчика.|Esimene kõneleja saab teatavaks.",
+    "The first speaker will be named.|Назовут первого рассказчика.|Esimese kõneleja nimi saab teatavaks.",
   ],
   [
     "The second receipt|Вторая расписка|Teine kviitung",
     2,
     26,
     "guild",
-    "Ilse paid three pennies for the wash bench and linen. The new counter has issued a second slip. Which entries balance her payment?|Ильзе уплатила три пенни за скамью и полотно. За новым столом выписали вторую квитанцию. Какие строки сходятся с платой?|Ilse maksis pesupingi ja lina eest kolm penni. Uus kirjutaja andis teise sedeli. Millised kanded sobivad tema maksega.",
+    "Ilse paid three pennies for the wash bench and linen. The new counter has issued a second slip. Which entries balance her payment?|Ильзе уплатила три пенни за скамью и полотно. За новым столом выписали вторую квитанцию. Какие строки сходятся с платой?|Ilse maksis pesupingi ja lina eest kolm penni. Uus kirjutaja andis teise sedeli. Millised kanded vastavad tema maksele?",
     [
       "Bench · 1|Скамья · 1|Pink · 1",
       "Cloth · 2|Сукно · 2|Kangas · 2",
@@ -75,15 +75,15 @@ const raw: [
     ],
     [0, 1],
     "The third slip copies the total.|Третья запись повторяет итог.|Kolmas sedel kordab summat.",
-    "A split tally fits one payment of three.|Половинки бирки отмечают единую плату в три.|Pügalpulk näitab üht kolmest makset.",
-    "The widow’s accounts become public.|Счета вдовы огласят.|Lese arved saavad avalikuks.",
+    "A split tally fits one payment of three.|Половинки бирки отмечают единую плату в три.|Pügalpulk näitab üht kolmepennist makset.",
+    "The widow’s accounts become public.|Счета вдовы огласят.|Lese arved tulevad avalikuks.",
   ],
   [
     "The blue sleeve|Синий рукав|Sinine käis",
     3,
     20,
     "market",
-    "With the awning lowered, which part could a porter see?|Что видел носильщик под опущенным тентом?|Mida nägi kandja langetatud varju alt?",
+    "With the awning lowered, which part could a porter see?|Что видел носильщик под опущенным тентом?|Mida nägi kandja langetatud varikatuse alt?",
     [
       "Face|Лицо|Nägu",
       "Sleeve below cloth|Рукав под тканью|Käis riide all",
@@ -91,7 +91,7 @@ const raw: [
     ],
     [1],
     "The cloth cuts the line above the elbow.|Ткань закрывает всё выше локтя.|Riie varjab kõik küünarnukist kõrgemal.",
-    "The measured stall plan puts the rail at shoulder height.|По чертежу перекладина на высоте плеча.|Mõõdistus näitab õlakõrgust latti.",
+    "The measured stall plan puts the rail at shoulder height.|По чертежу перекладина на высоте плеча.|Mõõdetud plaan näitab latti õlakõrgusel.",
     "A shelter used in secret is identified.|Тайное укрытие станет известным.|Salajane varjualune tuleb ilmsiks.",
   ],
   [
@@ -151,11 +151,11 @@ const raw: [
     [
       "A light went out|Свет погас|Tuli kustus",
       "The door shut|Дверь закрылась|Uks sulgus",
-      "She blew it out|Она погасила свет|Tema puhus tule ära",
+      "She blew it out|Она погасила свет|Tema puhus tule kustu",
     ],
     [2],
-    "The courtyard account names no one.|Во дворе никто никого не назвал.|Õue ütluses pole isikut.",
-    "The inn bill records oil running out.|В счёте трактира записано, что масло кончилось.|Kõrtsiarvel on õli lõppemine.",
+    "The courtyard account names no one.|Во дворе никто никого не назвал.|Õue ütluses ei nimetata kedagi.",
+    "The inn bill records oil running out.|В счёте трактира записано, что масло кончилось.|Kõrtsiarve järgi sai õli otsa.",
     "The lodger’s visit may become known.|О визите постояльца могут узнать.|Öömajalise käik võib ilmsiks tulla.",
   ],
   [
@@ -170,7 +170,7 @@ const raw: [
       "Basket · 1|Корзина · 1|Korv · 1",
     ],
     [0, 2],
-    "The wheel ruts end on the near bank.|Колея кончается на ближнем берегу.|Rattarööpad lõpevad siin kaldal.",
+    "The wheel ruts end on the near bank.|Колея кончается на ближнем берегу.|Rattarööpad lõpevad siinsel kaldal.",
     "The crossing tally names a basket and its bearer.|В списке корзина и её хозяйка.|Ülesõidupulgal on korv ja kandja.",
     "The boatman covers the missing fare.|Недостачу покроет паромщик.|Puudujäägi katab parvemees.",
   ],
@@ -211,7 +211,7 @@ const raw: [
     5,
     8,
     "cooper",
-    "What does “green” mean on the cooper’s bill?|Что означает «зелёный» в счёте бондаря?|Mida tähendab „roheline” pütsepa arvel?",
+    "What does “green” mean on the cooper’s bill?|Что означает «зелёный» в счёте бондаря?|Mida tähendab „roheline” püttsepa arvel?",
     [
       "Painted|Крашеный|Värvitud",
       "Unseasoned|Непросушенный|Kuivatamata",
@@ -220,7 +220,7 @@ const raw: [
     [1],
     "An older bill lists green oak before drying.|В старом счёте зелёный дуб указан до сушки.|Vanal arvel on roheline tamm enne kuivatamist.",
     "A split stave is unpainted and still damp.|Расколотая клёпка не окрашена и ещё сырая.|Lõhenenud tünnilaud on värvimata ja niiske.",
-    "The buyer must wait another season.|Покупателю ждать ещё сезон.|Ostja ootab veel ühe hooaja.",
+    "The buyer must wait another season.|Покупателю ждать ещё сезон.|Ostja peab ootama veel ühe hooaja.",
   ],
 ];
 export const patterns: Pattern[] = raw.map(
@@ -251,7 +251,7 @@ export const patterns: Pattern[] = raw.map(
 
 export const dilemmas: [string, string][] = [
   [
-    "Ask the porter in private|Расспросить носильщика наедине|Küsitle kandjat omaette",
+    "Ask the porter in private|Расспросить носильщика наедине|Küsitle kandjat nelja silma all",
     "Challenge the timed alibi|Оспорить алиби по часам|Vaidlusta ajaline alibi",
   ],
   [
@@ -260,7 +260,7 @@ export const dilemmas: [string, string][] = [
   ],
   [
     "Compare the books after closing|Сверить книги после закрытия|Võrdle arveid pärast sulgemist",
-    "Clear the debt at a hearing|Снять долг на слушании|Tühista võlg istungil",
+    "Clear the debt at a hearing|Снять долг на слушании|Õienda võlg istungil",
   ],
   [
     "Protect the hiding place|Сохранить тайну укрытия|Hoia peidupaik salajas",

@@ -35,13 +35,13 @@ export const namesRu = [
 export const ties = [
   "I promised Veiko clean linen. He never asks twice.|Я обещала Вейко чистое полотно. Он дважды не просит.|Lubasin Veikole puhast lina. Ta ei küsi kaks korda.",
   "Leena brings my mother’s bread. I keep her axle greased.|Леена возит хлеб моей матери. Я смазываю ось её телеги.|Leena toob mu emale leiba. Mina määrin tema käru telge.",
-  "Ada can read my worst hand. She says it gets worse on purpose.|Ада разбирает худший мой почерк. Говорит, я нарочно пишу хуже.|Ada loeb mu viletsaimat kirja. Ta arvab, et teen seda meelega.",
-  "Pärt never finishes his supper before the tune. I keep his bowl warm.|Пярт доигрывает даже за ужином. Я держу миску у огня.|Pärt mängib viisi enne õhtusööki lõpuni. Hoian ta kaussi soojas.",
+  "Ada can read my worst hand. She says it gets worse on purpose.|Ада разбирает худший мой почерк. Говорит, я нарочно пишу хуже.|Ada loeb välja mu halvimagi käekirja. Ta ütleb, et see halveneb meelega.",
+  "Pärt never finishes his supper before the tune. I keep his bowl warm.|Пярт доигрывает даже за ужином. Я держу миску у огня.|Pärt ei söö kunagi õhtusööki enne viisi lõpuni. Hoian ta kausi soojas.",
   "Silja hears a crack a week before I do. I trust her ear.|Силья слышит трещину на неделю раньше меня. Я верю её слуху.|Silja kuuleb pragu nädal enne mind. Usaldan tema kõrva.",
   "Rik thinks my cart could sail. He measures it whenever I stop.|Рик думает, что моя телега поплывёт. Меряет её на каждой остановке.|Rik arvab, et mu käru võiks ujuda. Ta mõõdab seda igal peatusel.",
   "Mina never bundles wet herbs. That is why I buy hers.|Мина не вяжет мокрые травы. Потому у неё и беру.|Mina ei seo märgi taimi kimpu. Seepärast ostan temalt.",
   "Ilse gets the first hot pail. Her hands do more washing than mine.|Первое горячее ведро отдаю Ильзе. Она стирает больше меня.|Esimese kuuma ämbri saab Ilse. Tema käed pesevad minu omadest rohkem.",
-  "Bert says my stool lacks conviction. I say his floor slopes.|Берт говорит, табурету не хватает твёрдости. А я думаю, пол кривой.|Bert ütleb, et mu taburetil puudub kindlus. Minu meelest on põrand viltu.",
+  "Bert says my stool lacks conviction. I say his floor slopes.|Берт говорит, табурету не хватает твёрдости. А я думаю, пол кривой.|Bert ütleb, et mu taburetil puudub kindlus. Mina ütlen, et tema põrand on viltu.",
   "My brother sits beside me in the family painting. He always brings the bread late.|На семейном портрете брат сидит рядом. Хлеб он вечно приносит поздно.|Perepildil istub vend mu kõrval. Leiva toob ta alati hilja.",
   "Runa lets me see the cloth after a whole winter’s wear.|Руна показывает мне полотно после целой зимы носки.|Runa näitab mulle kangast pärast tervet talve kandmist.",
   "Silja and I came from different households. We serve the same table here.|Мы с Сильей из разных семей. Здесь служим за одним столом.|Silja ja mina tulime eri peredest. Siin teenime ühe laua ääres.",
@@ -50,12 +50,12 @@ export const ties = [
   "I mend Els’s blue apron. She saves me the short ends of thread.|Я штопаю синий фартук Эльс. Она оставляет мне обрывки ниток.|Mina lapin Elsi sinist põlle. Ta hoiab mulle niidiotsi.",
   "Nils never asks which rope broke. He wants to see the ends.|Нильс не спрашивает, какой канат порвался. Ему нужны концы.|Nils ei küsi, milline köis katkes. Ta tahab näha otsi.",
   "Otto wants a fourth leg. I have offered him a shorter floor.|Отто нужна четвёртая ножка. Я предложил ему укоротить пол.|Otto tahab neljandat jalga. Pakkusin talle lühemat põrandat.",
-  "Leena knows the gate by its squeak, with her eyes shut.|Леена узнает ворота по скрипу с закрытыми глазами.|Leena tunneb värava kriuksust ka kinnisilmi.",
-  "Alma sews my curtains long. I shorten them after winter.|Альма шьёт мне длинные шторы. После зимы подшиваю.|Alma õmbleb mulle pikad kardinad. Pärast talve teen lühemaks.",
+  "Leena knows the gate by its squeak, with her eyes shut.|Леена узнает ворота по скрипу с закрытыми глазами.|Leena tunneb värava kinnisilmi kriuksu järgi ära.",
+  "Alma sews my curtains long. I shorten them after winter.|Альма шьёт мне длинные шторы. После зимы подшиваю.|Alma õmbleb mu kardinad pikad. Pärast talve teen need lühemaks.",
   "Anu hears the beat I miss. She does it with spoons.|Ану слышит такт, который я пропускаю. И отбивает ложками.|Anu kuuleb takti, mis mul vahele jääb. Ta lööb lusikatega kaasa.",
-  "Els knows her cloth by touch. I know mine by what rain does to it.|Эльс узнаёт ткань на ощупь. Я — по тому, как она мокнет.|Els tunneb kanga ära katsudes. Mina vihma järgi.",
+  "Els knows her cloth by touch. I know mine by what rain does to it.|Эльс узнаёт ткань на ощупь. Я — по тому, как она мокнет.|Els tunneb oma kanga katsudes ära. Mina vihma järgi.",
   "Jaan weighs a cart by the sound it makes on the ramp.|Яан узнаёт вес телеги по стуку на сходнях.|Jaan hindab vankri kaalu kaldtee kolina järgi.",
-  "Ivo buys my shortest candles. The long ones make him talk too long.|Иво берёт самые короткие свечи. С длинными он долго говорит.|Ivo ostab lühikesi küünlaid. Pikkadega jääb ta liiga kauaks rääkima.",
+  "Ivo buys my shortest candles. The long ones make him talk too long.|Иво берёт самые короткие свечи. С длинными он долго говорит.|Ivo ostab mu kõige lühemaid küünlaid. Pikkadega jääb ta liiga kauaks rääkima.",
   "Jaan wants a rope that dries before the next crossing.|Яан просит канат, который высохнет до нового рейса.|Jaan tahab köit, mis järgmise sõiduni kuivaks.",
   "Tomas files his spare quills by length. I file them by sharpness.|Томас раскладывает перья по длине. Я — по остроте.|Tomas hoiab sulgi pikkuse järgi. Mina teravuse järgi.",
   "Marta leaves a warm stone in the folded linen in winter.|Зимой Марта кладёт в полотно нагретый камень.|Marta paneb talvel lina sisse sooja kivi.",
@@ -63,8 +63,8 @@ export const ties = [
   "Otto says a wedge has only one job. Mine has a sail.|Отто говорит, у клина одна работа. А у моего есть парус.|Otto ütleb, et kiilul on üks töö. Minu omal on puri.",
   "Lina pays by the bundle, but she looks at every stem.|Лина платит за пучок, но осматривает каждый стебель.|Lina maksab kimbu eest, aga vaatab igat vart.",
   "Vesta weighs the empty sack first. That saves many quarrels.|Веста сперва взвешивает пустой мешок. Меньше споров.|Vesta kaalub tühja koti enne ära. Nii jääb palju tüli ära.",
-  "Ivo unties the bell rope when he thinks. I retie it.|Иво развязывает верёвку, когда думает. Я завязываю снова.|Ivo harutab mõeldes kellaköit. Mina seon selle uuesti.",
-  "Karel keeps old flyleaves. I am glad somebody does.|Карел хранит старые форзацы. Хорошо, что хоть кто-то хранит.|Karel hoiab vanu eestlehti. Hea, et keegi hoiab.",
+  "Ivo unties the bell rope when he thinks. I retie it.|Иво развязывает верёвку, когда думает. Я завязываю снова.|Ivo harutab mõeldes kellaköit. Mina seon selle uuesti kinni.",
+  "Karel keeps old flyleaves. I am glad somebody does.|Карел хранит старые форзацы. Хорошо, что хоть кто-то хранит.|Karel hoiab vanu eeslehti. Hea, et keegi hoiab.",
 ];
 export const trades: Record<string, [string, string]> = {
   apothecary: [
@@ -89,7 +89,7 @@ export const trades: Record<string, [string, string]> = {
   ],
   guild: [
     "Balance the pans|Уравновесить чаши|Tasakaalusta kaalud",
-    "A brass weight meets a packet of rye. The beam rises, settles, and stays level.|Латунную гирю уравновешивает рожь. Коромысло качнулось и замерло.|Messingvihti tasakaalustab rukis. Kaalukiik tõuseb, vajub ja jääb loodi.",
+    "A brass weight meets a packet of rye. The beam rises, settles, and stays level.|Латунную гирю уравновешивает рожь. Коромысло качнулось и замерло.|Messingvihi vastas on rukkipakk. Kaaluvars tõuseb, vajub ja jääb loodi.",
   ],
   ferry: [
     "Measure the river|Измерить воду|Mõõda veeseisu",
@@ -104,7 +104,7 @@ export const trades: Record<string, [string, string]> = {
     "The old iron fits the darker notch exactly. The new notch is a hand lower.|Старое железо точно входит в тёмную выемку. Новая на ладонь ниже.|Vana raud sobib täpselt tumedasse sälku. Uus sälk on kämblajagu madalamal.",
   ],
   widow: [
-    "Sort the thread basket|Разобрать нитки|Sorteeri niidikorvi",
+    "Sort the thread basket|Разобрать нитки|Korrasta niidikorvi",
     "Alma winds the short lengths round a forked twig. Nothing here is too short to save.|Альма наматывает обрывки на развилку ветки. Здесь всё пригодится.|Alma kerib niidiotsad hargilisele oksale. Miski pole hoidmiseks liiga lühike.",
   ],
   scribe: [
@@ -113,10 +113,10 @@ export const trades: Record<string, [string, string]> = {
   ],
   house: [
     "Divide the loaf|Разделить каравай|Jaga leiba",
-    "Seven slices for seven bowls. The heel goes to whoever washed them.|Семь ломтей для семи мисок. Горбушку получит тот, кто их вымыл.|Seitse viilu seitsmele kausile. Kanna saab nõudepesija.",
+    "Seven slices for seven bowls. The heel goes to whoever washed them.|Семь ломтей для семи мисок. Горбушку получит тот, кто их вымыл.|Seitse viilu seitsmele kausile. Kannika saab nõudepesija.",
   ],
   cathedral: [
     "Sound the small bell|Ударить в малый колокол|Helista väikest kella",
-    "The rope pulls back against your hand. The echo comes from the river wall.|Верёвка тянет руку. Отзвук приходит от речной стены.|Köis tõmbab kätt vastu. Kaja tuleb jõeäärselt müürilt.",
+    "The rope pulls back against your hand. The echo comes from the river wall.|Верёвка тянет руку. Отзвук приходит от речной стены.|Köis tõmbab käes vastu. Kaja tuleb jõeäärselt müürilt.",
   ],
 };
