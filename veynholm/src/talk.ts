@@ -68,10 +68,10 @@ export const placeAsk: Record<string, Text> = {
 export const kept: Record<string, Text> = {
   letter:
     "Your council letter? That’s in your own bag.|Письмо совета? Оно у тебя в сумке.|Raekiri? See on sinu enda kotis.",
-  list: "The estates list? On the board at the gate, and a copy at the inn.|Список имущества? На доске у ворот, и копия в трактире.|Varaloend? Värava tahvlil, ärakiri on kõrtsis.",
+  list: "The estates list? On the board at the gate, and a copy at the inn.|Список имущества? На доске у ворот, а копия — в трактире.|Varaloend? Värava tahvlil, ärakiri on kõrtsis.",
   burial:
     "The burial register? The archive has it by day, and a copy sits on the hall shelf.|Погребальная книга? Днём она в архиве, а копия — на полке в ратуше.|Matuseraamat? Päeval on see arhiivis, ärakiri on raekoja riiulil.",
-  wage: "The wage roll? At the mill, and a copy on the hall shelf.|Ведомость? На мельнице, и копия на полке в ратуше.|Palgaleht? Veskis, ärakiri on raekoja riiulil.",
+  wage: "The wage roll? At the mill, and a copy on the hall shelf.|Ведомость? На мельнице, а копия — на полке в ратуше.|Palgaleht? Veskis, ärakiri on raekoja riiulil.",
   family:
     "That letter? On the hall shelf with the others left for collection. The baker has a copy.|Это письмо? На полке в ратуше, с другими невостребованными. Копия есть у пекаря.|See kiri? Raekoja riiulil teiste järeletulemata kirjade seas. Pagaril on ärakiri.",
   rota: "The hospice rota? By the hospice counter in the hall, and at the House of the Lamp.|Список дежурств? У стола приюта в ратуше и в Доме лампады.|Hospiitsi kord? Raekoja hospiitsileti juures ja Lambikojas.",
@@ -377,6 +377,15 @@ export function answer(
  * (keep `used` for the current visit). Returns null when nothing is left,
  * which means silence.
  */
+/** Passing lines that name rain, wet steps or the evening only fit at those times. */
+function fitsNow(line: Text, s: State) {
+  const en = line.split("|")[0],
+    h = hour(s);
+  if (/\b(rain|wet)/i.test(en) && s.weather !== "rain") return false;
+  if (/^evening\b/i.test(en) && (h < 1020 || h >= 1380)) return false;
+  if (/^morning\b/i.test(en) && h >= 720) return false;
+  return true;
+}
 export function passing(
   id: number,
   s: State,
@@ -388,7 +397,8 @@ export function passing(
   for (let i = 0; i < lines.length; i++) {
     const n = (start + i) % lines.length,
       key = "pass/" + id + "/" + n;
-    if (!used.includes(key)) return { key, line: lines[n] };
+    if (used.includes(key) || !fitsNow(lines[n], s)) continue;
+    return { key, line: lines[n] };
   }
   return null;
 }

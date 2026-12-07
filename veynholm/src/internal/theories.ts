@@ -106,13 +106,13 @@ export function replyKind(who: number, stage: string, reading: string) {
 /** Authored replies. Specific lines first, then plain ones by kind. */
 const specific: Record<string, string> = {
   "4/oren/family":
-    "“A widow could draw a dead man’s wages. She made her own mark. Look at who signed, not whose name stands first.”|«Вдова могла получать жалованье покойного. Ставила свой знак. Смотри, кто расписался, а не чьё имя первое».|„Lesk võis surnu palga välja võtta. Ta tegi oma märgi. Vaata, kes alla kirjutas, mitte kelle nimi on ees.”",
+    "“A widow could draw a dead man’s wages. She made her own mark. Look at who signed, not whose name stands first.”|«Вдова могла получить плату за умершего. Ставила свой знак. Смотри, кто расписался, а не чьё имя первое».|„Lesk võis surnu palga välja võtta. Ta pani oma märgi. Vaata, kes alla kirjutas, mitte kelle nimi on ees.”",
   "4/oren/house":
-    "“In the lay house half the town is somebody’s brother. Which line says the word was meant for one of them?”|«В общине пол-города чьи-то братья. Какая строка говорит, что слово было обращено к кому-то из них?»|„Vennaskonnas on pool linna kellegi vend. Milline rida ütleb, et sõna oli mõeldud ühele neist?”",
+    "“In the House of the Lamp half the town is somebody’s brother. Which line says the word was meant for one of them?”|«В Доме лампады полгорода — чьи-то братья. Какая строка говорит, что слово было обращено к кому-то из них?»|„Lambikojas on pool linna kellegi vend. Milline rida ütleb, et sõna oli mõeldud ühele neist?”",
   "4/oren/old":
     "“A promise has a date only if someone wrote it down. Who wrote this one, and when?”|«У обещания есть дата, только если его кто-то записал. Кто записал это и когда?»|„Lubadusel on kuupäev ainult siis, kui keegi selle kirja pani. Kes selle kirja pani ja millal?”",
   "4/oren/lie":
-    "“Misled? He gave you a door. Did you find it shut, or did you find the wrong door?”|«Запутал? Он назвал тебе дверь. Она оказалась заперта или это была не та дверь?»|„Eksitas? Ta andis sulle ukse. Kas see oli kinni või leidsid vale ukse?”",
+    "“Misled? He gave you a door. Did you find it shut, or did you find the wrong door?”|«Запутал? Он назвал тебе дверь. Она оказалась заперта или это была не та дверь?»|„Eksitas? Ta nimetas sulle ukse. Kas see oli kinni või leidsid vale ukse?”",
   "2/fees/two":
     "“Two slips, one torn corner. If they were two payments, why does the balance hold only one?”|«Две расписки, один оторванный уголок. Если платежей было два, почему в итоге только один?»|„Kaks sedelit, üks rebitud nurk. Kui makseid oli kaks, miks on saldos ainult üks?”",
   "2/oren/old":

@@ -36,16 +36,16 @@ export const ties = [
   "I promised Veiko clean linen. He never asks twice.|Я обещала Вейко чистое полотно. Он дважды не просит.|Lubasin Veikole puhast lina. Ta ei küsi kaks korda.",
   "Leena brings my mother’s bread. I keep her axle greased.|Леена возит хлеб моей матери. Я смазываю ось её телеги.|Leena toob mu emale leiba. Mina määrin tema käru telge.",
   "Ada can read my worst hand. She says it gets worse on purpose.|Ада разбирает худший мой почерк. Говорит, я нарочно пишу хуже.|Ada loeb välja mu halvimagi käekirja. Ta ütleb, et see halveneb meelega.",
-  "Pärt never finishes his supper before the tune. I keep his bowl warm.|Пярт доигрывает даже за ужином. Я держу миску у огня.|Pärt ei söö kunagi õhtusööki enne viisi lõpuni. Hoian ta kausi soojas.",
+  "Pärt never finishes his supper before the tune. I keep his bowl warm.|Пярт не доест ужин, пока не доиграет. Я держу миску у огня.|Pärt ei lõpeta õhtusööki enne, kui viis on mängitud. Hoian ta kausi soojas.",
   "Silja hears a crack a week before I do. I trust her ear.|Силья слышит трещину на неделю раньше меня. Я верю её слуху.|Silja kuuleb pragu nädal enne mind. Usaldan tema kõrva.",
   "Rik thinks my cart could sail. He measures it whenever I stop.|Рик думает, что моя телега поплывёт. Меряет её на каждой остановке.|Rik arvab, et mu käru võiks ujuda. Ta mõõdab seda igal peatusel.",
   "Mina never bundles wet herbs. That is why I buy hers.|Мина не вяжет мокрые травы. Потому у неё и беру.|Mina ei seo märgi taimi kimpu. Seepärast ostan temalt.",
   "Ilse gets the first hot pail. Her hands do more washing than mine.|Первое горячее ведро отдаю Ильзе. Она стирает больше меня.|Esimese kuuma ämbri saab Ilse. Tema käed pesevad minu omadest rohkem.",
-  "Bert says my stool lacks conviction. I say his floor slopes.|Берт говорит, табурету не хватает твёрдости. А я думаю, пол кривой.|Bert ütleb, et mu taburetil puudub kindlus. Mina ütlen, et tema põrand on viltu.",
+  "Bert says my stool lacks conviction. I say his floor slopes.|Берт говорит, табурету не хватает твёрдости. А я говорю, что у него пол кривой.|Bert ütleb, et mu taburetil puudub kindlus. Mina ütlen, et tema põrand on viltu.",
   "My brother sits beside me in the family painting. He always brings the bread late.|На семейном портрете брат сидит рядом. Хлеб он вечно приносит поздно.|Perepildil istub vend mu kõrval. Leiva toob ta alati hilja.",
   "Runa lets me see the cloth after a whole winter’s wear.|Руна показывает мне полотно после целой зимы носки.|Runa näitab mulle kangast pärast tervet talve kandmist.",
   "Silja and I came from different households. We serve the same table here.|Мы с Сильей из разных семей. Здесь служим за одним столом.|Silja ja mina tulime eri peredest. Siin teenime ühe laua ääres.",
-  "Henrik once copied a page with no ink. He knew it by heart.|Хенрик однажды переписал страницу без чернил. Знал наизусть.|Henrik kirjutas kord lehe tindita. Ta teadis seda peast.",
+  "Henrik once copied a page with no ink. He knew it by heart.|Хенрик однажды переписал страницу без чернил. Знал наизусть.|Henrik kirjutas kord lehe tindita ümber. Ta teadis seda peast.",
   "Toivo counts the sacks. I make him count them again when it rains.|Тойво считает мешки. В дождь прошу пересчитывать.|Toivo loeb kotte. Vihmaga palun tal uuesti lugeda.",
   "I mend Els’s blue apron. She saves me the short ends of thread.|Я штопаю синий фартук Эльс. Она оставляет мне обрывки ниток.|Mina lapin Elsi sinist põlle. Ta hoiab mulle niidiotsi.",
   "Nils never asks which rope broke. He wants to see the ends.|Нильс не спрашивает, какой канат порвался. Ему нужны концы.|Nils ei küsi, milline köis katkes. Ta tahab näha otsi.",
@@ -69,7 +69,7 @@ export const ties = [
 export const trades: Record<string, [string, string]> = {
   apothecary: [
     "Compare the jar marks|Сравнить клейма банок|Võrdle purgimärke",
-    "An almond cut marks Lina’s returned jars. A brown jar bears Alma’s fork instead.|На банках Лины миндалевидный надрез. На бурой банке развилка Альмы.|Lina purkidel on mandlikujuline sälk. Pruunil purgil on Alma hargimärk.",
+    "An almond cut marks Lina’s returned jars. A brown jar bears Alma’s fork instead.|На возвращённых банках Лины миндалевидный надрез. На бурой банке развилка Альмы.|Lina tagastatud purkidel on mandlikujuline sälk. Pruunil purgil on Alma hargimärk.",
   ],
   bath: [
     "Read the clothes pegs|Осмотреть колышки|Uuri riidenagisid",

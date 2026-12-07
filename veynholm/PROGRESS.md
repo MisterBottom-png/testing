@@ -103,6 +103,13 @@ The owner played for 40 minutes and reported: walking is slow, no sense of what 
 - Estonian: 298 lines fixed for grammar and word choice across all text files. English and Russian unchanged (checked by script). The owner's review list of the most-seen changes: `docs/ESTONIAN-REVIEW.md` (112 lines).
 - Tests: npm test 81/81, browser, streets, alternate-routes, journal-cases and touch pass. touch now waits for the door to open instead of a fixed 1.2 s.
 
+## Three-language review (2026-12-07)
+The owner asked whether the writing makes sense in all three languages.
+- All player-facing text read in EN, RU and ET (about 1,550 strings): grammar, sense, same meaning, natural wording, consistent names, facts. 201 lines fixed (RU 112, ET 72, EN 17).
+- Code fixes: Russian names in Latin letters, singular/plural counts, "24 h", event times on the route panel, night market line, rain and evening lines at the wrong time, dry-weather door line, desktop vs touch hint, mortuary area label, Eda in the third person, Maret's place, Marta's hint at prayer time, typed name of the physician's house in Russian.
+- Owner review list: `docs/LANGUAGE-REVIEW.md` (152 rows, story-case text left out).
+- Writer decisions left open (not changed): a few case records and their matching lines need the writer to choose the intended version; Estonian uses "vihje" for both clue and hint.
+
 ## Still open
 - Character rebuild: see the checkpoint above (Runa's kerchief, Nils's breeches and curls, satchel straps, Henrik's capelet and stoop and a bluer cloak, Anu's clay face pass, in-game conversation close-ups).
 - 7.3 side-case street steps.

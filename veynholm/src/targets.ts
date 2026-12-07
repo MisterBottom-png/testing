@@ -94,7 +94,7 @@ export const looks: Record<string, Text> = {
     "Breath and warmth have misted the glass.|Стекло запотело от дыхания и тепла.|Hingus ja soojus on klaasi uduseks teinud.",
   hand: "A small hand painted on the wall, finger pointing along the street.|Маленькая нарисованная на стене рука указывает вдоль улицы.|Seinale maalitud väike käsi osutab mööda tänavat.",
   curtain:
-    "A heavy linen curtain. It keeps the cold room out of sight.|Тяжёлая льняная занавесь. За ней не видно холодной комнаты.|Raske linane eesriie. See varjab külma ruumi.",
+    "A heavy linen curtain. It keeps the cold room out of sight.|Тяжёлая льняная занавесь. За ней не видно холодной комнаты.|Raske linane kardin. See varjab külma ruumi.",
   slate:
     "A chalk slate with today’s names. Some are rubbed out and written again.|Грифельная доска с сегодняшними именами. Некоторые стёрты и написаны заново.|Kriiditahvel tänaste nimedega. Mõned on kustutatud ja uuesti kirjutatud.",
   tally:
@@ -107,9 +107,9 @@ export const looks: Record<string, Text> = {
   shelf:
     "The public shelf. Anyone may ask to read what lies here.|Общая полка. Любой может попросить прочесть то, что здесь лежит.|Avalik riiul. Igaüks võib paluda siin olevat lugeda.",
   counter:
-    "The hall counter, worn pale where elbows rest.|Стойка в ратуше, вытертая добела там, где опираются локтями.|Raekoja lett, kulunud heledaks seal, kus küünarnukid toetuvad.",
+    "The hall counter, worn pale where elbows rest.|Стол в ратуше, вытертый добела там, где опираются локтями.|Raekoja lett, kulunud heledaks seal, kus küünarnukid toetuvad.",
   graves:
     "Two family graves side by side, the grass cut short.|Две семейные могилы рядом, трава коротко подстрижена.|Kaks perekonnahauda kõrvuti, rohi lühikeseks niidetud.",
   board:
-    "A notice board with the estates list pinned to it.|Доска объявлений с приколотым списком наследств.|Teadetetahvel, millele on kinnitatud pärandite nimekiri.",
+    "A notice board with the estates list pinned to it.|Доска объявлений с приколотым списком имущества.|Teadetetahvel, millele on kinnitatud varaloend.",
 };

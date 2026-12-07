@@ -175,7 +175,7 @@ export const decisionPoints: Record<string, DecisionPoint> = {
     },
     lines: {
       private:
-        "“Not across the counter. Step into the side room and I will answer you there.”|«Не через стойку. Пройди в боковую комнату, там отвечу».|„Mitte üle leti. Astu kõrvaltuppa, seal vastan.”",
+        "“Not across the counter. Step into the side room and I will answer you there.”|«Не через стол. Пройди в боковую комнату, там отвечу».|„Mitte üle leti. Astu kõrvaltuppa, seal vastan.”",
       complaint:
         "“If you accuse the book, sign a complaint. Then I answer in writing.”|«Если обвиняешь книгу — подпиши жалобу. Тогда отвечу письменно».|„Kui süüdistad raamatut, kirjuta kaebusele alla. Siis vastan kirjalikult.”",
     },
@@ -218,7 +218,7 @@ export const decisionPoints: Record<string, DecisionPoint> = {
     },
     lines: {
       invite:
-        "“Come in out of the wet. Mind the step.”|«Заходи, нечего мокнуть. Осторожно, порог».|„Tule sisse, vihma eest ära. Vaata ette, lävi on kõrge.”",
+        "“Come in. Mind the step.”|«Заходи. Осторожно, порог».|„Tule sisse. Vaata ette, lävi on kõrge.”",
       step: "“We can talk here on the step.”|«Поговорим здесь, на пороге».|„Räägime siinsamas trepil.”",
       later:
         "“Not now. Come back after the evening bell.”|«Не сейчас. Приходи после вечернего колокола».|„Mitte praegu. Tule tagasi pärast õhtukella.”",

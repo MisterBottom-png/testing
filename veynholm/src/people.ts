@@ -84,7 +84,7 @@ export const sheets: Sheet[] = [
       "Sit if you like. Speak plainly.|Садись, если хочешь. Говори прямо.|Istu, kui tahad. Räägi otse.",
     ],
     habit:
-      "She folds each cloth twice, then once more, though it was already square.|Она складывает каждую ткань вдвое, потом ещё раз, хотя та и так ровная.|Ta voldib iga riide kaks korda kokku ja siis veel kord, kuigi see oli juba nelinurkne.",
+      "She folds each cloth twice, then once more, though it was already square.|Она дважды складывает каждый кусок полотна, потом ещё раз, хотя он и так квадратный.|Ta voldib iga riide kaks korda kokku ja siis veel kord, kuigi see oli juba ruudukujuline.",
     facts: [
       {
         id: "f0.witness",
@@ -94,7 +94,7 @@ export const sheets: Sheet[] = [
       {
         id: "f0.effects",
         ask: "Where are the dead man’s things?|Где вещи умершего?|Kus surnu asjad on?",
-        text: "On the estates list at the gate. A tally and a coat. I signed for both.|В списке у ворот. Бирка и куртка. Я за обе расписалась.|Värava juures, nõudmata vara loendis. Märk ja kuub. Kirjutasin mõlema eest alla.",
+        text: "On the estates list at the gate. A tally and a coat. I signed for both.|В списке имущества у ворот. Бирка и куртка. Я за обе расписалась.|Värava juures, nõudmata vara loendis. Märk ja kuub. Kirjutasin mõlema eest alla.",
         record: "list",
         after: "tally",
       },
@@ -153,7 +153,7 @@ export const sheets: Sheet[] = [
       {
         id: "f1.wages",
         ask: "Who keeps the wage book?|Кто ведёт книгу выплат?|Kes palgaraamatut peab?",
-        text: "I do. Every name and every mark, many years back. Tomas has a copy, if mine is too floury.|Я. Все имена и знаки за много лет. У Томаса копия, если моя слишком в муке.|Mina. Kõik nimed ja märgid paljude aastate jagu. Tomasel on ärakiri, kui minu oma on liiga jahune.",
+        text: "I do. Every name and every mark, many years back. Tomas has a copy, if mine is too floury.|Я. Все имена и знаки за много лет. У Томаса копия, если моя вся в муке.|Mina. Kõik nimed ja märgid paljude aastate jagu. Tomasel on ärakiri, kui minu oma on liiga jahune.",
         record: "wage",
         after: "voice",
       },
@@ -258,7 +258,7 @@ export const sheets: Sheet[] = [
     dry: "Dry. They’ll drink in the courtyard and swear the shutters are thick. They aren’t.|Сухо. Будут пить во дворе и думать, что ставни толстые. А они тонкие.|Kuiv. Joovad õues ja arvavad, et luugid on paksud. Ei ole.",
     wind: "Wind blows the lantern sideways. Nobody finds the door. Good for gossip, bad for trade.|Ветер клонит фонарь. Дверь никто не находит. Сплетням хорошо, торговле плохо.|Tuul kallutab laterna viltu. Keegi ei leia ust. Kõmule hea, äril halb.",
     evening:
-      "Supper’s on. Regulars move their cups before I reach them. Sit where you like, this once.|Ужин готов. Завсегдатаи убирают кружки, пока я не подошла. Садись куда хочешь — на первый раз.|Õhtusöök on laual. Püsikunded tõstavad kruusid ära enne, kui jõuan. Istu, kuhu tahad — seekord.",
+      "Supper’s on. Regulars move their cups before I reach them. Sit where you like, this once.|Ужин готов. Завсегдатаи убирают кружки раньше, чем я подойду. Садись куда хочешь — на первый раз.|Õhtusöök on laual. Püsikunded tõstavad kruusid ära enne, kui ma nendeni jõuan. Istu, kuhu tahad — seekord.",
     refuse: {
       topic: "Who sleeps upstairs?|Кто ночует наверху?|Kes üleval magab?",
       line: "Ask them, not me. If they want to meet you, I’ll set the table.|Спроси их, а не меня. Если захотят встретиться, я накрою стол.|Küsi neilt, mitte minult. Kui nad tahavad kohtuda, katan laua.",
@@ -355,7 +355,7 @@ export const sheets: Sheet[] = [
       {
         id: "f4.address",
         ask: "How do they speak to each other at the House of the Lamp?|Как в Доме лампады обращаются друг к другу?|Kuidas Lambikojas üksteist kõnetatakse?",
-        text: "At the house table they say brother and sister, whoever they were born to. In a kitchen the same word means kin. Which one a man meant, I can’t tell you.|За столом в доме говорят «брат» и «сестра», кто бы где ни родился. На кухне то же слово значит родню. Какое из двух имел в виду человек, сказать не могу.|Maja laua ääres öeldakse vend ja õde, olgu nad kelle lapsed tahes. Köögis tähendab sama sõna sugulast. Kumba üks mees mõtles, seda ma öelda ei oska.",
+        text: "At the house table they say brother and sister, whoever they were born to. In a kitchen the same word means kin. Which one a man meant, I can’t tell you.|За столом в доме говорят «брат» и «сестра», чьими бы детьми они ни были. На кухне то же слово значит родню. Какое из двух имел в виду человек, сказать не могу.|Maja laua ääres öeldakse vend ja õde, olgu nad kelle lapsed tahes. Köögis tähendab sama sõna sugulast. Kumba üks mees mõtles, seda ma öelda ei oska.",
         record: "rota",
         after: "voice",
       },
@@ -384,7 +384,7 @@ export const sheets: Sheet[] = [
     ],
     place: [
       "gate",
-      "The south gate. Everyone passes me there. I see what they carry, not why.|Южные ворота. Мимо меня там проходят все. Я вижу, что несут, а не зачем.|Lõunavärav. Kõik lähevad seal minust mööda. Näen, mida nad kannavad, mitte miks.",
+      "The South Gate. Everyone passes me there. I see what they carry, not why.|Южные ворота. Мимо меня там проходят все. Я вижу, что несут, а не зачем.|Lõunavärav. Kõik lähevad seal minust mööda. Näen, mida nad kannavad, mitte miks.",
     ],
     rain: "Rain makes every bag heavier. I charge the same. I’m too kind.|В дождь каждая сумка тяжелее. А беру я столько же. Слишком я добрая.|Vihmaga on iga kott raskem. Hind jääb samaks. Olen liiga lahke.",
     dry: "Dry roads, quick feet. Three loads before noon.|Сухая дорога, быстрые ноги. Три ходки до полудня.|Kuiv tee, kiired jalad. Kolm koormat enne keskpäeva.",
@@ -488,7 +488,7 @@ export const sheets: Sheet[] = [
     ],
     place: [
       "lodgings",
-      "The lane by the lodgings. Wash day, shirts everywhere. Duck.|Переулок у дома лекаря. День стирки, рубахи повсюду. Пригнись.|Tänav arsti maja juures. Pesupäev, särgid igal pool. Kummardu.",
+      "The lane by the lodgings. Wash day, shirts everywhere. Duck.|Переулок у дома лекаря. День стирки, рубахи повсюду. Пригнись.|Tänav arsti korteri juures. Pesupäev, särgid igal pool. Kummardu.",
     ],
     rain: "Rain? In a bathhouse nobody notices.|Дождь? В бане его никто не замечает.|Vihm? Saunas ei märka seda keegi.",
     dry: "Dry day. Everyone wants to wash. I want to sit down.|Сухо. Все хотят мыться. А я хочу присесть.|Kuiv päev. Kõik tahavad pesta saada. Mina tahan istuda.",
@@ -552,7 +552,7 @@ export const sheets: Sheet[] = [
       "Sit. Test it for me. Which corner moves?|Садись. Проверь. Какой угол качается?|Istu. Proovi järele. Milline nurk liigub?",
     ],
     habit:
-      "He presses each corner of the stool in turn, frowns at the fourth, and walks away.|Он нажимает на каждый угол табурета, хмурится на четвёртый и уходит.|Ta vajutab järgemööda taburetinurkadele, kortsutab neljanda peale kulmu ja läheb minema.",
+      "He presses each corner of the stool in turn, frowns at the fourth, and walks away.|Он по очереди нажимает на каждый угол табурета, хмурится на четвёртый и уходит.|Ta vajutab järgemööda taburetinurkadele, kortsutab neljanda peale kulmu ja läheb minema.",
     facts: [
       {
         id: "f8.stool",
@@ -570,7 +570,7 @@ export const sheets: Sheet[] = [
   {
     style:
       "Warm, floury, always in a hurry. Measures time in batches.|Тёплая, вся в муке, вечно спешит. Меряет время выпечками.|Soe, jahune, alati kiirustab. Mõõdab aega ahjutäite kaupa.",
-    work: "First batch before light, second when the bell goes. Rye, mostly. White on feast days.|Первая выпечка до света, вторая к колоколу. Больше ржаной. Белый по праздникам.|Esimene ahjutäis enne valget, teine kellalöögi ajal. Enamasti rukis. Pühadel sai.",
+    work: "First batch before light, second when the bell goes. Rye, mostly. White on feast days.|Первая выпечка до света, вторая к колоколу. В основном ржаной. Белый по праздникам.|Esimene ahjutäis enne valget, teine kellalöögi ajal. Enamasti rukis. Pühadel sai.",
     knows: [
       [
         13,
@@ -578,18 +578,18 @@ export const sheets: Sheet[] = [
       ],
       [
         11,
-        "Sander takes the bread for the House of the Lamp. A whole table’s worth, counted twice.|Сандер берёт хлеб для Дома лампады. На весь стол, пересчитанный дважды.|Sander viib leiba Lambikotta. Terve laua jagu, kaks korda üle loetud.",
+        "Sander takes the bread for the House of the Lamp. A whole table’s worth, counted twice.|Сандер берёт хлеб для Дома лампады. На весь стол, и пересчитывает дважды.|Sander viib leiba Lambikotta. Terve laua jagu, kaks korda üle loetud.",
       ],
     ],
     place: [
-      "market",
-      "The market stall. I sell what’s left from the oven, and I hear everything.|Прилавок на рынке. Продаю, что осталось от печи, и слышу всё.|Turulett. Müün, mis ahjust üle jääb, ja kuulen kõike.",
+      "bakery",
+      "My oven. What’s left of the bake goes out over the half-door, and I hear everything.|Моя печь. Что осталось от выпечки, продаю через полудверь и слышу всё.|Minu ahi. Mis küpsetisest üle jääb, müün poolukse kaudu ja kuulen kõike.",
     ],
-    rain: "Rain on the bread cloth. Nothing worse. Except wind.|Дождь на хлебное полотно. Хуже не бывает. Разве что ветер.|Vihm leivalapi peal. Hullemat pole. Peale tuule.",
+    rain: "Rain on the bread cloth. Nothing worse. Except wind.|Дождь на хлебном полотне. Хуже не бывает. Разве что ветер.|Vihm leivalapi peal. Hullemat pole. Peale tuule.",
     dry: "On dry days the crust sings when you break it. Listen.|В сухие дни корка поёт, когда её ломаешь. Послушай.|Kuival päeval laulab koorik, kui seda murrad. Kuula.",
     wind: "Wind. I hold the cloth with one hand and sell with the other.|Ветер. Одной рукой держу полотно, другой торгую.|Tuul. Ühe käega hoian lappi, teisega müün.",
     evening:
-      "Evening. Yesterday’s loaf goes cheap. Today’s must cool.|Вечер. Вчерашний хлеб — дёшево. Сегодняшний должен остыть.|Õhtu. Eilne leib läheb odavalt. Tänane peab jahtuma.",
+      "Evening. Yesterday’s loaf goes cheap. Today’s must cool.|Вечер. Вчерашний хлеб идёт задёшево. Сегодняшний должен остыть.|Õhtu. Eilne leib läheb odavalt. Tänane peab jahtuma.",
     refuse: {
       topic: "Your family’s recipe?|Семейный рецепт?|Pere retsept?",
       line: "Never. Ask my mother on a feast day, after the second cup.|Ни за что. Спроси мою мать в праздник, после второй кружки.|Mitte kunagi. Küsi mu emalt pühade ajal, pärast teist kruusi.",
@@ -604,11 +604,11 @@ export const sheets: Sheet[] = [
       {
         id: "f9.painting",
         ask: "Who is in the painting?|Кто на картине?|Kes pildil on?",
-        text: "My mother, my sister, and the one with the ears is my brother. Late, as usual.|Мать, сестра, а лопоухий — мой брат. Опаздывает, как всегда.|Ema, õde ja see suurte kõrvadega on mu vend. Jääb hiljaks nagu alati.",
+        text: "My mother, my sister, and the one with the big ears is my brother. Late, as usual.|Мать, сестра, а лопоухий — мой брат. Опаздывает, как всегда.|Ema, õde ja see suurte kõrvadega on mu vend. Jääb hiljaks nagu alati.",
       },
     ],
     passing: [
-      "Fresh rye!|Свежая ржаная!|Värske rukkileib!",
+      "Fresh rye!|Свежий ржаной!|Värske rukkileib!",
       "Mind the tray.|Осторожно, поднос.|Ettevaatust, kandik.",
       "Yesterday’s, half price.|Вчерашний, за полцены.|Eilne, poole hinnaga.",
     ],
@@ -616,7 +616,7 @@ export const sheets: Sheet[] = [
   // 10 Els, weaver
   {
     style:
-      "Calm, with a dry humour. Judges people by their cloth.|Спокойная, с сухим юмором. Судит о людях по их ткани.|Rahulik, kuiva huumoriga. Hindab inimesi nende riiete järgi.",
+      "Calm, with a dry humour. Judges people by their cloth.|Спокойная, с сухим юмором. Судит о людях по их одежде.|Rahulik, kuiva huumoriga. Hindab inimesi nende riiete järgi.",
     work: "I weave. Blue, mostly. Blue takes patience, which I have, and dye, which I buy.|Тку. В основном синее. Синему нужно терпение — оно у меня есть — и краска, которую я покупаю.|Koon. Peamiselt sinist. Sinine nõuab kannatust, mida mul on, ja värvi, mida ostan.",
     knows: [
       [
@@ -636,11 +636,11 @@ export const sheets: Sheet[] = [
     dry: "Dry and bright. I can see every mistake today. Wonderful.|Сухо и светло. Сегодня видна каждая ошибка. Чудесно.|Kuiv ja selge. Täna on iga viga näha. Imeline.",
     wind: "Wind. The threads won’t lie still, and neither will I.|Ветер. Нитки не лежат спокойно, и я тоже.|Tuul. Lõngad ei püsi paigal ja mina ka mitte.",
     evening:
-      "After sunset I stop. Blue looks black by candlelight.|После заката бросаю. При свече синее кажется чёрным.|Pärast päikeseloojangut lõpetan. Küünlavalgel paistab sinine mustana.",
+      "After sunset I stop. Blue looks black by candlelight.|После заката заканчиваю. При свече синее кажется чёрным.|Pärast päikeseloojangut lõpetan. Küünlavalgel paistab sinine mustana.",
     refuse: {
       topic:
         "Whose cloth is that on the loom?|Чья ткань на станке?|Kelle kangas telgedel on?",
-      line: "A customer’s. Ask me when it’s finished and paid for.|Заказчика. Спроси, когда будет готова и оплачена.|Ühe tellija oma. Küsi, kui see on valmis ja makstud.",
+      line: "A customer’s. Ask me when it’s finished and paid for.|Заказчика. Спроси, когда будет готова и оплачена.|Ühe tellija oma. Küsi, kui see on valmis ja kinni makstud.",
     },
     again: [
       "Your cloak’s fraying at the hem. Just saying.|У тебя плащ обтрепался по подолу. Просто говорю.|Su keebi alläär narmendab. Lihtsalt ütlen.",
@@ -700,7 +700,7 @@ export const sheets: Sheet[] = [
       {
         id: "f11.rota",
         ask: "Where is the hospice rota?|Где список дежурств приюта?|Kus on hospiitsi kord?",
-        text: "Pinned by the hospice counter at the hall. A copy hangs at the house. Read either.|Приколот у стола приюта в ратуше. Копия висит в доме. Читай любой.|Raekoja hospiitsileti juures. Ärakiri ripub majas. Loe kumba tahes.",
+        text: "Pinned by the hospice counter at the hall. A copy hangs at the House of the Lamp. Read either.|Приколот у стола приюта в ратуше. Копия висит в Доме лампады. Читай любой.|Raekoja hospiitsileti juures. Ärakiri ripub Lambikojas. Loe kumba tahes.",
         record: "rota",
       },
     ],
@@ -754,7 +754,7 @@ export const sheets: Sheet[] = [
     ],
     passing: [
       "Mind the wet pages.|Осторожно, листы мокрые.|Ettevaatust, lehed on märjad.",
-      "Never interrupts.|Никогда не перебивает.|Ei sega kunagi vahele.",
+      "A dry pen never interrupts.|Сухое перо не перебивает.|Kuiv sulg ei sega vahele.",
       "Ink on my nose again?|Опять чернила на носу?|Jälle tint ninal?",
     ],
   },
@@ -778,7 +778,7 @@ export const sheets: Sheet[] = [
       "The weighhouse. Two pans, one beam, and no favourites.|Весовая. Две чаши, одно коромысло и никаких любимчиков.|Vaekoda. Kaks kaussi, üks kang ja mitte ühtegi lemmikut.",
     ],
     rain: "Rain adds weight. I don’t charge for water. Toivo would.|Дождь прибавляет вес. Я за воду денег не беру. Тойво бы взял.|Vihm lisab kaalu. Vee eest ma raha ei võta. Toivo võtaks.",
-    dry: "Dry. Dust on the pans. I blow it off before every weighing.|Сухо. Пыль на чашах. Сдуваю её перед каждым взвешиванием.|Kuiv. Kaussidel on tolm. Puhun selle enne igat kaalumist ära.",
+    dry: "Dry. Dust on the pans. I blow it off before every weighing.|Сухо. Пыль на чашах. Сдуваю её перед каждым взвешиванием.|Kuiv. Kaussidel on tolm. Puhun selle enne iga kaalumist ära.",
     wind: "Wind. The beam swings by itself. We close the doors and wait.|Ветер. Коромысло качается само. Закрываем двери и ждём.|Tuul. Kang kõigub iseenesest. Paneme uksed kinni ja ootame.",
     evening:
       "Evening. The weights go back in the box, smallest first.|Вечер. Гири ложатся в ящик, начиная с самой маленькой.|Õhtu. Vihid lähevad tagasi kasti, väikseim esimesena.",
@@ -810,7 +810,7 @@ export const sheets: Sheet[] = [
   {
     style:
       "Quiet, guarded, kind once she trusts you. Talks about thread rather than people.|Тихая, осторожная, добрая, если доверяет. Говорит о нитках, а не о людях.|Vaikne, ettevaatlik, lahke, kui sind usaldab. Räägib niidist, mitte inimestest.",
-    work: "I sew and mend. Sleeves, hems, curtains for Ulla that she always shortens.|Шью и штопаю. Рукава, подолы, шторы для Уллы, которые она всё равно подшивает.|Õmblen ja parandan. Käiseid, palistusi, Ullale kardinaid, mida ta alati lühemaks teeb.",
+    work: "I sew and mend. Sleeves, hems, curtains for Ulla that she always shortens.|Шью и штопаю. Рукава, подолы, шторы для Уллы, которые она всегда укорачивает.|Õmblen ja parandan. Käiseid, palistusi, Ullale kardinaid, mida ta alati lühemaks teeb.",
     knows: [
       [
         18,
@@ -818,7 +818,7 @@ export const sheets: Sheet[] = [
       ],
       [
         10,
-        "Els saves me the short ends of thread. Nothing is too short to keep.|Эльс оставляет мне обрывки ниток. Нет ничего слишком короткого, чтобы не сберечь.|Els hoiab mulle niidiotsi. Miski pole hoidmiseks liiga lühike.",
+        "Els saves me the short ends of thread. Nothing is too short to keep.|Эльс оставляет мне обрывки ниток. Даже самый короткий обрывок стоит сберечь.|Els hoiab mulle niidiotsi. Miski pole hoidmiseks liiga lühike.",
       ],
     ],
     place: [
@@ -876,7 +876,7 @@ export const sheets: Sheet[] = [
     dry: "Dry. Low water. Every stone in the river wants to meet my boat.|Сухо. Вода низкая. Каждый камень в реке хочет познакомиться с моей лодкой.|Kuiv. Madal vesi. Iga kivi jões tahab mu paadiga tutvuda.",
     wind: "Wind against the current. Both directions cost double today.|Ветер против течения. Сегодня в обе стороны вдвойне.|Tuul vastu voolu. Täna maksab mõlemat pidi topelt.",
     evening:
-      "No crossings after dark. The river doesn’t care who’s waiting.|После темноты не перевожу. Реке всё равно, кто ждёт.|Pärast pimedat üle ei vii. Jõel on ükskõik, kes ootab.",
+      "No crossings after dark. The river doesn’t care who’s waiting.|Как стемнеет, не перевожу. Реке всё равно, кто ждёт.|Pimedas üle ei vii. Jõel on ükskõik, kes ootab.",
     refuse: {
       topic: "Your old boat?|Твоя старая лодка?|Sinu vana paat?",
       line: "Sank. Don’t ask about it on the water. Ask me at the inn.|Утонула. На воде о ней не спрашивай. Спроси в трактире.|Uppus. Vee peal sellest ära küsi. Küsi kõrtsis.",
@@ -953,7 +953,7 @@ export const sheets: Sheet[] = [
   {
     style:
       "Dry, watchful, hard to impress. Rattles her keys when she thinks.|Сухая, внимательная, её ничем не удивишь. Думая, гремит ключами.|Kuiv, valvas, teda on raske üllatada. Mõeldes kõlistab ta võtmeid.",
-    work: "I open the gate at dawn, shut it at the evening bell, and know every face in between.|Открываю ворота на рассвете, запираю с вечерним колоколом и знаю всех, кто прошёл между.|Teen värava koidikul lahti, panen õhtukella ajal kinni ja tunnen kõiki, kes vahepeal läbi käivad.",
+    work: "I open the gate at dawn, shut it at the evening bell, and know every face in between.|Открываю ворота на рассвете, запираю с вечерним колоколом и знаю всех, кто прошёл за день.|Teen värava koidikul lahti, panen õhtukella ajal kinni ja tunnen kõiki, kes vahepeal läbi käivad.",
     knows: [
       [
         5,
@@ -961,7 +961,7 @@ export const sheets: Sheet[] = [
       ],
       [
         16,
-        "Bert hung my hinges. Two sets. The first set came with the gate and is still the best.|Берт вешал мои петли. Две пары. Первая пара была при воротах с самого начала, и она лучше всех.|Bert pani mu hinged. Kaks paari. Esimene paar tuli koos väravaga ja on siiani parim.",
+        "Bert hung my hinges. Two sets. The first set came with the gate and is still the best.|Берт вешал мои петли. Две пары. Первая пара была при воротах с самого начала, и до сих пор лучшая.|Bert pani mu hinged. Kaks paari. Esimene paar tuli koos väravaga ja on siiani parim.",
       ],
     ],
     place: [
@@ -1050,7 +1050,7 @@ export const sheets: Sheet[] = [
   {
     style:
       "A shy, dreamy boy. Talks about tunes and the wheel; loses his thread when looked at.|Застенчивый мечтательный мальчик. Говорит о напевах и колесе, сбивается, когда на него смотрят.|Arglik, unistav poiss. Räägib viisidest ja rattast, läheb sassi, kui teda vaadatakse.",
-    work: "I play. At the market, at the inn. I’m trying to tune to the wheel. It keeps changing its mind.|Играю. На рынке, в трактире. Пытаюсь настроиться по колесу. А оно всё время передумывает.|Mängin. Turul, kõrtsis. Püüan ratta järgi häälestada. See muudab kogu aeg meelt.",
+    work: "I play. At the market, at the inn. I’m trying to tune to the wheel. It keeps changing its mind.|Играю. На рынке, в трактире. Пытаюсь настроиться по колесу. А оно всё время передумывает.|Mängin. Turul, kõrtsis. Püüan viiulit ratta järgi häälestada. See muudab kogu aeg meelt.",
     knows: [
       [
         3,
@@ -1113,7 +1113,7 @@ export const sheets: Sheet[] = [
       "market",
       "The market. My stall is the one with the awning that never ties right.|Рынок. Мой прилавок — тот, где навес никак не привязать.|Turg. Minu lett on see, mille varikatus kunagi korralikult kinni ei jää.",
     ],
-    rain: "Rain makes cheap cloth look dear. Buy now.|В дождь дешёвая ткань кажется дорогой. Бери сейчас.|Vihmaga paistab odav kangas kallis. Osta nüüd.",
+    rain: "Rain makes cheap cloth look dear. Buy now.|В дождь дешёвая ткань кажется дорогой. Бери сейчас.|Vihmaga paistab odav kangas kallina. Osta nüüd.",
     dry: "Dry day. The light shows every flaw. I put the good linen out front.|Сухо. На свету виден каждый изъян. Выкладываю хороший лён вперёд.|Kuiv päev. Valgus näitab iga viga. Panen hea lina ette.",
     wind: "Wind! Hold that corner. Not like that. Like that.|Ветер! Держи этот угол. Не так. Вот так.|Tuul! Hoia seda nurka. Mitte nii. Niimoodi.",
     evening:
@@ -1133,11 +1133,11 @@ export const sheets: Sheet[] = [
       {
         id: "f20.linen",
         ask: "What makes the good linen good?|Чем хорош хороший лён?|Mis teeb hea lina heaks?",
-        text: "Tight weave, no knots, bleached on grass, not with lye. Feel. No, with clean hands.|Плотное плетение, без узелков, белено на траве, а не щёлоком. Пощупай. Нет, чистыми руками.|Tihe kude, sõlmedeta, pleegitatud murul, mitte leelisega. Katsu. Ei, puhaste kätega.",
+        text: "Tight weave, no knots, bleached on grass, not with lye. Feel. No, with clean hands.|Плотное тканьё, без узелков, белено на траве, а не щёлоком. Пощупай. Нет, чистыми руками.|Tihe kude, sõlmedeta, pleegitatud murul, mitte leelisega. Katsu. Ei, puhaste kätega.",
       },
     ],
     passing: [
-      "Rain makes it look dear!|В дождь дороже смотрится!|Vihmaga paistab kallim!",
+      "Rain makes it look dear!|В дождь дороже смотрится!|Vihmaga paistab kallimana!",
       "Linen, good linen!|Лён, хороший лён!|Lina, head lina!",
       "Hold the corner?|Подержишь угол?|Hoiad nurka?",
     ],
@@ -1146,7 +1146,7 @@ export const sheets: Sheet[] = [
   {
     style:
       "Easy-going, chatty about roads and wheels.|Добродушный, любит поговорить о дорогах и колёсах.|Muretu, räägib meelsasti teedest ja ratastest.",
-    work: "I cart things over the bridge and back. The left wheel sings higher. I’ve grown fond of it.|Вожу грузы через мост и назад. Левое колесо поёт выше. Я к нему привязался.|Veen asju üle silla ja tagasi. Vasak ratas laulab kõrgema häälega. See on mulle armsaks saanud.",
+    work: "I cart things over the bridge and back. The left wheel sings higher. I’ve grown fond of it.|Вожу грузы через мост и обратно. Левое колесо поёт выше. Я к нему привязался.|Veen asju üle silla ja tagasi. Vasak ratas laulab kõrgema häälega. See on mulle armsaks saanud.",
     knows: [
       [
         15,
@@ -1193,11 +1193,11 @@ export const sheets: Sheet[] = [
   {
     style:
       "Soft-spoken and wry. Smells of tallow and honey.|Говорит тихо, с усмешкой, пахнет салом и мёдом.|Vaikse häälega ja muhe. Lõhnab rasva ja mee järele.",
-    work: "Tallow for the houses, wax for the cathedral. Wax costs more and complains less.|Сальные свечи для домов, восковые для собора. Воск дороже, зато меньше капризничает.|Rasvaküünlad majadele, vahaküünlad toomkirikule. Vaha on kallim, aga virisebki vähem.",
+    work: "Tallow for the houses, wax for the cathedral. Wax costs more and complains less.|Сальные свечи для домов, восковые для собора. Воск дороже, зато меньше капризничает.|Rasvaküünlad majadele, vahaküünlad toomkirikule. Vaha on kallim, aga viriseb vähem.",
     knows: [
       [
         4,
-        "Ivo buys my shortest candles. The long ones make him talk too long.|Иво берёт самые короткие свечи. С длинными он долго говорит.|Ivo ostab mu kõige lühemaid küünlaid. Pikkadega jääb ta liiga kauaks rääkima.",
+        "Ivo buys my shortest candles. The long ones make him talk too long.|Иво берёт самые короткие свечи. С длинными он говорит слишком долго.|Ivo ostab mu kõige lühemaid küünlaid. Pikkadega jääb ta liiga kauaks rääkima.",
       ],
       [
         3,
@@ -1220,7 +1220,7 @@ export const sheets: Sheet[] = [
     },
     again: [
       "Back again? Your shadow’s longer than last time. Crooked wick?|Снова ты? Тень у тебя длиннее прежнего. Кривой фитиль?|Jälle sina? Su vari on pikem kui eelmine kord. Viltune taht?",
-      "Here. A stub for your lodgings. No charge.|Вот. Огарок для твоего жилья. Бесплатно.|Siin. Küünlajupp su korterisse. Tasuta.",
+      "Here. A stub for your lodgings. No charge.|Вот. Огарок для твоего жилья. Бесплатно.|Võta. Küünlajupp su korterisse. Tasuta.",
     ],
     habit:
       "She straightens every wick with a fingernail, then bends one a little crooked again.|Она выпрямляет каждый фитиль ногтем, а потом один чуть-чуть сгибает снова.|Ta ajab iga tahi küünega sirgeks ja painutab siis ühe jälle pisut viltu.",
@@ -1228,7 +1228,7 @@ export const sheets: Sheet[] = [
       {
         id: "f22.ivo",
         ask: "Do you know the sexton’s habits?|Ты знаешь привычки пономаря?|Kas tunned kellamehe harjumusi?",
-        text: "Short candles, long prayers. He unties the bell rope when he thinks. Silja ties it again.|Короткие свечи, долгие молитвы. Когда думает, развязывает верёвку. Силья завязывает снова.|Lühikesed küünlad, pikad palved. Mõeldes harutab ta kellaköie lahti. Silja seob selle jälle kinni.",
+        text: "Short candles, long prayers. He unties the bell rope when he thinks. Silja ties it again.|Короткие свечи, долгие молитвы. Когда думает, развязывает колокольную верёвку. Силья завязывает снова.|Lühikesed küünlad, pikad palved. Mõeldes harutab ta kellaköie lahti. Silja seob selle jälle kinni.",
       },
     ],
     passing: [
@@ -1297,7 +1297,7 @@ export const sheets: Sheet[] = [
       ],
       [
         0,
-        "Marta brings me names to spell properly. She never trusts my first try.|Марта приносит мне имена, чтобы написать правильно. Моей первой попытке она не верит.|Marta toob mulle nimesid, et ma need õigesti kirja paneksin. Minu esimest katset ta ei usalda.",
+        "Marta brings me names to spell properly. She never trusts my first try.|Марта приносит мне имена, чтобы написать правильно. Моей первой попытке она никогда не верит.|Marta toob mulle nimesid, et ma need õigesti kirja paneksin. Minu esimest katset ta ei usalda kunagi.",
       ],
     ],
     place: [
@@ -1362,7 +1362,7 @@ export const sheets: Sheet[] = [
       line: "Ivo has the book. I only know the ground. Ask him by day.|Книга у Иво. Я знаю только землю. Спроси его днём.|Raamat on Ivo käes. Mina tunnen ainult maad. Küsi temalt päeval.",
     },
     again: [
-      "Still above ground? Good.|Ещё над землёй? Хорошо.|Ikka veel maa peal? Hea.",
+      "Still above ground? Good.|Ещё не под землёй? Хорошо.|Ikka veel maa peal? Hea.",
       "You again. Sit on the wall. Mind the moss.|Снова ты. Садись на стену. Осторожно, мох.|Jälle sina. Istu müürile. Ettevaatust, sammal.",
     ],
     habit:
@@ -1370,8 +1370,8 @@ export const sheets: Sheet[] = [
     facts: [
       {
         id: "f25.marks",
-        ask: "Why do some stones share a mark?|Почему на некоторых камнях один знак?|Miks on mõnel kivil sama märk?",
-        text: "A family buys a mark once and keeps it. Ask Ivo whose is whose. I only dig.|Семья покупает знак один раз и держит его. Чей какой — спроси Иво. Я только копаю.|Pere ostab märgi korra ja hoiab seda. Kelle oma milline on, küsi Ivolt. Mina ainult kaevan.",
+        ask: "Why do some stones share a mark?|Почему на некоторых камнях один и тот же знак?|Miks on mitmel kivil sama märk?",
+        text: "A family buys a mark once and keeps it. Ask Ivo whose is whose. I only dig.|Семья покупает знак один раз, и он остаётся за ней. Чей какой — спроси Иво. Я только копаю.|Pere ostab märgi ühe korra ja jääb selle juurde. Kelle oma milline on, küsi Ivolt. Mina ainult kaevan.",
         record: "burial",
       },
     ],
@@ -1449,21 +1449,21 @@ export const sheets: Sheet[] = [
       "The mill bridge. Drop a chip on one side, run, and watch it come out the other.|Мельничный мост. Брось щепку с одной стороны, беги — и смотри, как она выплывет с другой.|Veskisild. Viska laast ühel pool vette, jookse ja vaata, kuidas see teiselt poolt välja tuleb.",
     ],
     rain: "Rain! Puddles! Every puddle is a sea.|Дождь! Лужи! Каждая лужа — море.|Vihm! Lombid! Iga lomp on meri.",
-    dry: "Dry. No puddles. I have to use the gutter.|Сухо. Луж нет. Приходится пускать в канаве.|Kuiv. Lompe pole. Pean rentslit kasutama.",
+    dry: "Dry. No puddles. I have to use the gutter.|Сухо. Луж нет. Приходится пускать лодку по канаве.|Kuiv. Lompe pole. Pean rentslit kasutama.",
     wind: "Wind! My boat goes all by itself. Too fast, really.|Ветер! Лодка плывёт сама. Даже слишком быстро.|Tuul! Mu paat sõidab ise. Isegi liiga kiiresti.",
     evening:
       "Evening. Otto says bed. The boat says one more go.|Вечер. Отто говорит — спать. А лодка говорит — ещё разок.|Õhtu. Otto ütleb, et magama. Paat ütleb, et veel üks kord.",
     refuse: {
       topic:
         "Can I sail your boat?|Можно запустить твою лодку?|Kas ma võin su paati vette lasta?",
-      line: "Not today. Maybe when it rains. Ask me at a big puddle.|Не сегодня. Может, когда будет дождь. Спроси у большой лужи.|Täna mitte. Võib-olla vihmaga. Küsi suure lombi juures.",
+      line: "Not today. Maybe when it rains. Ask me at a big puddle.|Не сегодня. Может, когда будет дождь. Спроси меня возле большой лужи.|Täna mitte. Võib-olla vihmaga. Küsi suure lombi juures.",
     },
     again: [
       "You again! Want to see the boat? It’s better now.|Опять ты! Хочешь посмотреть лодку? Она теперь лучше.|Jälle sina! Tahad paati näha? See on nüüd parem.",
       "Shh. Otto’s working. Whisper.|Тсс. Отто работает. Шёпотом.|Pst. Otto töötab. Sosista.",
     ],
     habit:
-      "He measures the gutter with a stick, then the stick with his hand, then gives up.|Он меряет канаву палкой, палку ладонью, а потом бросает.|Ta mõõdab rentslit kepiga, keppi käega ja annab siis alla.",
+      "He measures the gutter with a stick, then the stick with his hand, then gives up.|Он меряет канаву палкой, палку ладонью, а потом машет рукой.|Ta mõõdab rentslit kepiga, keppi käega ja annab siis alla.",
     facts: [
       {
         id: "f27.boat",
@@ -1485,7 +1485,7 @@ export const sheets: Sheet[] = [
     knows: [
       [
         6,
-        "Lina pays by the bundle, but she looks at every stem.|Лина платит за пучок, но осматривает каждый стебель.|Lina maksab kimbu eest, aga vaatab iga vart.",
+        "Lina pays by the bundle, but she looks at every stem.|Лина платит за пучок, но осматривает каждый стебель.|Lina maksab kimbu eest, aga vaatab iga varre üle.",
       ],
       [
         25,
@@ -1532,7 +1532,7 @@ export const sheets: Sheet[] = [
     knows: [
       [
         13,
-        "Vesta weighs the empty sack first. Fewer quarrels. More of my time.|Веста сперва взвешивает пустой мешок. Меньше споров, зато моё время уходит.|Vesta kaalub kõigepealt tühja koti. Vähem tüli. Aga minu aega kulub rohkem.",
+        "Vesta weighs the empty sack first. Fewer quarrels. More of my time.|Веста сперва взвешивает пустой мешок. Меньше споров. Зато я теряю больше времени.|Vesta kaalub kõigepealt tühja koti. Vähem tüli. Aga minu aega kulub rohkem.",
       ],
       [
         2,
@@ -1563,7 +1563,7 @@ export const sheets: Sheet[] = [
       {
         id: "f29.seal",
         ask: "What does a seal prove?|Что доказывает печать?|Mida pitser tõendab?",
-        text: "That nobody opened it since the wax. Not what’s inside, and not who packed it.|Что никто не открывал после воска. Не то, что внутри, и не то, кто укладывал.|Et keegi pole seda pärast pitseerimist avanud. Mitte seda, mis sees on, ega seda, kes pakkis.",
+        text: "That nobody has opened it since the wax. Not what’s inside, and not who packed it.|Что после печати никто не вскрывал. Не то, что внутри, и не то, кто укладывал.|Et keegi pole seda pärast pitseerimist avanud. Mitte seda, mis sees on, ega seda, kes pakkis.",
       },
     ],
     passing: [
@@ -1592,7 +1592,7 @@ export const sheets: Sheet[] = [
       "The bell tower. Stand under it when it rings and you’ll feel it in your teeth.|Колокольня. Встань под ней, когда звонят, — почувствуешь зубами.|Kellatorn. Seisa selle all, kui kella lüüakse, siis tunned seda hammastes.",
     ],
     rain: "Rain. Bells sound lower in rain. People think I imagine it.|Дождь. В дождь колокола звучат ниже. Люди думают, мне кажется.|Vihm. Vihmaga kõlavad kellad madalamalt. Inimesed arvavad, et mulle ainult tundub.",
-    dry: "Dry. The bronze is happy. Listen after the note ends.|Сухо. Бронзе хорошо. Слушай, когда звук уже стих.|Kuiv. Pronks on rahul. Kuula pärast noodi lõppu.",
+    dry: "Dry. The bronze is happy. Listen after the note ends.|Сухо. Бронзе хорошо. Слушай, когда звук уже стих.|Kuiv. Pronks on rahul. Kuula, kui heli on vaibunud.",
     wind: "Wind rings the small bells. By which one rings, I can tell you where it blows from.|Ветер звонит в малые колокола. По тому, какой звенит, скажу, откуда дует.|Tuul helistab väikseid kelli. Selle järgi, milline heliseb, ütlen, kust poolt puhub.",
     evening:
       "Evening. Supper at the house. I sit at the end, nearest the door.|Вечер. Ужин в доме. Сижу с краю, ближе к двери.|Õhtu. Õhtusöök majas. Istun laua otsas, ukse lähedal.",
@@ -1611,7 +1611,7 @@ export const sheets: Sheet[] = [
       {
         id: "f30.crack",
         ask: "How do you hear a crack?|Как ты слышишь трещину?|Kuidas sa pragu kuuled?",
-        text: "A sound after the note ends, one that shouldn’t be there. Like a word somebody almost said.|Звук уже после ноты, которого не должно быть. Как слово, которое кто-то чуть не сказал.|Noodi järel heli, mida seal olla ei tohiks. Nagu sõna, mille keegi peaaegu ütles.",
+        text: "A sound after the note ends, one that shouldn’t be there. Like a word somebody almost said.|Звук уже после ноты, которого не должно быть. Как слово, которое кто-то чуть не сказал.|Tooni järel heli, mida seal olla ei tohiks. Nagu sõna, mille keegi peaaegu ütles.",
       },
     ],
     passing: [
@@ -1632,7 +1632,7 @@ export const sheets: Sheet[] = [
       ],
       [
         3,
-        "Anu keeps a stool for me by the fire and pretends it’s an accident.|Ану держит для меня табурет у огня и делает вид, что случайно.|Anu hoiab mulle tule ääres tooli ja teeb näo, nagu oleks see juhus.",
+        "Anu keeps a stool for me by the fire and pretends it’s an accident.|Ану держит для меня табурет у огня и делает вид, что случайно.|Anu hoiab mulle tule ääres taburetti ja teeb näo, nagu oleks see juhus.",
       ],
     ],
     place: [
@@ -1643,11 +1643,11 @@ export const sheets: Sheet[] = [
     dry: "A dry day. I’ll sit outside and let the light read to me.|Сухой день. Посижу снаружи, пусть свет мне почитает.|Kuiv päev. Istun õues ja lasen valgusel mulle ette lugeda.",
     wind: "Wind. It takes the end of every sentence. Speak up, would you?|Ветер. Уносит конец каждой фразы. Говори погромче, ладно?|Tuul. Viib iga lause lõpu ära. Räägi kõvemini, ole hea.",
     evening:
-      "Evening. The inn, my stool, and somebody’s story with the pauses in the wrong places.|Вечер. Трактир, мой табурет и чья-то история с паузами не там, где надо.|Õhtu. Kõrts, mu tool ja kellegi lugu, kus pausid on valedes kohtades.",
+      "Evening. The inn, my stool, and somebody’s story with the pauses in the wrong places.|Вечер. Трактир, мой табурет и чья-то история с паузами не там, где надо.|Õhtu. Kõrts, mu taburet ja kellegi lugu, kus pausid on valedes kohtades.",
     refuse: {
       topic:
         "Why did you stop reading?|Почему ты перестал читать?|Miks sa lugemise lõpetasid?",
-      line: "My eyes stopped before I did. Ask me some evening at the inn, with the fire going.|Сначала перестали глаза, потом я. Спроси как-нибудь вечером в трактире, у огня.|Silmad lõpetasid enne mind. Küsi mõnel õhtul kõrtsis, kui tuli põleb.",
+      line: "My eyes stopped before I did. Ask me some evening at the inn, with the fire going.|Глаза сдались раньше меня. Спроси как-нибудь вечером в трактире, у огня.|Silmad andsid alla enne mind. Küsi mõnel õhtul kõrtsis, kui tuli põleb.",
     },
     again: [
       "Ah. Company. Sit.|А. Компания. Садись.|Ah. Seltskond. Istu.",

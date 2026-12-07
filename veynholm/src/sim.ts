@@ -428,7 +428,7 @@ export function travel(s: State, p: string, inside = false) {
 export const actions: Record<string, string> = {
   repay: "Repay the household penny|Вернуть пенни семье|Tagasta pere penn",
   entrusted:
-    "Use one entrusted penny for copying|Взять доверенный пенни за копию|Kasuta ärakirja jaoks üht hoiupenni",
+    "Use one entrusted penny for copying|Оплатить копию доверенным пенни|Kasuta ärakirja jaoks üht hoiupenni",
   repairTrust:
     "Ask the household to witness a correction|Позвать семью засвидетельствовать исправление|Palu pere paranduse tunnistajaks",
   list: "Read the estates list|Прочесть список имущества|Loe varanimekirja",
@@ -477,11 +477,11 @@ export const actions: Record<string, string> = {
   feesP:
     "Reconcile the books in public|Сверить книги публично|Võrdle arveid avalikult",
   feesQ:
-    "Settle the account privately|Сверить книги втайне|Õienda arve nelja silma all",
+    "Settle the account privately|Уладить счёт с глазу на глаз|Õienda arve nelja silma all",
   synthesis: "Compare the two hands|Сравнить два почерка|Võrdle kaht käekirja",
   endP: "Read the amended register aloud|Прочесть исправленную книгу вслух|Loe parandatud kanne ette",
   endQ: "Return the letters to the households|Вернуть письма семьям|Tagasta kirjad peredele",
-  endS: "Seal your deposition|Запечатать показание|Pitseeri oma tunnistus",
+  endS: "Seal your deposition|Запечатать свои показания|Pitseeri oma tunnistus",
   witnessCopy:
     "Witness Ada’s first amended entry|Засвидетельствовать первую поправку Ады|Ole Ada esimese paranduse tunnistaja",
   familyRead:
@@ -495,7 +495,7 @@ export const actions: Record<string, string> = {
   twoKeys:
     "Bring the two archive witnesses together|Собрать двух архивных свидетелей|Kutsu kaks arhiivitunnistajat kokku",
   aftermath:
-    "Attend the next market hearing|Прийти на следующие слушания|Osale järgmisel turuistungil",
+    "Attend the next market hearing|Прийти на следующие слушания на рынке|Osale järgmisel turuistungil",
   errand:
     "Deliver the council packet · +3|Доставить пакет совета · +3|Vii rae pakk kohale · +3",
   cellar:
@@ -503,7 +503,7 @@ export const actions: Record<string, string> = {
   passage: "Take the cellar passage|Пройти через подвал|Mine keldrikäiku",
   sit: "Sit under the eaves|Сесть под навесом|Istu räästa alla",
   room: "Make room on the bench|Подвинуться на скамье|Tee pingil ruumi",
-  pole: "Hold the wet awning pole|Подержать стойку тента|Hoia märga varikatuse posti",
+  pole: "Hold the wet awning pole|Подержать мокрый шест навеса|Hoia märga varikatuse posti",
   beat: "Keep time|Подхватить ритм|Löö takti",
   sketch: "Sketch this view|Зарисовать вид|Visanda vaade",
   trace:
@@ -1278,15 +1278,17 @@ export function apply(old: State, a: Action): State {
 export function guidance(s: State) {
   const f = s.flags;
   return !has(s, "voice")
-    ? "Marta is expecting you at the mortuary, east of the cathedral.|Марта ждёт в покойницкой к востоку от собора.|Marta ootab sind surnukambris, toomkirikust idas."
+    ? hour(s) >= 1090 && hour(s) < 1120
+      ? "Marta is at evening prayers in the cathedral. After that she is back at the mortuary, east of the cathedral.|Марта на вечерней молитве в соборе. Потом она снова в покойницкой к востоку от собора.|Marta on õhtupalvusel toomkirikus. Pärast seda on ta jälle surnukambris, toomkirikust idas."
+      : "Marta is expecting you at the mortuary, east of the cathedral.|Марта ждёт в покойницкой к востоку от собора.|Marta ootab sind surnukambris, toomkirikust idas."
     : !f.purse
-      ? "The split wheel is also carved on the old mill, across the western bridge.|Расколотое колесо вырезано и на старой мельнице за западным мостом.|Lõhestatud ratas on nikerdatud ka vanale veskile läänesilla taga."
+      ? "The split wheel is also carved on the old mill, across the Mill Bridge.|Расколотое колесо вырезано и на старой мельнице за Мельничным мостом.|Lõhestatud ratas on nikerdatud ka vanale veskile Veskisilla taga."
       : !f.oren
         ? "The hall keeps the burial book and copies of the mill accounts.|В ратуше хранят погребальную книгу и копии мельничных счетов.|Raekojas on matuseraamat ja veskiarvete ärakirjad."
         : !f.fees
-          ? "Alma has two receipts for one burial. Compare her tally or the counterfoils at the hall.|У Альмы две расписки за одни похороны. Сверь её бирку или корешки в ратуше.|Almal on ühe matuse kohta kaks kviitungit. Võrdle tema pügalpulka või rae kviitungikontse."
+          ? "Alma has two receipts for one burial. Compare her tally or the counterfoils at the hall.|У Альмы две расписки за одни похороны. Сверь её бирку или корешки в ратуше.|Almal on ühe matuse kohta kaks kviitungit. Võrdle tema pügalpulka või raekoja kviitungikontse."
           : !f.synthesis
-            ? "A primer waits in your lodging. Henrik remembers the old reader. Compare the hand with your tally at your desk.|Дома лежит букварь. Хенрик помнит прежнего чтеца. Сравни почерк с насечками за своим столом.|Korteris on aabits. Henrik mäletab ettelugejat. Võrdle oma laua taga käekirja pliimärgiga."
+            ? "A primer waits in your lodging. Henrik remembers the old reader. Compare the hand with your tally at your desk.|Дома лежит букварь. Хенрик помнит прежнего чтеца. Сравни почерк со свинцовой биркой за своим столом.|Sinu korteris ootab aabits. Henrik mäletab endist ettelugejat. Võrdle oma laua taga käekirja pliimärgiga."
             : !f.finale
               ? "Bring your findings to the hall. Choose whose words enter the record.|Отнеси выводы в ратушу. Реши, чьи слова записать.|Vii järeldused raekotta. Otsusta, kelle sõnad kirja lähevad."
               : "The next market day brings the town’s answer.|Следующий базарный день принесёт ответ города.|Järgmine turupäev toob linna vastuse.";

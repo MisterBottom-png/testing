@@ -99,7 +99,7 @@ const rows: [string, Text, number, number, number, string, Text][] = [
     19,
     8,
     "barrels",
-    "Oak shavings curl around a stool with three well-worn feet.|У трёх потёртых ножек табурета вьётся стружка.|Kolme kulunud taburetijala ümber on tammelaaste.",
+    "Oak shavings curl around a stool with three well-worn feet.|У трёх потёртых ножек табурета вьётся дубовая стружка.|Kolme kulunud taburetijala ümber on tammelaaste.",
   ],
   [
     "bakery",
@@ -130,7 +130,7 @@ const rows: [string, Text, number, number, number, string, Text][] = [
   ],
   [
     "scribe",
-    "Copyist’s Loft|Мастерская писца|Kirjutaja kamber",
+    "Copyist’s Loft|Мастерская переписчика|Kirjutaja kamber",
     40,
     -49,
     12,
@@ -171,7 +171,7 @@ const rows: [string, Text, number, number, number, string, Text][] = [
     17,
     16,
     "wood",
-    "Old doorframes lean against the wall, their hinge cuts at different heights.|Старые косяки прислонены к стене. Петли врезаны на разной высоте.|Vanade uksepiitade hinged on eri kõrgusel.",
+    "Old doorframes lean against the wall, their hinge cuts at different heights.|Старые косяки прислонены к стене. Петли врезаны на разной высоте.|Seina ääres on vanad uksepiidad, hingesälgud eri kõrgusel.",
   ],
   [
     "keeper",
@@ -315,7 +315,7 @@ export const castRows = [
   ],
   [
     "Ulla",
-    "Landlady|Хозяйка жилья|Perenaine",
+    "Landlady|Квартирная хозяйка|Perenaine",
     "Shake out your cloak downstairs. My ceiling has spots.|Отряхни плащ внизу. На потолке уже пятна.|Raputa keep allkorrusel kuivaks. Mu laes on plekid.",
     "lodgings",
   ],
@@ -328,7 +328,7 @@ export const castRows = [
   [
     "Runa",
     "Linen seller|Торговка льном|Linamüüja",
-    "Rain makes cheap cloth look dear.|В дождь дешёвая ткань кажется дорогой.|Vihm teeb odava kanga kalliks.",
+    "Rain makes cheap cloth look dear.|В дождь дешёвая ткань кажется дорогой.|Vihmaga paistab odav kangas kallis.",
     "market",
   ],
   [
@@ -351,8 +351,8 @@ export const castRows = [
   ],
   [
     "Ada",
-    "Petition writer|Писец прошений|Palvekirjutaja",
-    "Leave a margin. Grief likes a margin.|Оставь поля. Горю нужно место.|Jäta äär vabaks. Murel on ruumi vaja.",
+    "Petition writer|Писец прошений|Palvekirjade kirjutaja",
+    "Leave a margin. Grief likes a margin.|Оставь поля. Горю нужно место.|Jäta äär vabaks. Leinal on ruumi vaja.",
     "hall",
   ],
   [
@@ -364,7 +364,7 @@ export const castRows = [
   [
     "Ilse",
     "Washerwoman|Прачка|Pesunaine",
-    "Wind saves me a morning of wringing.|Ветер экономит утро отжима.|Tuul säästab mind hommikusest väänamisest.",
+    "Wind saves me a morning of wringing.|Ветер избавляет меня от утра отжима.|Tuul säästab mind hommikusest väänamisest.",
     "bath",
   ],
   [
@@ -382,12 +382,12 @@ export const castRows = [
   [
     "Toivo",
     "Bailiff|Пристав|Kohtuteener",
-    "A seal is quicker than a queue.|Печать быстрее очереди.|Pitsat on järjekorrast kiirem.",
+    "A seal is quicker than a queue.|Печать быстрее очереди.|Pitser on järjekorrast kiirem.",
     "guild",
   ],
   [
     "Silja",
-    "Bell founder|Литейщица|Kellavalaja",
+    "Bell founder|Литейщица колоколов|Kellavalaja",
     "Listen after the note ends.|Слушай после того, как звук стихнет.|Kuula, kui heli on vaibunud.",
     "house",
   ],
@@ -419,7 +419,7 @@ export const areas: { id: string; name: Text; x0: number; x1: number; z0: number
   { id: "stag", name: "Stag Corner|Олений угол|Hirvenurk", x0: -27, x1: -6, z0: 28, z1: 52 },
   { id: "lodgings", name: "Lodgings Lane|Переулок постояльцев|Üürnike tänav", x0: 6, x1: 64, z0: 30, z1: 56 },
   { id: "market", name: "Market Square|Рыночная площадь|Turuväljak", x0: -14, x1: 14, z0: -18, z1: 24 },
-  { id: "east", name: "East Lane|Восточный переулок|Idatänav", x0: 14, x1: 64, z0: -60, z1: 30 },
+  { id: "east", name: "East Lane|Восточный переулок|Idatänav", x0: 14, x1: 64, z0: -72, z1: 30 },
   { id: "north", name: "Cathedral Lane|Соборный переулок|Toomkiriku tänav", x0: -9, x1: 14, z0: -56, z1: -18 },
   { id: "west", name: "Bakers’ Lane|Пекарский переулок|Pagarite tänav", x0: -27, x1: -9, z0: -60, z1: 28 },
   { id: "south", name: "South Lanes|Южные переулки|Lõunatänavad", x0: -64, x1: 64, z0: 24, z1: 76 },

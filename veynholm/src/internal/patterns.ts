@@ -15,7 +15,7 @@ export const methods = [
   "Trace the wording|Проследить слова|Jälgi sõnastust",
   "Reconcile accounts|Сверить счета|Võrdle arveid",
   "Reconstruct the view|Восстановить обзор|Taasta vaade",
-  "Trace the handovers|Проследить передачу|Jälgi üleandmisi",
+  "Trace the handovers|Проследить передачи|Jälgi üleandmisi",
   "Interpret the promise|Истолковать обещание|Tõlgenda lubadust",
 ];
 const raw: [
@@ -43,15 +43,15 @@ const raw: [
     ],
     [0, 1, 2],
     "The first batch left before the sacks arrived.|Первый хлеб увезли до доставки мешков.|Esimene ahjutäis viidi enne kottide saabumist.",
-    "The shutter book sets ash after flour.|Ставни закрыли после выгрузки муки, золу вывезли позже.|Luugiraamatus järgneb tuhk jahule.",
-    "The hearing names the late porter.|На слушании назовут опоздавшего.|Istungil öeldakse hilinenud kandja nimi.",
+    "The shutter book sets ash after flour.|В книге ставен зола идёт после муки.|Luugiraamatus järgneb tuhk jahule.",
+    "The hearing names the late porter.|На слушании назовут опоздавшего носильщика.|Istungil öeldakse hilinenud kandja nimi.",
   ],
   [
     "The borrowed prayer|Чужая молитва|Laenatud palve",
     1,
     22,
     "cathedral",
-    "Which retelling changed permission into a command?|Кто превратил разрешение в приказ?|Milline ümberjutustus muutis loa käsuks?",
+    "Which retelling changed permission into a command?|В каком пересказе разрешение стало приказом?|Milline ümberjutustus muutis loa käsuks?",
     [
       "You may ring|Можно звонить|Võid kella lüüa",
       "You must ring|Надо звонить|Pead kella lööma",
@@ -67,23 +67,23 @@ const raw: [
     2,
     26,
     "guild",
-    "Ilse paid three pennies for the wash bench and linen. The new counter has issued a second slip. Which entries balance her payment?|Ильзе уплатила три пенни за скамью и полотно. За новым столом выписали вторую квитанцию. Какие строки сходятся с платой?|Ilse maksis pesupingi ja lina eest kolm penni. Uus kirjutaja andis teise sedeli. Millised kanded vastavad tema maksele?",
+    "Ilse paid three pennies for the wash bench and linen. The new clerk at the counter has issued a second slip. Which entries balance her payment?|Ильзе уплатила три пенни за скамью и полотно. За новым столом выписали вторую расписку. Какие строки сходятся с платой?|Ilse maksis pesupingi ja lina eest kolm penni. Uus kirjutaja andis teise sedeli. Millised kanded vastavad tema maksele?",
     [
       "Bench · 1|Скамья · 1|Pink · 1",
-      "Cloth · 2|Сукно · 2|Kangas · 2",
+      "Linen · 2|Полотно · 2|Lina · 2",
       "Copy · 3|Копия · 3|Ärakiri · 3",
     ],
     [0, 1],
-    "The third slip copies the total.|Третья запись повторяет итог.|Kolmas sedel kordab summat.",
+    "The third entry copies the total.|Третья запись повторяет итог.|Kolmas kanne kordab summat.",
     "A split tally fits one payment of three.|Половинки бирки отмечают единую плату в три.|Pügalpulk näitab üht kolmepennist makset.",
-    "The widow’s accounts become public.|Счета вдовы огласят.|Lese arved tulevad avalikuks.",
+    "Ilse’s accounts become public.|Счета Ильзе огласят.|Ilse arved tulevad avalikuks.",
   ],
   [
     "The blue sleeve|Синий рукав|Sinine käis",
     3,
     20,
     "market",
-    "With the awning lowered, which part could a porter see?|Что видел носильщик под опущенным тентом?|Mida nägi kandja langetatud varikatuse alt?",
+    "With the awning lowered, which part could a porter see?|Что мог видеть носильщик из-под опущенного навеса?|Mida nägi kandja langetatud varikatuse alt?",
     [
       "Face|Лицо|Nägu",
       "Sleeve below cloth|Рукав под тканью|Käis riide all",
@@ -115,7 +115,7 @@ const raw: [
     5,
     18,
     "lodgings",
-    "Which example uses “last” as the former tenant?|В каком примере «последний» значит «прежний»?|Millises näites tähendab „viimane” eelmist?",
+    "Which example uses “last” to mean “former”?|В каком примере «последний» значит «прежний»?|Millises näites tähendab „viimane” eelmist?",
     [
       "Last until dawn|Последний до рассвета|Viimane koiduni",
       "Last before me|Последний до меня|Viimane enne mind",
@@ -171,8 +171,8 @@ const raw: [
     ],
     [0, 2],
     "The wheel ruts end on the near bank.|Колея кончается на ближнем берегу.|Rattarööpad lõpevad siinsel kaldal.",
-    "The crossing tally names a basket and its bearer.|В списке корзина и её хозяйка.|Ülesõidupulgal on korv ja kandja.",
-    "The boatman covers the missing fare.|Недостачу покроет паромщик.|Puudujäägi katab parvemees.",
+    "The crossing tally names a basket and its bearer.|В записи о переправе корзина и та, кто её несла.|Ülesõidupulgal on korv ja kandja.",
+    "The ferryman covers the missing fare.|Недостачу покроет паромщик.|Puudujäägi katab parvemees.",
   ],
   [
     "The high shutter|Высокая ставня|Kõrge luuk",
@@ -195,7 +195,7 @@ const raw: [
     4,
     17,
     "keeper",
-    "Trace the key while the chest stayed with the keeper.|Проследи ключ, пока ларь оставался у привратницы.|Jälgi võtit, kui kirst oli vahi käes.",
+    "Trace the key while the box stayed with the keeper.|Проследи ключ, пока ларец оставался у привратницы.|Jälgi võtit, kui kast oli vahi käes.",
     [
       "Wax impression|Восковой слепок|Vahajäljend",
       "Smith files blank|Кузнец точит заготовку|Sepp viilib toorikut",
@@ -203,7 +203,7 @@ const raw: [
     ],
     [0, 1, 2],
     "New file marks distinguish the returned key.|Свежие следы напильника отличают возвращённый ключ.|Värsked viilijäljed eristavad tagastatud võtit.",
-    "The smith charged for a blank, not a repair.|Кузнец взял за заготовку, а не за починку.|Sepp küsis raha tooriku eest.",
+    "The smith charged for a blank, not a repair.|Кузнец взял за заготовку, а не за починку.|Sepp küsis raha tooriku, mitte paranduse eest.",
     "Both keys must be surrendered.|Придётся сдать оба ключа.|Mõlemad võtmed tuleb loovutada.",
   ],
   [
@@ -283,7 +283,7 @@ export const dilemmas: [string, string][] = [
     "Read the oil bill aloud|Прочесть счёт за масло|Loe õliarve ette",
   ],
   [
-    "Let the boatman cover the fare|Принять плату от паромщика|Lase parvemehel tasuda",
+    "Let the ferryman cover the fare|Принять плату от паромщика|Lase parvemehel tasuda",
     "Amend the ferry charges|Исправить тариф переправы|Paranda parvetasu",
   ],
   [
@@ -292,7 +292,7 @@ export const dilemmas: [string, string][] = [
   ],
   [
     "Entrust both keys to the keeper|Доверить оба ключа привратнице|Usalda mõlemad võtmed vahile",
-    "List both keys at the counter|Опечатать оба ключа в ратуше|Kanna mõlemad võtmed rae nimekirja",
+    "List both keys at the counter|Внести оба ключа в список ратуши|Kanna mõlemad võtmed rae nimekirja",
   ],
   [
     "Allow the buyer to wait|Позволить покупателю подождать|Luba ostjal oodata",

@@ -53,18 +53,18 @@ export const ui = {
   save: "Save|Сохранить|Salvesta",
   load: "Load|Загрузить|Laadi",
   empty: "Empty slot|Пустая ячейка|Tühi pesa",
-  import: "Import a save|Импортировать|Impordi salvestus",
-  export: "Export|Экспорт|Ekspordi",
+  import: "Import a save|Импортировать сохранение|Impordi salvestus",
+  export: "Export|Экспортировать|Ekspordi",
   slot: "Manuscript|Рукопись|Käsikiri",
   checkpoint: "Before disclosure|До оглашения|Enne avaldamist",
   prior: "Previous snapshot|Предыдущая копия|Eelmine koopia",
   latest: "Autosave|Автосохранение|Automaatsalvestus",
   hint: "Consult your letter|Свериться с письмом|Vaata oma kirja",
   send: "Send|Отправить|Saada",
-  type: "Write your own reply…|Написать ответ…|Kirjuta oma vastus…",
+  type: "Write your own reply…|Написать свой ответ…|Kirjuta oma vastus…",
   replay: "Repeat the line|Повторить реплику|Korda repliiki",
   sources: "Sources|Источники|Allikad",
-  write: "Write a note…|Написать заметку…|Kirjuta märkus…",
+  write: "Write a note…|Написать заметку…|Kirjuta märge…",
   saved: "Saved|Сохранено|Salvestatud",
   street: "Street|Улица|Tänav",
   inside: "Interior|Внутри|Siseruum",
@@ -74,7 +74,7 @@ export const ui = {
   cost: "Terms|Условия|Tingimused",
   look: "Drag to look|Тяни для обзора|Vaata lohistades",
   move: "Move|Движение|Liigu",
-  face: "Front|Лицо|Esikülg",
+  face: "Front|Лицевая сторона|Esikülg",
   reverse: "Reverse|Оборот|Tagakülg",
   edge: "Edge|Кромка|Serv",
   seal: "Seal|Печать|Pitser",
@@ -105,7 +105,7 @@ export const terms: Record<string, string> = {
   pay: "Two personal pennies for ten minutes alone in the wheel room.|Два личных пенни за десять минут наедине в комнате колеса.|Kaks isiklikku penni kümne minuti eest üksi rattaruumis.",
   open: "Wait until 08:00. Two guild witnesses attend. No fee.|Дождаться 08:00. Придут два цеховых свидетеля. Бесплатно.|Oota kella 08.00-ni. Kohal on kaks gilditunnistajat. Tasuta.",
   favour:
-    "Marta will witness the inspection. Deliver a copy to the hall by tomorrow at noon.|Марта будет свидетелем. Доставь копию в ратушу до полудня завтра.|Marta on ülevaatuse tunnistaja. Vii ärakiri homseks keskpäevaks raekotta.",
+    "Marta will witness the inspection. Deliver a copy to the hall by tomorrow at noon.|Марта будет свидетелем. Доставь копию в ратушу завтра до полудня.|Marta on ülevaatuse tunnistaja. Vii ärakiri homseks keskpäevaks raekotta.",
   bluff:
     "Say “Tomas already authorised me.” Eda can check this claim.|Сказать: «Томас уже разрешил». Эда может это проверить.|Ütle: „Tomas juba lubas.” Eda võib väidet kontrollida.",
   pocket:
@@ -115,16 +115,16 @@ export const terms: Record<string, string> = {
   accuse:
     "“Tomas entered a false burial.” The household will hear who made the complaint.|«Томас внёс ложную запись о погребении». Семья узнает, кто подал жалобу.|„Tomas tegi vale matusekande.” Pere kuuleb, kes kaebas.",
   feesP:
-    "The accounts become public. Ada takes the counter, and Alma’s finances enter the record.|Счета станут общими. Ада примет стол, финансы Альмы войдут в книгу.|Arved saavad avalikuks. Ada võtab laua üle ja Alma rahaasjad kantakse raamatusse.",
+    "The accounts become public. Ada takes the counter, and Alma’s finances enter the record.|Счета станут открытыми. Ада примет стол, финансы Альмы войдут в книгу.|Arved saavad avalikuks. Ada võtab laua üle ja Alma rahaasjad kantakse raamatusse.",
   feesQ:
     "Alma keeps her privacy. The assistant will ask for your endorsement at a hearing.|Дела Альмы останутся тайной. Помощница попросит поддержки на слушании.|Alma säilitab privaatsuse. Abiline palub istungil sinu toetust.",
   orenH:
     "Place the household’s claim on record. The family receives the seven pennies.|Записать требование семьи. Семья получит семь пенни.|Kanna pere nõue kirja. Pere saab seitse penni.",
   orenB:
-    "Deliver the seven pennies to the bread steward. Enter the source of the claim.|Передать семь пенни хлебному старосте. Записать основание.|Anna seitse penni leivavanemale. Märgi nõude alus.",
+    "Deliver the seven pennies to the bread steward. Enter the source of the claim.|Передать семь пенни хлебному старосте. Записать основание.|Anna seitse penni Leivajagajale. Märgi nõude alus.",
   endP: "The dated pages and the physician’s oath will be read at the open counter.|Датированные листы и присягу лекаря прочтут у открытого стола.|Kuupäevadega lehed ja arsti vanne loetakse avalikult ette.",
   endQ: "Give the letters back to the families. They decide whether anyone else may read them.|Вернуть письма семьям. Они решат, кому дать их прочесть.|Anna kirjad peredele tagasi. Nad otsustavad, kes veel tohib neid lugeda.",
-  endS: "Leave one sealed account in the archive. Opening it will require two witnesses.|Оставить в архиве запечатанный отчёт. Для вскрытия нужны двое свидетелей.|Jäta arhiivi pitseeritud tunnistus. Avamiseks läheb vaja kaht tunnistajat.",
+  endS: "Leave one sealed account in the archive. Opening it will require two witnesses.|Оставить в архиве запечатанный отчёт. Для вскрытия нужны двое свидетелей.|Jäta arhiivi pitseeritud ülestähendus. Avamiseks läheb vaja kaht tunnistajat.",
   booth:
     "One personal penny for a screened table.|Один личный пенни за стол под ширмой.|Üks isiklik penn sirmiga laua eest.",
   introduction:
@@ -136,14 +136,14 @@ export const terms: Record<string, string> = {
 };
 export const feedback: Record<string, string> = {
   witnessCopy:
-    "Ada inks the date before the words. Your countersignature opens the new column for petitions. She pays the council’s three-penny fee.|Ада сначала ставит дату. Твоя подпись открывает новую графу для прошений. Совет платит три пенни.|Ada märgib enne sõnu kuupäeva. Sinu allkiri avab palvekirjadele uue veeru. Rae kolmepennise tasu maksab tema.",
+    "Ada inks the date before the words. Your countersignature opens the new column for petitions. She pays the council’s three-penny fee.|Ада сначала ставит дату. Твоя подпись открывает новую графу для прошений. Сбор совета в три пенни она платит сама.|Ada märgib enne sõnu kuupäeva. Sinu allkiri avab palvekirjadele uue veeru. Rae kolmepennise tasu maksab tema.",
   familyRead:
     "Alma keeps her thumb on the name while you read. Els asks for a reading after sunset. Both households leave their doors open to you.|Пока ты читаешь, Альма прикрывает имя пальцем. Эльс просит прочесть ей после заката. Обе семьи откроют тебе дверь.|Alma hoiab lugemise ajal pöialt nimel. Els palub ette lugeda pärast loojangut. Mõlemad pered jätavad sulle ukse avatuks.",
   twoKeys:
     "Ivo gives Marta the shorter key and keeps the longer. Each enters the other’s name in the archive book. A box can now be opened with two witnesses.|Иво передаёт Марте короткий ключ, длинный оставляет себе. Каждый вписывает имя другого в книгу. Теперь ларец можно открыть при двух свидетелях.|Ivo annab lühema võtme Martale ja jätab pikema endale. Kumbki märgib arhiiviraamatusse teise nime. Nüüd saab kasti avada kahe tunnistajaga.",
 
   invite:
-    "Leena sets your bag beside the mortuary steps. “Mind the low lintel.”|Леена ставит сумку у ступеней. «Притолока низкая».|Leena paneb koti surnukambri trepile. „Vaata pead, sillus on madal.”",
+    "Leena sets your bag beside the mortuary steps. “Mind the low lintel.”|Леена ставит сумку у ступеней покойницкой. «Притолока низкая».|Leena paneb koti surnukambri trepi kõrvale. „Vaata pead, sillus on madal.”",
   stay: "Marta takes her place beside the basin. The curtain settles.|Марта встаёт у таза. Занавесь опускается.|Marta jääb kausi kõrvale. Kardin vajub paika.",
   alone:
     "Marta closes the outer door. Water moves in the basin.|Марта закрывает наружную дверь. В тазу колышется вода.|Marta sulgeb välisukse. Vesi kausis võbeleb.",
@@ -152,14 +152,14 @@ export const feedback: Record<string, string> = {
   bluff:
     "“Stay here. Leena can fetch him before the wheel stops.”|«Останься. Леена приведёт его, пока колесо не встало».|„Oota siin. Leena toob ta enne, kui ratas seisma jääb.”",
   confirmbluff:
-    "Leena returns with a witness. Tomas denied giving leave, but Eda opens the room under supervision.|Леена возвращается со свидетелем. Томас разрешения не давал, но Эда откроет комнату при свидетеле.|Leena tuleb tunnistajaga. Tomas polnud luba andnud, kuid Eda avab ruumi järelevalve all.",
+    "Leena returns with a witness. Tomas denied giving leave, but Eda opens the room under supervision.|Леена возвращается со свидетелем. Томас разрешения не давал, но Эда откроет комнату при свидетеле.|Leena tuleb tunnistajaga tagasi. Tomas polnud luba andnud, kuid Eda avab ruumi järelevalve all.",
   cellar:
-    "Behind the loose stave, steps follow the old millrace beneath the inn.|За неплотной доской ступени уходят под трактир вдоль старого русла.|Lahtise laua taga viivad astmed vana veskikanali kaudu kõrtsi alla.",
+    "Behind the loose stave, steps follow the old millrace beneath the inn.|За неплотной доской ступени уходят под трактир вдоль старого мельничного канала.|Lahtise laua taga viivad astmed mööda vana veskikanalit kõrtsi alla.",
   synthesis:
-    "Your thumb finds the pause before your eyes reach the words. These sentences were read aloud while their owners still lived. The missing flyleaf carried their dates.|Палец находит паузу прежде, чем глаза доходят до слов. Эти строки читали ещё при жизни людей. На пропавшем листе стояли даты.|Su pöial leiab pausi enne pilku. Neid lauseid loeti ette, kui kõnelejad alles elasid. Kadunud eeslehel olid kuupäevad.",
+    "Your thumb finds the pause before your eyes reach the words. These sentences were read aloud while their owners still lived. The missing flyleaf carried their dates.|Палец находит паузу прежде, чем глаза доходят до слов. Эти строки читали вслух ещё при жизни их хозяев. На пропавшем листе стояли даты.|Su pöial leiab pausi enne, kui silm sõnadeni jõuab. Neid lauseid loeti ette, kui kõnelejad alles elasid. Kadunud eeslehel olid kuupäevad.",
   endP: "At the open counter you read the dates first. For once the waiting room listens to the small print. Ada lays out a fresh book with two columns.|У открытого стола ты начинаешь с дат. В очереди слушают даже мелкие приписки. Ада раскрывает новую книгу с двумя графами.|Avaliku leti ääres alustad kuupäevadest. Ootajad kuulavad ka väikest kirja. Ada avab kahe veeruga raamatu.",
   endQ: "Alma folds the first letter into her sleeve. Other hands follow, one folded page at a time. The empty shelf belongs to the town. The words belong to the households.|Альма прячет первое письмо в рукав. Другие забирают по листку. Пустая полка принадлежит городу, слова — семьям.|Alma pistab esimese kirja käisesse. Teised võtavad lehehaaval enda omad. Tühi riiul kuulub linnale, sõnad peredele.",
-  endS: "Two drops of wax meet over the cord. Ivo writes the names of the witnesses on the wrapper. Outside, a cart goes over the bridge as if nothing needed settling.|Две капли воска смыкаются на шнуре. Иво пишет имена свидетелей. За стеной телега катит по мосту, будто никаких споров не было.|Kaks vahatilka kohtuvad nööril. Ivo märgib ümbrisele tunnistajad. Õues sõidab vanker üle silla, justkui polekski midagi otsustada olnud.",
+  endS: "Two drops of wax meet over the cord. Ivo writes the names of the witnesses on the wrapper. Outside, a cart goes over the bridge as if nothing needed settling.|Две капли воска смыкаются на шнуре. Иво пишет имена свидетелей. За стеной телега катит по мосту, будто никаких споров не было.|Kaks vahatilka kohtuvad nööril. Ivo kirjutab ümbrisele tunnistajate nimed. Õues sõidab vanker üle silla, justkui polekski midagi otsustada olnud.",
   beat: "Two taps, a pause. The fiddle answers the phrase.|Два удара, пауза. Скрипка отвечает.|Kaks koputust, paus. Viiul vastab.",
   room: "The boy draws his fiddle case a little closer and sits beside you.|Мальчик подтягивает футляр и садится рядом.|Poiss tõmbab viiulikasti lähemale ja istub su kõrvale.",
   pole: "The cord pulls taut. Rain spills from the awning into the tub.|Верёвка натягивается. Вода с тента хлещет в кадку.|Nöör pinguldub. Varikatuselt valgub vihm tünni.",
@@ -229,7 +229,7 @@ const placeRe: [RegExp, string][] = (
       "cathedral",
       "cathedral|church|собор\\p{L}*|церк\\p{L}*|toomkirik\\p{L}*|kirik(?!ua)\\p{L}*",
     ],
-    ["lodgings", "lodgings?|жиль\\p{L}*|квартир\\p{L}*|korter\\p{L}*"],
+    ["lodgings", "lodgings?|жиль\\p{L}*|квартир\\p{L}*|дом лекар\\p{L}*|korter\\p{L}*"],
     ["apothecary", "apothecary|аптек\\p{L}*|apteek\\p{L}*|apteegi\\p{L}*"],
     ["bath", "bath|bathhouse|бан(?:я|и|ю|е|ей)|saun\\p{L}*"],
     ["cooper", "cooper(?:['’]s)?|бондар\\p{L}*|pütsepa\\p{L}*|püttsep\\p{L}*"],
@@ -374,7 +374,9 @@ export function replyLine(intent: string, s: State) {
     case "wage":
       return "“The name is in the left column. The mark of the one who collected is on the right.”|«Имя слева. Знак получившего — справа».|„Nimi on vasakul. Raha vastuvõtja märk on paremal.”";
     case "mill":
-      return "“West, over the bridge. Eda keeps the wheel room.”|«На запад, через мост. За колесом смотрит Эда».|„Läände, üle silla. Rattaruumi hoiab Eda.”";
+      return s.dialogue === 1
+        ? "“West, over the bridge. The wheel room is mine to keep.”|«На запад, через мост. За колесом смотрю я».|„Läände, üle silla. Rattaruumi hoian mina.”"
+        : "“West, over the bridge. Eda keeps the wheel room.”|«На запад, через мост. За колесом смотрит Эда».|„Läände, üle silla. Rattaruumi hoiab Eda.”";
     case "oren":
       return "“The list calls him a mill hand. I can speak for what I saw, and no further.”|«В списке он работник мельницы. Я отвечаю лишь за то, что видел».|„Loend nimetab teda veskitööliseks. Saan rääkida ainult sellest, mida nägin.”";
     case "clarify":

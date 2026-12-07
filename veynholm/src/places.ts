@@ -57,7 +57,7 @@ export function target(
 }
 export const N = {
   hand: "Painted hand|Нарисованная рука|Maalitud käsi",
-  estates: "Estates list|Список наследств|Pärandite nimekiri",
+  estates: "Estates list|Список имущества|Varaloend",
   curtain: "Linen curtain|Льняная занавесь|Linane kardin",
   slate: "Arrivals slate|Доска поступлений|Saabujate tahvel",
   tally: "Lead tally|Свинцовая бирка|Pliimärk",
@@ -65,10 +65,10 @@ export const N = {
   mark: "Split wheel mark|Расколотый знак колеса|Lõhenenud rattamärk",
   stone: "Loose stone|Шатающийся камень|Lahtine kivi",
   shelf: "Public shelf|Общая полка|Avalik riiul",
-  counter: "Public counter|Общая стойка|Avalik lett",
+  counter: "Public counter|Открытый стол|Avalik lett",
   graves: "Two family graves|Две семейные могилы|Kaks perekonnahauda",
   bench: "Bench under the arcade|Скамья под аркадой|Pink kaaristu all",
-  tub: "Rain tub|Кадка для дождя|Vihmatünn",
+  tub: "Rain tub|Кадка для дождевой воды|Vihmatünn",
   stones: "Stones table|Стол для камешков|Kivimängu laud",
   window: "Misted window|Запотевшее окно|Udune aken",
 };
