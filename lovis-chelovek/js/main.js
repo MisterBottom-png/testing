@@ -1,0 +1,56 @@
+/* Запуск: лепим мир по кусочкам, потом крутим кадры. */
+(function () {
+  'use strict';
+  const LC = window.LC, $ = (s) => document.querySelector(s), G = LC.game, ui = LC.ui;
+  const q = new URLSearchParams(location.search), debug = q.has('test');
+  const fail = (t) => { const l = $('#load'); l.classList.remove('bye'); l.innerHTML = ''; const p = document.createElement('p'); p.className = 'fail'; p.textContent = t; l.append(p); };
+
+  let r = null; const cv = $('#gl');
+  try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: debug }); } catch (e) { r = null; }
+  if (!r) return fail('Не получилось включить 3D. Открой игру в другом браузере или на другом телефоне.');
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); LC.save(true); fail('Картинка пропала. Обнови страницу: улов сохранён.'); });
+
+  /* слабый телефон: меньше точек и треугольников */
+  const nav = navigator, phone = /Android|iPhone|iPad|Mobile/i.test(nav.userAgent) || (nav.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900);
+  LC.lowEnd = q.has('low') || (phone && ((nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 3)); G.touch = phone || matchMedia('(pointer: coarse)').matches; const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.setClearColor('#3c2036', 1); LC.renderer = r;
+
+  let dpr = 1, W = 0, H = 0;
+  function size() { const w = Math.max(200, innerWidth), h = Math.max(200, innerHeight); if (w === W && h === H) return; W = w; H = h; dpr = Math.min(devicePixelRatio || 1, LC.lowEnd ? 1.3 : phone ? 1.8 : 1.75); r.setPixelRatio(dpr); r.setSize(w, h, false); LC.post.resize(Math.round(w * dpr), Math.round(h * dpr), LC.lowEnd ? 2 : 4); G.resize(w, h); }
+
+  /* ------------------------------ лепим ------------------------------ */
+  const bar = $('#load .bar i'), txt = $('#loadT');
+  const say = ['Разминаем пластилин', 'Наливаем море', 'Прибиваем доски', 'Подвигаем остров', 'Вешаем солнце', 'Лепим ларёк', 'Заселяем город', 'Включаем телефон', 'Точим крючок', 'Будим Геннадия', 'Опускаем людей в воду', 'Протираем аквариум', 'Отпечатки пальцев', 'Почти всё. Не дыши'];
+  const steps = [
+    () => { LC.U.uClayTex.value = LC.clayTexture(LC.lowEnd ? 256 : 512); LC.mats(); LC.post.init(r); LC.studio.init(r); },
+    ...LC.pier.parts, () => { LC.under.build(); }, () => { LC.room.build(); }, () => { ui.init(); size(); G.saved = LC.load() && LC.st.casts > 0; LC.st.id = Math.max(LC.st.id, 1); },
+    () => { G.awayInfo = LC.away(); LC.fillOrders(); G.dress(); LC.snd.muted = !!LC.st.mute; ui.muteIcon(!!LC.st.mute); ui.sync(); ui.dock(false); }, () => LC.under.prebuild(LC.maxDepth()), () => LC.under.prebuild(LC.maxDepth()), () => LC.under.prebuild(LC.maxDepth()),
+    () => { const u = LC.under; u.start({ maxDepth: 20, up: {} }); u.apply(); r.shadowMap.needsUpdate = true; LC.post.render(u.scene, u.cam); u.stop(); }, () => { LC.pier.update(.016); LC.pier.step(); LC.pier.apply(); r.shadowMap.needsUpdate = true; LC.post.render(LC.pier.scene, LC.pier.cam); }, () => { for (const id of ['scale', 'soul', 'sound', 'shop', 'home', 'album']) LC.iconNow(id); }, () => { for (const id of ['rod:' + Math.min(5, LC.st.up.rod), 'bucket' + Math.min(4, LC.st.up.bucket), LC.st.bait]) LC.iconNow(id); }
+  ];
+  function build(i) { if (i >= steps.length) return start(); txt.textContent = say[Math.floor(i / steps.length * say.length)] + '…'; bar.style.width = Math.round((i + 1) / steps.length * 100) + '%'; setTimeout(() => { try { steps[i](); } catch (e) { if (window.console) console.error(e); return fail('Пластилин треснул: ' + e.message + '. Обнови страницу.'); } build(i + 1); }, 16); }
+
+  /* ------------------------------ кадры ------------------------------ */
+  let last = 0, slow = 0, fast = 0, n = 0, on = false;
+  const frame = LC.frame = function (dt) { LC.timeStep(dt); LC.tweenStep(dt); if (calm.matches) { LC.pier.shake = 0; LC.under.shake = 0; } G.update(dt); if (LC.needShadow) { r.shadowMap.needsUpdate = true; LC.needShadow = false; } G.render(); };
+  const busy = () => G.mode === 'under' || G.mode === 'bite' || G.mode === 'reel' || G.mode === 'cast' || G.mode === 'land';
+  function loop(now) {
+    requestAnimationFrame(loop); if (!on) return; const ms = now - last; last = now; if (ms <= 0) return; frame(Math.min(.05, ms / 1000)); if (!busy() || LC.studio.queue.length > 40) LC.studio.pump();
+    /* медленно рисует — рисуем мельче; быстро — обратно крупнее */
+    if (ms < 250 && !LC.studio.queue.length && ++n > 40) { const P = LC.post; if (ms > 30) slow++; else if (ms < 19) fast++; if (n > 130) { if (slow > 55 && P.scale > .55) { P.scale = Math.max(.55, P.scale - .13); P.resize(P.w, P.h); } else if (fast > 85 && P.scale < 1) { P.scale = Math.min(1, P.scale + .07); P.resize(P.w, P.h); } n = 41; slow = fast = 0; } }
+  }
+  function start() {
+    G.toTitle(G.saved); on = true; last = performance.now(); if (!debug) requestAnimationFrame(loop); else { frame(.016); LC.ready = true; } const l = $('#load'); l.classList.add('bye'); setTimeout(() => l.remove(), 600);
+  }
+
+  /* ------------------------------ управление ------------------------------ */
+  let pid = null; const xy = (e) => [e.clientX / W * 2 - 1, 1 - e.clientY / H * 2];
+  cv.addEventListener('pointerdown', (e) => { if (!on || pid !== null) return; pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) { /* бывает */ } if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (e.pointerType === 'mouse' && e.button) return; const p = xy(e); G.nx = p[0]; G.ny = p[1]; G.pointer('down', p[0], p[1]); });
+  cv.addEventListener('pointermove', (e) => { if (e.pointerId === pid) { const p = xy(e); G.pointer('move', p[0], p[1]); } });
+  const up = (e) => { if (e.pointerId !== pid) return; pid = null; const p = xy(e); G.pointer('up', p[0], p[1]); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  const KEY = { ArrowLeft: 'a', ArrowRight: 'd', ArrowUp: 'w', ArrowDown: 's', KeyA: 'a', KeyD: 'd', KeyW: 'w', KeyS: 's', Space: ' ', Escape: 'Escape' };
+  addEventListener('keydown', (e) => { const k = KEY[e.code]; if (!k || !on || e.ctrlKey || e.metaKey) return; if (/^(a|d|w|s| )$/.test(k) && busy()) e.preventDefault(); G.key(k, true, e.repeat); }); addEventListener('keyup', (e) => { const k = KEY[e.code]; if (k) G.key(k, false); });
+  addEventListener('blur', () => { G.keys = {}; G.hold = false; G.down = false; LC.under.keys = [0, 0]; }); addEventListener('resize', () => { if (on) size(); });
+  document.addEventListener('visibilitychange', () => { const h = document.hidden; LC.snd.sleep(h); if (h) LC.save(true); else { last = performance.now(); } }); addEventListener('pagehide', () => LC.save(true));
+
+  build(0);
+})();

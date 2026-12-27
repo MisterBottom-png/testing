@@ -1,0 +1,181 @@
+/* Всё, что поверх картинки: кнопки, магазин, альбом, пузыри с речью. */
+(function () {
+  'use strict';
+  const LC = window.LC, T = LC.TXT, ui = LC.ui = { panel: null };
+  const { clamp, lerp } = LC, $ = (s, p) => (p || document).querySelector(s);
+
+  /* h('button.btn.red', {on, title…}, дети) — маленький сборщик */
+  const h = ui.h = (tag, o, ...kids) => {
+    const [t, ...cls] = tag.split('.'), id = t.split('#'), e = document.createElement(id[0] || 'div'); if (id[1]) e.id = id[1]; if (cls.length) e.className = cls.join(' ');
+    for (const k in o || {}) { if (k === 'on') { e.type = 'button'; e.addEventListener('click', (ev) => { ev.stopPropagation(); o.on(ev, e); }); } else if (k === 'css') e.style.cssText = o.css; else if (k in e && k !== 'list') e[k] = o[k]; else e.setAttribute(k, o[k]); }
+    for (const c of kids.flat()) if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : document.createTextNode(c)); return e;
+  };
+  const icon = ui.icon = (id, front) => { const i = h('img', { alt: '', draggable: false }); i.src = LC.icon(id, i, front) || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; return i; };
+  const pid = (r) => 'person:' + r.sp + ':' + r.seed + ':' + (r.v || '');
+  const price = (n, ic) => h('span.price', null, icon(ic || 'scale'), LC.num(n));
+  const btn = ui.btn = (label, cls, on, o) => h('button.btn.clay' + (cls ? '.' + cls : ''), Object.assign({ on: (e, b) => { LC.snd.play('tap'); on(e, b); } }, o || {}), label);
+  const R = () => LC.rnd;
+
+  ui.init = function () {
+    const root = ui.root = $('#ui'); document.documentElement.style.setProperty('--clay', 'url(' + LC.clayCssImage(230, .34, 1) + ')');
+    ui.talk = h('div#talk', { 'aria-hidden': 'true' }); ui.toasts = h('div#toasts', { role: 'status' }); root.append(ui.talk);
+    ui.mon = h('div.chip.clay.dough', { title: 'Чешуя — деньги' }, icon('scale', true), h('span', null, '0')); ui.sou = h('div.chip.clay.dough', { title: 'Совесть' }, icon('soul', true), h('span', null, '0'));
+    ui.snd = h('button.ico.clay.dough', { on: () => LC.game.mute(), title: 'Звук', 'aria-label': 'Звук' }, icon('sound', true)); ui.top = h('div#top', { hidden: true }, ui.mon, ui.sou, h('div.gap'), ui.snd); root.append(ui.top, ui.toasts);
+    LC.on('money', (n) => bump(ui.mon, n)); LC.on('soul', (n) => bump(ui.sou, n));
+  };
+  let shown = { m: 0, s: 0 }; const bump = (e, n) => { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); void n; };
+  ui.sync = () => { shown.m = LC.st.money; shown.s = LC.st.soul; ui.mon.lastChild.textContent = LC.num(shown.m); ui.sou.lastChild.textContent = LC.num(Math.floor(shown.s)); };
+  ui.muteIcon = (m) => { ui.snd.replaceChildren(icon(m ? 'mute' : 'sound')); ui.snd.setAttribute('aria-pressed', m ? 'true' : 'false'); };
+
+  /* ------------------------------ низ: кнопки на пирсе ------------------------------ */
+  ui.dock = function (show) {
+    if (!ui.dk) { const n = (id, ic, t, f) => { const b = h('button.btn.clay.nav.dough', { on: () => { LC.snd.play('tap'); f(); } }, icon(ic, true), t); b.dataset.id = id; return b; }, G = LC.game;
+      ui.bt = h('button.btn.clay.bait.sea', { on: () => { LC.snd.play('tap'); ui.baits(); }, title: 'Наживка' }); ui.goB = h('button.btn.clay.go.red', { on: () => G.cast() }, h('span.head', null, 'Забросить'));
+      ui.dk = h('div#dock.away', null, n('shop', 'shop', 'Ларёк', () => G.open('shop', 'sell')), n('gear', 'upg', 'Апгрейд', () => G.open('shop', 'gear')), h('div.cast', null, ui.bt, ui.goB), n('bucket', 'bucket' + Math.min(4, LC.st.up.bucket), 'Ведро', () => G.open('bucket')), n('home', 'home', 'Дом', () => G.home()), n('album', 'album', 'Альбом', () => G.open('album'))); ui.root.append(ui.dk); }
+    if (show) ui.badges(); ui.dk.classList.toggle('away', !show); ui.dk.inert = !show;
+  };
+  const nav = (id) => ui.dk.querySelector('[data-id=' + id + ']');
+  ui.badges = function () {
+    if (!ui.dk) return; const st = LC.st, dot = (id, t) => { const b = nav(id), o = b.querySelector('.dot'); if (o) o.remove(); if (t) b.append(h('span.dot', null, t)); }; const full = st.bucket.length >= LC.val('bucket');
+    dot('shop', full ? '!' : st.orders.some((o) => LC.orderMatch(o)) ? '!' : ''); const n = LC.GEAR.order.filter((id) => LC.canGear(id)).length; dot('gear', n ? String(n) : ''); dot('bucket', st.bucket.length ? st.bucket.length + '/' + LC.val('bucket') : ''); dot('home', Math.floor(st.purse) >= Math.max(5, LC.tankRate() * 60) ? '!' : '');
+    const b = nav('bucket').querySelector('img'), bi = 'bucket' + Math.min(4, st.up.bucket); if (b.dataset.i !== bi) { b.dataset.i = bi; const u = LC.icon(bi, b, true); if (u) b.src = u; }
+    if (ui.bt.dataset.i !== st.bait) { ui.bt.dataset.i = st.bait; ui.bt.replaceChildren(icon(st.bait, true)); ui.bt.setAttribute('aria-label', 'Наживка: ' + LC.BAITS[st.bait].name); }
+  };
+
+  /* ------------------------------ слова на экране ------------------------------ */
+  ui.hint = function (t, high) { if (!t) { if (ui.hn) { ui.hn.remove(); ui.hn = null; } return; } if (!ui.hn) { ui.hn = h('div#hint.clay.yellow', { role: 'status' }); ui.root.append(ui.hn); } if (ui.hn.textContent !== t) { ui.hn.textContent = t; ui.hn.style.animation = 'none'; void ui.hn.offsetWidth; ui.hn.style.animation = 'in .3s steps(5)'; ui.hn.style.translate = ''; } ui.hn.classList.toggle('high', !!high); };
+  ui.toast = function (t, ic, cls, sec) { const e = h('div.toast.clay.' + (cls || 'dough'), null, ic ? icon(ic, true) : null, h('span', null, t)); while (ui.toasts.children.length > 2) ui.toasts.firstChild.remove(); ui.toasts.append(e); setTimeout(() => { e.classList.add('bye'); setTimeout(() => e.remove(), 260); }, (sec || Math.min(6, 1.9 + t.length * .045)) * 1000); return e; };
+  ui.big = function (a, b, sec) { if (ui.bg) ui.bg.remove(); clearTimeout(ui.bgT); if (!a) { ui.bg = null; return; } const e = ui.bg = h('div#big.in', { role: 'status' }, h('h2.head', null, a), b ? h('p', null, b) : null); ui.root.append(e); ui.bgT = setTimeout(() => { e.classList.remove('in'); e.classList.add('bye'); setTimeout(() => e.remove(), 300); }, (sec || 1.9) * 1000); };
+
+  /* пузырь с речью у точки в мире: at() → Vector3 или null */
+  const says = ui.says = []; const V = new THREE.Vector3();
+  ui.say = function (at, text, o) { o = o || {}; for (let i = says.length - 1; i >= 0; i--) if (says[i].key && says[i].key === o.key) { says[i].e.remove(); says.splice(i, 1); } const e = h('div.say' + (o.kind ? '.' + o.kind : ''), null, h('i'), h('b', null, text)); e.style.visibility = 'hidden'; ui.talk.append(e); const s = { e, at, key: o.key, t: o.sec || Math.min(6.5, 1.5 + text.length * .06), text, w: 0, x: 0, y: 0, born: 0 }; says.push(s); if (says.length > 5) { const q = says.find((x) => x.e.classList.contains('dim')) || says[0]; q.e.remove(); says.splice(says.indexOf(q), 1); } return s; };
+  ui.hush = () => { for (const s of says) s.e.remove(); says.length = 0; };
+  ui.bubbles = function (dt, cam, w, H) {
+    for (let i = says.length - 1; i >= 0; i--) {
+      const s = says[i]; s.t -= dt; const p = s.t > 0 && s.at(V); if (!p) { s.e.remove(); says.splice(i, 1); continue; } if (!s.w) { s.w = s.e.offsetWidth; s.h = s.e.offsetHeight; }
+      V.project(cam); let x = (V.x * .5 + .5) * w, y = (.5 - V.y * .5) * H; const off = V.z > 1 || x < -90 || x > w + 90 || y < -60 || y > H + 90; const X = clamp(x, s.w / 2 + 8, w - s.w / 2 - 8), Y = clamp(y - 12, s.h + 62, H - 70); if (!s.born) { s.x = X; s.y = Y; s.born = 1; } else { s.x = lerp(s.x, X, .4); s.y = lerp(s.y, Y, .4); }
+      s.e.style.visibility = off ? 'hidden' : 'visible'; s.e.style.transform = `translate(${(s.x - s.w / 2).toFixed(1)}px,${(s.y - s.h).toFixed(1)}px)`; s.e.firstChild.style.left = clamp(50 + (x - s.x) / s.w * 100, 14, 86) + '%'; s.e.style.opacity = s.t < .25 ? s.t * 4 : '';
+    }
+  };
+
+  /* ------------------------------ под водой ------------------------------ */
+  ui.deep = function (on, max) { if (!on) { for (const k of ['dp', 'upB']) if (ui[k]) { ui[k].remove(); ui[k] = null; } return; } ui.dp = h('div#deep', null, h('div.head', null, '0 м'), h('span', null, max >= 6666 ? 'леска не кончается' : 'леска ' + LC.num(max) + ' м')); ui.upB = h('div#up', null, btn('Поднять', 'dough', () => LC.game.lift())); ui.root.append(ui.dp, ui.upB); };
+  let dm = -1; ui.depth = (d) => { const n = Math.floor(d); if (ui.dp && n !== dm) { dm = n; ui.dp.firstChild.textContent = LC.num(n) + ' м'; } };
+  /* «Жми!»: кольцо тает, успей */
+  ui.tap = function (text, on) { const L = 2 * Math.PI * 88, e = h('button#tap', { 'aria-label': text }); e.innerHTML = '<span class="ring"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="88" fill="none" stroke="#2b1a1e" stroke-opacity=".45" stroke-width="12"/><circle class="c" cx="95" cy="95" r="88" fill="none" stroke="#efb52e" stroke-width="12" stroke-linecap="round" stroke-dasharray="' + L + '"/></svg></span>'; e.firstChild.append(h('span.head', null, text)); const c = $('.c', e); e.addEventListener('pointerdown', (v) => { v.stopPropagation(); v.preventDefault(); on(); }); e.addEventListener('keydown', (v) => { if (v.key === ' ' || v.key === 'Enter') { v.preventDefault(); on(); } }); ui.root.append(e); return { set: (k) => c.setAttribute('stroke-dashoffset', String(L * (1 - k))), end: () => e.remove() }; };
+
+  /* ------------------------------ леска: слева ты, справа он ------------------------------ */
+  ui.rope = function (rec) {
+    if (!rec) { if (ui.rp) { ui.rp.remove(); ui.rp = null; } return; } const e = ui.rp = h('div#rope'); e.innerHTML = '<svg viewBox="0 0 540 96" aria-hidden="true"><path class="b" fill="none" stroke="#2b1a1e" stroke-opacity=".5" stroke-linecap="round"/><path class="l" fill="none" stroke-linecap="round"/><path class="s" fill="none" stroke="#fff" stroke-opacity=".5" stroke-linecap="round" stroke-width="3"/></svg>'; const f = document.createElementNS('http://www.w3.org/2000/svg', 'image'), p = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    for (const [q, id, w, H] of [[f, 'reel' + Math.min(5, LC.st.up.reel), 72, 72], [p, pid(rec), 84, 94]]) { q.setAttribute('width', w); q.setAttribute('height', H); q.setAttribute('href', LC.iconNow(id)); $('svg', e).append(q); } f.setAttribute('x', 2); f.setAttribute('y', 14); e.append(h('p', { 'aria-live': 'polite' })); ui.root.append(e); ui.rpq = { b: $('.b', e), l: $('.l', e), s: $('.s', e), f, p, t: e.lastChild, w: '' };
+  };
+  /* t — натяжение 0..1.1, D — сколько осталось 0..1, side — куда тянет, warn — слово */
+  ui.ropeSet = function (t, D, tm, warn, reel) {
+    const q = ui.rpq; if (!q) return; const x0 = 66, x1 = 118 + D * 340, sag = Math.max(0, .5 - t) * 74, sh = t > .62 ? (t - .62) * 22 * Math.sin(tm * 71) : 0, m = (x0 + x1) / 2, w = lerp(15, 6, clamp(t, 0, 1)), d = `M${x0} 50 Q${m.toFixed(1)} ${(50 + sag * 2 + sh).toFixed(1)} ${x1.toFixed(1)} 50`, k = clamp((t - .35) / .6, 0, 1), c = `rgb(${lerp(243, 214, k) | 0},${lerp(226, 44, k) | 0},${lerp(178, 30, k) | 0})`;
+    q.b.setAttribute('d', d); q.b.setAttribute('stroke-width', w + 8); q.b.setAttribute('transform', 'translate(0 3)'); q.l.setAttribute('d', d); q.l.setAttribute('stroke-width', w); q.l.setAttribute('stroke', c); q.s.setAttribute('d', d); q.s.setAttribute('transform', 'translate(0 ' + (-w * .22) + ')'); q.f.setAttribute('transform', `rotate(${(reel * 57).toFixed(0)} 38 50)`); q.p.setAttribute('x', (x1 - 32 + sh * .4).toFixed(1)); q.p.setAttribute('y', (2 + Math.sin(tm * 9) * 3).toFixed(1)); if (warn !== q.w) { q.w = warn; q.t.textContent = warn || ''; }
+  };
+
+  /* ------------------------------ карточка улова ------------------------------ */
+  ui.card = function (rec, res, on) {
+    if (ui.cd) { ui.cd.remove(); ui.cd = null; } if (!rec) return; const st = LC.st, s = LC.species[rec.sp], t = T.sp[rec.sp], full = st.bucket.length >= LC.val('bucket'), tfull = st.tank.length >= LC.val('tank'), rr = LC.rare[s.rar], nm = LC.nameOf(rec), wish = s.wish;
+    const acts = h('div.acts'); const b = (x, sub, cls, f, off) => { const e = h('button.btn.clay.' + cls + (off ? '.off' : ''), { on: () => f(e) }, h('span', null, x, h('small', null, sub))); acts.append(e); return e; };
+    b('Отпустить', wish ? 'исполнит желание' : '+' + LC.soulFor(rec) + ' ' + LC.plural(LC.soulFor(rec), 'совесть', 'совести', 'совести'), 'moss', () => on('free')); if (full) b('Продать', 'за ' + LC.num(Math.max(1, Math.round(LC.sellPrice(rec) * .8))) + ', ведро полное', 'yellow', () => on('quick')); else b('В ведро', 'цена ' + LC.num(LC.sellPrice(rec)), 'yellow', () => on('bucket')); b('Домой', tfull ? 'мест нет' : 'в аквариум', 'sea', (e) => { if (tfull) { LC.snd.play('no'); ui.toast(T.tankFull, 'tank' + Math.min(4, st.up.tank)); e.classList.add('off'); } else on('home'); }, tfull);
+    const c = ui.cd = h('section#card.clay', { 'aria-label': 'Улов' }, res.isNew ? h('div.stamp.slam', null, 'Новый!') : res.variant ? h('div.stamp.slam', null, 'Странный!') : res.rec ? h('div.stamp.slam', null, 'Рекорд!') : null, h('h2.head', null, LC.kindOf(rec)), nm ? h('div.who', null, nm) : null, h('div.facts', null, h('span.rare', { css: 'background:' + rr.c }, rr.name), h('span', null, String(rec.kg).replace('.', ',') + ' кг'), price(LC.price(rec)), rec.ate ? h('span', null, 'съел: ' + rec.ate) : null), h('p.about', null, t.about), acts); ui.root.append(c); return c;
+  };
+
+  /* ------------------------------ бумажка по центру ------------------------------ */
+  ui.paper = function (o) {
+    return new Promise((ok) => { const done = (v) => { e.remove(); ui.veil = null; ok(v); }, bs = (o.acts || [['Ладно', 'yellow', 1]]).map(([t, c, v]) => btn(t, c, () => done(v))), e = ui.veil = h('div.veil', { role: 'dialog', 'aria-modal': 'true' }, h('div.paper', null, o.img ? icon(o.img, true) : null, o.title ? h('h2.head', null, o.title) : null, h('p', null, o.text), o.small ? h('small', null, o.small) : null, h('div.acts', null, bs))); ui.root.append(e); bs[0].focus({ preventScroll: true }); LC.snd.play(o.sfx || 'page'); });
+  };
+
+  /* ------------------------------ лист: общий вид ------------------------------ */
+  ui.close = function (quiet) { const p = ui.panel; if (!p) return; ui.panel = null; p.e.remove(); if (!quiet) LC.snd.play('close'); if (p.bye) p.bye(); };
+  /* o: title, cls, tabs [[id, имя, точка]], tab, draw(тело, вкладка), bye */
+  ui.sheet = function (o) {
+    if (ui.panel) { const p = ui.panel; ui.panel = null; p.e.remove(); } const body = h('div.body', { tabIndex: -1 }), tabs = o.tabs ? h('nav.tabs') : null, money = h('span'), head = h('header', null, h('h2.head', null, o.title), h('div.chip.clay.dough', null, icon(o.cur || 'scale', true), money), h('button.btn.clay.x.red', { on: () => ui.close(), 'aria-label': 'Закрыть' }, '×')), e = h('section.sheet.clay' + (o.cls ? '.' + o.cls : ''), { 'aria-label': o.title }, head, tabs, body), P = ui.panel = { e, body, bye: o.bye, tab: o.tab, id: o.id };
+    P.draw = (keep) => { const y = body.scrollTop; money.textContent = LC.num(Math.floor(o.cur === 'soul' ? LC.st.soul : LC.st.money)); if (tabs) tabs.replaceChildren(...o.tabs().map(([id, n, d]) => h('button.btn.clay' + (id === P.tab ? '.on' : ''), { on: () => { LC.snd.play('tap'); P.tab = id; P.draw(); if (o.onTab) o.onTab(id); }, 'aria-pressed': id === P.tab ? 'true' : 'false' }, n, d ? h('span.dot', null, d) : null))); body.replaceChildren(); o.draw(body, P.tab, P); body.scrollTop = keep ? y : 0; }; ui.root.append(e); P.draw(); LC.snd.play('open'); return P;
+  };
+  const row = (ic, k, t, fx, p, act, cls) => h('div.row.clay' + (cls ? '.' + cls : ''), null, typeof ic === 'string' ? icon(ic) : ic, h('div.t', null, k ? h('div.k', null, k) : null, h('h3', null, t), fx ? h('div.fx', null, fx) : null, p ? h('p', null, p) : null), act);
+  const buyB = (cost, can, on, ic) => h('button.btn.clay.' + (can ? 'yellow' : 'yellow.off'), { on: (e, b) => on(b), 'aria-label': 'Купить за ' + cost }, price(cost, ic));
+
+  /* ------------------------------ ЛАРЁК ------------------------------ */
+  ui.shop = function (tab, bye) {
+    const st = LC.st, Z = T.zina, say = (a) => LC.game.zina(R().pick(a)), P = () => ui.panel;
+    const tabs = () => { const s = LC.st, n = LC.GEAR.order.filter((i) => LC.canGear(i)).length; return [['sell', 'Продать', s.bucket.length ? String(s.bucket.length) : ''], ['gear', 'Апгрейд', n ? String(n) : ''], ['bait', 'Наживка', ''], ['pier', 'Пирс', ''], ['order', 'Заказы', s.orders.some((o) => LC.orderMatch(o)) ? '!' : '']]; };
+    const draw = {
+      sell(b) {
+        const L = st.bucket; if (!L.length) { b.append(h('div.none', null, R().pick(Z.none))); return; } const need = L.filter((r) => st.orders.some((o) => LC.fits(o, r))), free = L.filter((r) => !need.includes(r)), sum = free.reduce((s, r) => s + LC.sellPrice(r), 0);
+        if (free.length > 1) b.append(h('button.btn.clay.yellow.wide', { on: () => { const q = LC.sell(free.slice()); LC.snd.play('money', q.sum); LC.game.sold(free); say(q.known ? ['Знакомый? Ну и что.', 'Он тебя вспоминал. Уже не будет.'] : Z.many); P().draw(); } }, need.length ? 'Продать лишних за' : 'Продать всех за', price(sum)));
+        if (st.stars > 0) b.append(h('p.lead', null, 'Из-за плохого отзыва сегодня дают меньше.')); if (LC.tuesday && LC.tuesday()) b.append(h('p.lead', null, 'Сегодня вторник. Всё стоит вдвое. Никому не говори.'));
+        const g = h('div.grid'); for (const r of L) { const o = st.orders.find((x) => LC.fits(x, r)); g.append(h('div.row.clay.man', null, icon(pid(r)), h('div.t', null, h('div.k', null, o ? 'Нужен заказчику!' : LC.rare[LC.species[r.sp].rar].name), h('h3', null, LC.kindOf(r)), h('p', null, [LC.nameOf(r), String(r.kg).replace('.', ',') + ' кг'].filter(Boolean).join(', ')), r.mem ? h('p', null, 'Ты его уже отпускал.') : null), buyB(LC.sellPrice(r), true, () => { const q = LC.sell([r]); LC.snd.play('money', q.sum); LC.game.sold([r]); say(q.known ? ['Знакомый? Ну и что.', 'Он тебя вспоминал. Уже не будет.'] : Z.sell); P().draw(true); }))); } b.append(g);
+      },
+      gear(b) {
+        const G = LC.GEAR, g = h('div.grid'); const line = (id) => { const o = G[id], n = st.up[id], a = LC.gearStep(id, n), q = LC.gearStep(id, n + 1), ic = (k) => (id === 'rod' ? 'rod:' + Math.min(5, k) : id + Math.min(o.steps.length - 1, k)), hero = id === 'rod';
+          if (!q) { g.append(row(ic(n), o.title, a.name, o.show(a.val), 'Лучше уже не бывает.', h('div.stamp', null, 'Всё'), hero ? 'hero' : '')); return; }
+          g.append(row(ic(n + 1), o.title + ', сейчас: ' + a.name.charAt(0).toLowerCase() + a.name.slice(1), q.name, o.show(a.val) + ' → ' + o.show(q.val).replace(/^(сила|тянет|до|цепкость|ход|свет) /, ''), hero || n === 0 ? o.why + ' ' + q.joke : q.joke, buyB(q.cost, st.money >= q.cost, (e) => { const s = LC.buyGear(id); if (!s) { LC.snd.play('no'); say(Z.poor); e.classList.remove('pop'); void e.offsetWidth; e.style.animation = 'shake .1s steps(2) 3'; return; } LC.snd.play('buy'); LC.game.geared(id); ui.badges(); if (P()) P().draw(true); if (id === 'rod' || id === 'line') ui.reveal(ic(s.n), id === 'rod' ? 'Новая удочка!' : 'Новая леска!', s.name + '. ' + s.joke, id === 'line' ? 'Теперь можно глубже: ' + o.show(s.val) + '.' : 'Теперь ' + o.show(s.val) + '.'); else { ui.toast(s.name + '. Уже на месте.', ic(s.n), 'yellow'); say(Z.buy); } }), hero ? 'hero' : '')); }; G.order.forEach(line); b.append(g);
+      },
+      bait(b) {
+        b.append(h('p.lead', null, 'Наживка не кончается. На любимую плывут быстрее.')); const g = h('div.grid'); for (const id of LC.baitOrder) { const q = LC.BAITS[id]; if (q.soul && !st.baits[id]) continue; const own = st.baits[id], use = st.bait === id, L = LC.speciesIds.filter((s) => LC.species[s].bait.includes(id)), kn = L.filter((s) => st.album[s]).map((s) => T.sp[s].n.toLowerCase()), un = L.length - kn.length;
+          g.append(row(id, '', q.name, id === 'hope' ? 'Любят все' : 'Любят: ' + kn.concat(un ? ['ещё ' + un + ' ' + LC.plural(un, 'незнакомый', 'незнакомых', 'незнакомых')] : []).join(', '), q.joke, use ? h('div.stamp', null, 'На крючке') : own ? btn('Надеть', 'sea', () => { st.bait = id; LC.save(); LC.game.geared('bait'); P().draw(true); }) : buyB(q.cost, st.money >= q.cost, () => { if (!LC.buyBait(id)) { LC.snd.play('no'); say(Z.poor); return; } LC.snd.play('buy'); LC.game.geared('bait'); say(Z.buy); P().draw(true); }))); } b.append(g);
+      },
+      pier(b) {
+        b.append(h('p.lead', null, 'Обстановка для пирса. Красиво и помогает.')); const g = h('div.grid'); for (const id of LC.decorOrder) { const q = LC.DECOR[id]; g.append(row(id, '', q.name, q.fx, q.joke, st.decor[id] ? h('div.stamp', null, 'Стоит') : buyB(q.cost, st.money >= q.cost, () => { if (!LC.buyDecor(id)) { LC.snd.play('no'); say(Z.poor); return; } LC.snd.play('buy'); LC.game.geared('decor'); say(Z.buy); ui.toast(q.name + '. Уже на пирсе.', id, 'yellow'); P().draw(true); }))); } b.append(g);
+      },
+      order(b) {
+        if (!st.orders.length) { b.append(h('div.none', null, st.sold < 2 ? 'Заказов нет. Продай кого-нибудь, и о тебе узнают.' : 'Заказов нет. Завтра кто-нибудь чего-нибудь захочет.')); return; } b.append(h('p.lead', null, 'За нужного человека платят больше.')); const g = h('div.grid'); for (const o of st.orders) { const r = LC.orderMatch(o), left = o.till - st.day; g.append(h('div.row.clay.man', null, icon(o.sp ? (st.album[o.sp] ? 'person:' + o.sp + ':' + st.album[o.sp].seed + ':' : 'dark:' + o.sp) : 'note'), h('div.t', null, h('div.k', null, o.who), h('h3', null, o.sp ? T.sp[o.sp].n : o.v ? LC.variants[o.v].name.charAt(0).toUpperCase() + LC.variants[o.v].name.slice(1) + ' человек' : 'От ' + o.kg + ' кг'), h('p', null, o.text), h('p', null, left <= 0 ? 'Ждут только сегодня.' : 'Ждут ещё ' + left + ' ' + LC.plural(left, 'день', 'дня', 'дней') + '.')), r ? h('button.btn.clay.yellow', { on: () => { const q = LC.giveOrder(o); if (!q) return; LC.snd.play('money', o.pay); LC.game.sold([q]); say(Z.order); P().draw(true); } }, h('span', null, 'Отдать', h('br'), price(o.pay))) : h('div.price', { css: 'font-weight:800' }, icon('scale'), LC.num(o.pay)))); } b.append(g);
+      }
+    };
+    ui.sheet({ id: 'shop', title: 'У Зинаиды', tabs, tab: tab || 'sell', draw: (b, t) => draw[t](b), bye });
+  };
+  /* новая удочка — это событие */
+  ui.reveal = (ic, title, text, small) => ui.paper({ img: ic, title, text, small, acts: [['Беру', 'yellow', 1]], sfx: 'fan' });
+
+  /* ------------------------------ ПОД ПИРСОМ: за совесть ------------------------------ */
+  ui.below = function (bye) {
+    const st = LC.st, B = T.below, say = (a) => LC.game.belowSay(R().pick(a)), P = () => ui.panel;
+    ui.sheet({ id: 'below', title: 'Под пирсом', cur: 'soul', draw: (b) => {
+      b.append(h('p.lead', null, 'Тут платят совестью. Она копится, когда отпускаешь людей. На удочку можно повесить что-то одно.')); const g = h('div.grid');
+      const buy = (id, name, fx, joke, cost, own, use, onUse, onBuy) => g.append(row(id, '', name, fx, joke, use ? btn('Снять', 'dough', () => { onUse(''); P().draw(true); }) : own ? btn('Повесить', 'sea', () => { onUse(id); P().draw(true); }) : buyB(cost, st.soul >= cost, () => { if (!onBuy()) { LC.snd.play('no'); say(B.poor); return; } LC.snd.play('soul'); say(B.buy); LC.game.geared('charm'); P().draw(true); }, 'soul'), use ? 'hero' : ''));
+      if (st.flags.knock && !st.flags.passed) g.append(row('key', '', 'Ключ', 'Подходит к одной двери. Она на дне.', 'Осторожно. С той стороны такой же.', st.flags.key ? h('div.stamp', null, 'У тебя') : buyB(LC.KEYCOST, st.soul >= LC.KEYCOST, () => { if (!LC.buyKey()) { LC.snd.play('no'); say(B.poor); return; } LC.snd.play('soul'); say(['Ну вот. Теперь ты знаешь, где дверь. Она тоже знает, где ты.']); P().draw(true); }, 'soul'), 'hero'));
+      for (const id of LC.charmOrder) { const q = LC.CHARMS[id]; buy(id, q.name, q.fx, q.joke, q.soul, st.charms[id], st.charm === id, (x) => { st.charm = x; LC.save(); LC.game.geared('charm'); }, () => LC.buyCharm(id)); }
+      const q = LC.BAITS.hope; g.append(row('hope', 'Наживка', q.name, 'Любят все', q.joke, st.baits.hope ? h('div.stamp', null, 'Твоя') : buyB(q.soul, st.soul >= q.soul, () => { if (!LC.buyBait('hope')) { LC.snd.play('no'); say(B.poor); return; } LC.snd.play('soul'); say(B.buy); LC.game.geared('bait'); P().draw(true); }, 'soul'))); b.append(g);
+    }, bye });
+  };
+
+  /* ------------------------------ ВЕДРО ------------------------------ */
+  ui.bucket = function (bye) {
+    const st = LC.st; ui.sheet({ id: 'bucket', cls: 'low', title: 'Ведро: ' + st.bucket.length + ' из ' + LC.val('bucket'), bye, draw: (b, t, P) => {
+      P.e.querySelector('h2').textContent = 'Ведро: ' + st.bucket.length + ' из ' + LC.val('bucket'); if (!st.bucket.length) { b.append(h('div.none', null, 'Пусто. Даже эхо ушло.')); return; }
+      b.append(btn('Нести к Зинаиде', 'yellow.wide', () => { LC.game.open('shop', 'sell'); })); const g = h('div.grid'); for (const r of st.bucket.slice()) { const full = st.tank.length >= LC.val('tank'); g.append(h('div.row.clay.man', null, icon(pid(r)), h('div.t', null, h('h3', null, LC.kindOf(r)), h('p', null, [LC.nameOf(r), String(r.kg).replace('.', ',') + ' кг'].filter(Boolean).join(', ')), h('p', null, 'Цена ' + LC.num(LC.sellPrice(r)))), h('div.acts', null, btn('Отпустить', 'moss', () => { LC.game.freeFromBucket(r); P.draw(true); }), btn('Домой', full ? 'sea.off' : 'sea', () => { if (LC.toTank(r)) { LC.snd.play('splish'); ui.toast('Поселил дома.', 'home'); LC.game.refill(); P.draw(true); } else { LC.snd.play('no'); ui.toast(T.tankFull, 'home'); } })))); } b.append(g);
+    } });
+  };
+  /* быстрый выбор наживки и талисмана */
+  ui.baits = function () {
+    const st = LC.st; ui.sheet({ id: 'baits', cls: 'low', title: 'Что на крючке', draw: (b, t, P) => { const c = h('div.cards'); for (const id of LC.baitOrder) if (st.baits[id]) c.append(h('button.pcard.clay' + (st.bait === id ? '.yellow' : '.dough'), { on: () => { LC.snd.play('tap'); st.bait = id; LC.save(); LC.game.geared('bait'); P.draw(true); }, 'aria-pressed': st.bait === id ? 'true' : 'false' }, icon(id), LC.BAITS[id].name)); b.append(c); const L = LC.charmOrder.filter((i) => st.charms[i]); if (L.length) { b.append(h('h3.zone.head', null, 'На удочке')); const d = h('div.cards'); for (const id of L) d.append(h('button.pcard.clay' + (st.charm === id ? '.yellow' : '.dough'), { on: () => { LC.snd.play('tap'); st.charm = st.charm === id ? '' : id; LC.save(); LC.game.geared('charm'); P.draw(true); } }, icon(id), LC.CHARMS[id].name)); b.append(d); } b.append(h('p.lead', { css: 'margin-top:12px' }, Object.keys(st.baits).length < 3 ? 'Другую наживку продаёт Зинаида.' : LC.BAITS[st.bait].joke)); }, bye: () => ui.badges() });
+  };
+
+  /* ------------------------------ АЛЬБОМ ------------------------------ */
+  ui.album = function (bye, tab) {
+    const st = LC.st, all = LC.speciesIds.length; let open = null;
+    ui.sheet({ id: 'album', cls: 'tall', title: 'Альбом', tab: tab || 'men', tabs: () => [['men', 'Люди ' + Object.keys(st.album).length + ' из ' + all], ['notes', 'Записки ' + st.notes.length + ' из ' + T.notes.length], ['stat', 'Про меня']], bye, onTab: () => { open = null; }, draw: (b, t, P) => {
+      if (t === 'notes') { if (!st.notes.length) b.append(h('div.none', null, 'Пока ни одной. Бывает, что под водой плавают бутылки.')); const g = h('div.grid'); st.notes.slice().sort((x, y) => x - y).forEach((i) => g.append(h('div.slip.clay', null, h('small', null, 'Записка №' + (i + 1)), T.notes[i]))); b.append(g); return; }
+      if (t === 'stat') { const D = [['День', st.day + ', ' + LC.dayName().toLowerCase()], ['Поймал', st.caught], ['Продал', st.sold], ['Отпустил', st.released], ['Порвал лесок', st.snaps], ['Самый тяжёлый', st.best.kg ? st.best.kgN + ', ' + String(st.best.kg).replace('.', ',') + ' кг' : 'никто'], ['Самый дорогой', st.best.price ? LC.num(st.best.price) : 'никто'], ['Глубже всего', LC.num(Math.round(st.best.depth)) + ' м'], ['Помнят тебя', st.friends.length + ' ' + LC.plural(st.friends.length, 'человек', 'человека', 'человек')]]; b.append(h('div.page.clay', null, h('h2.head', null, 'Ты'), h('div.lat', null, 'Piscis piscator, наверное'), h('p', null, 'Рыба. Жёлтый плащ. Тень с ногами — это не к нам.'), h('dl', null, D.map(([a, c]) => [h('dt', null, a), h('dd', null, String(c))])))); return; }
+      if (open) { const s = LC.species[open], x = T.sp[open], a = st.album[open]; b.append(btn('← Назад', 'dough', () => { open = null; P.draw(); })); const im = icon('person:' + open + ':' + a.seed + ':', true); im.className = 'big'; b.append(h('div.page.clay', { css: 'margin-top:10px' }, im, h('h2.head', null, x.n), h('div.lat', null, x.lat), h('p', null, x.about), h('dl', null, [['Живёт', LC.zones[Math.min(4, s.zone)].name.toLowerCase()], ['Встречается', LC.rare[s.rar].name], ['Любит', s.bait.map((q) => LC.BAITS[q].name.toLowerCase()).join(', ')], ['Рекорд', String(a.kg).replace('.', ',') + ' кг'], ['Поймал', a.n], ['Продал', a.sold || 0], ['Отпустил', a.rel || 0]].map(([p, c]) => [h('dt', null, p), h('dd', null, String(c))])), h('div.vars', null, Object.keys(LC.variants).map((v) => h('span' + (a.v[v] ? '.on' : ''), null, a.v[v] ? LC.variants[v].name : '???'))))); return; }
+      for (let z = 0; z < 5; z++) { const L = LC.speciesIds.filter((i) => LC.species[i].zone === z), n = L.filter((i) => st.album[i]).length; b.append(h('h3.zone.head', null, LC.zones[z].name, h('span', null, n + ' из ' + L.length))); const c = h('div.cards'); for (const id of L) { const a = st.album[id], s = LC.species[id]; c.append(a ? h('button.pcard.clay.dough', { on: () => { LC.snd.play('page'); open = id; P.draw(); } }, h('span.rl', { css: 'background:' + LC.rare[s.rar].c }), Object.keys(a.v).length ? h('span.st', null, '★' + Object.keys(a.v).length) : null, icon('person:' + id + ':' + a.seed + ':'), T.sp[id].n) : h('div.pcard.clay.no', null, icon('dark:' + id), '???')); } b.append(c); }
+    } });
+  };
+
+  /* ------------------------------ ДОМ ------------------------------ */
+  ui.home = function (on, acts) {
+    if (ui.hm) { ui.hm.remove(); ui.hm = null; } if (!on) return; const st = LC.st, n = Math.floor(st.purse); ui.hm = h('div#home', null, btn('На пирс', 'red', acts.back), btn(h('span', null, 'Покормить', h('small', null, st.fed === st.casts ? 'сыты' : 'голодные')), st.fed === st.casts ? 'moss.off' : 'moss', acts.feed), h('button.btn.clay.' + (n ? 'yellow' : 'yellow.off'), { on: acts.purse }, h('span', null, 'Гости оставили', h('br'), price(n)))); ui.root.append(ui.hm);
+  };
+  ui.guest = function (rec, acts) {
+    if (ui.cd) { ui.cd.remove(); ui.cd = null; } if (!rec) return; const nm = LC.nameOf(rec), k = (LC.price(rec) * .005 * 60); ui.cd = h('section#card.clay', { 'aria-label': 'Жилец' }, h('h2.head', null, LC.kindOf(rec)), nm ? h('div.who', null, nm) : null, h('div.facts', null, h('span', null, String(rec.kg).replace('.', ',') + ' кг'), h('span', null, 'приносит ' + (k < 10 ? k.toFixed(1).replace('.', ',') : LC.num(Math.round(k))) + ' в час')), h('div.acts', null, btn(h('span', null, 'Отпустить', h('small', null, '+' + LC.soulFor(rec) + ' совесть')), 'moss', acts.free), btn(h('span', null, 'В ведро', h('small', null, 'цена ' + LC.num(LC.sellPrice(rec)))), LC.st.bucket.length >= LC.val('bucket') ? 'yellow.off' : 'yellow', acts.bucket), btn(h('span', null, 'Пусть живёт', h('small', null, 'он не против')), 'sea', acts.stay))); ui.root.append(ui.cd);
+  };
+
+  /* ------------------------------ ЗАСТАВКА ------------------------------ */
+  ui.title = function (on, saved, go, wipe) { if (ui.tl) { ui.tl.remove(); ui.tl = null; } if (!on) return; ui.tl = h('div#title', null, h('p', null, R().pick(T.title)), h('button.btn.clay.go.red', { on: go }, h('span.head', null, saved ? 'Рыбачить дальше' : 'Рыбачить')), saved ? h('button.link', { on: wipe }, 'Начать заново') : h('div', { css: 'height:10px' })); ui.root.append(ui.tl); };
+  /* маленькая кнопка-ответ над доком: телефон, шёпот снизу, крючок с неба */
+  ui.act = function (list) { if (ui.ac) { ui.ac.remove(); ui.ac = null; } if (!list) return; ui.ac = h('div#up', { css: 'bottom:calc(200px + var(--b))' }, list.map(([t, c, f]) => btn(t, c, f))); ui.root.append(ui.ac); };
+})();
