@@ -58,6 +58,7 @@ vec3 lcWave(vec2 p){
         vertPos: '\ntransformed.y += lw.x; vCrest = lw.x; vCN = vec3(0., 1., 0.); vCP += vec3(sin(uSm * 3.1), 0., cos(uSm * 2.3)) * .02;',
         fragPars: `
 varying float vCrest; uniform vec3 uSeaA; uniform vec3 uSeaB; uniform vec3 uSkyMid; uniform vec4 uFoam; uniform vec4 uBig; uniform float uBigK; uniform vec3 uSun2; uniform vec3 uSunC;
+float lcBig = 0.;
 float cap(vec2 p, vec2 a, vec2 b, float r){ vec2 q = p - a, e = b - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0., 1.)) - r; }
 float bigMan(vec2 p, float t){
   float s = sin(t), c = cos(t); float d = length(p * vec2(1., .85) - vec2(0., 3.05)) - .62;
@@ -72,14 +73,14 @@ float bigMan(vec2 p, float t){
   diffuseColor.rgb = mix(uSeaA, uSeaB, cr * .85) * (1. + lcBl * .4);
   float st = smoothstep(.15, .2, vCrest + lcBl * .1 + (lcH - .5) * .1); diffuseColor.rgb = mix(diffuseColor.rgb, uSeaB * 1.25 + .1, st * .75);
   if (uFoam.w > .001) { float d = length(vWP.xz - uFoam.xy) + lcBl * .5; float rg = smoothstep(uFoam.z * .55, uFoam.z * .8, d) * smoothstep(uFoam.z * 1.15, uFoam.z, d); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.92, .95, .88), rg * uFoam.w); }
-  if (uBigK > .001) { vec2 q = vWP.xz - uBig.xy; float a = uBig.z; q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q / uBig.w; float d = bigMan(q, uSm * .9) + lcBl * .12; diffuseColor.rgb *= 1. - uBigK * .82 * smoothstep(.22, -.12, d); }
+  if (uBigK > .001) { vec2 q = vWP.xz - uBig.xy; float a = uBig.z; q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q / uBig.w; float d = bigMan(q, uSm * .9) + lcBl * .12; lcBig = uBigK * smoothstep(.22, -.12, d); diffuseColor.rgb = mix(diffuseColor.rgb, uSeaA * vec3(.12, .2, .26), lcBig * .9); }
 }`,
         fragLight: `
 {
   vec3 Vw = normalize(cameraPosition - vWP), Nw = inverseTransformDirection(normal, viewMatrix), Rw = reflect(-Vw, Nw);
   float fr = pow(1. - max(dot(Nw, Vw), 0.), 3.5);
   outgoingLight -= diffuseColor.rgb * uRim * pow(1. - clamp(dot(Nw, Vw), 0., 1.), 2.6) * uRimK * .85;
-  outgoingLight = mix(outgoingLight, mix(uFogHigh, uSkyMid, smoothstep(0., .6, Rw.y)), clamp(fr * .42, 0., .4));
+  outgoingLight = mix(outgoingLight, mix(uFogHigh, uSkyMid, smoothstep(0., .6, Rw.y)), clamp(fr * .42, 0., .4) * (1. - lcBig * .8));
   float sp = pow(max(dot(Rw, uSun2), 0.), 42.); outgoingLight += uSunC * sp * .9;
 }`
       }
@@ -159,7 +160,7 @@ float bigMan(vec2 p, float t){
     for (let i = 0; i < 46; i++) { const a = r.range(0, TAU), q = r.range(.2, 1), x = -10.5 + Math.cos(a) * q * 5.4, z = Math.sin(a) * q * 5, y = 4.4 - q * q * 3.4; sc.add(S.lathe([[0, 1.5], [.28, .9], [.2, .85], [.46, .35], [.32, .3], [.5, 0], [0, 0]], 8), { at: [x - 1, y, z], scale: r.range(.8, 1.5), color: r.pick(['#4f6b3f', '#5f7a44', '#3f5a3c']), lump: .1, freq: 1.4 }); }
     const m = sc.mesh(LC.mat.far, { cell: .6, ao: .5 }); m.castShadow = m.receiveShadow = false; g.add(m);
     /* веко и глаз */
-    const e = new LC.Sculpt(152, { lump: .04, freq: 1 }); e.add(S.ball(18, 12), { at: [0, 0, 0], scale: [1.5, .95, 1.5], color: '#efe7cd', gloss: .7 }); e.add(S.ball(12, 9), { at: [0, .55, 1.0], scale: [.55, .5, .55], color: '#17110f', gloss: 1 });
+    const e = new LC.Sculpt(152, { lump: .04, freq: 1 }); e.add(S.ball(18, 12), { at: [0, 0, 0], scale: [1.5, .95, 1.5], color: '#efe7cd', gloss: .7 }); e.add(S.ball(16, 9), { at: [0, .04, 1.16], scale: [.68, .62, .4], color: '#c98a2a', gloss: .6 }); e.add(S.ball(12, 9), { at: [0, .04, 1.36], scale: [.34, .42, .28], color: '#17110f', gloss: 1 }); e.add(S.ball(8, 6), { at: [.16, .2, 1.58], scale: .085, color: '#ffffff', glow: 1, lump: 0 });
     const eye = e.mesh(LC.mat.far, { ao: 0 }); eye.position.set(-2.9, 3.35, 2.3); eye.castShadow = false; g.add(eye);
     const l = new LC.Sculpt(153, { lump: .06, freq: 1 }); l.add(S.dome(18, 7, .5, .06), { scale: [1.75, 1.2, 1.75], color: LC.marble('#8d8a5a', '#a08060', .6) }); const lid = l.mesh(LC.mat.far, { ao: 0 }); lid.position.copy(eye.position); lid.castShadow = false; g.add(lid);
     g.userData = { eye, lid }; scene.add(g);
@@ -179,7 +180,7 @@ float bigMan(vec2 p, float t){
     b(2.2, .05, .26, 0, 1.62, -1.34, w2); b(2.2, .05, .26, 0, 2.04, -1.34, w2);
     for (let row = 0; row < 2; row++) for (let i = 0; i < 8; i++) { const x = lerp(-.98, .98, i / 7), y = 1.65 + row * .42, c = ['#c23a32', '#d9a03a', '#4a7f8f', '#8a4a6a'][(i + row) % 4]; sc.add(S.lathe([[0, 0], [.09, 0], [.095, .012], [.088, .03], [.088, .21], [.095, .225], [0, .235]], 12), { at: [x, y, -1.32], color: (X, Y) => LC.rgb(Y - y > .035 && Y - y < .2 ? c : '#c9ccd0'), gloss: .5, lump: .004 }); sc.add(S.ball(9, 7), { at: [x, y + .125, -1.24], scale: [.04, .048, .02], color: '#f1c09c', lump: .002 }); for (const s of [1, -1]) sc.add(S.ball(5, 4), { at: [x + s * .014, y + .135, -1.222], scale: .007, color: '#17110f', lump: 0, noAO: true }); sc.add(S.tube([[x - .015, y + .105, -1.22], [x, y + .11 + (i % 2 ? -.008 : .006), -1.219], [x + .015, y + .105, -1.22]], .004, { radial: 4, segs: 3 }), { color: '#7a1f22', lump: 0, noAO: true }); }
     /* весы и ценник */
-    sc.add(S.lathe([[0, 0], [.17, 0], [.16, .06], [.05, .1], [.05, .16], [.2, .19], [.21, .22], [0, .21]], 18), { at: [.72, 1.0, .14], color: '#b9bcc0', gloss: .5 }); sc.add(S.ball(14, 6), { at: [.72, 1.09, .3], scale: [.075, .075, .02], rot: [-.3, 0, 0], color: '#f4efe2', lump: 0 });
+    sc.add(S.lathe([[0, 0], [.17, 0], [.16, .06], [.05, .1], [.05, .16], [.2, .19], [.21, .22], [0, .21]], 18), { at: [.72, 1.0, .14], color: '#b9bcc0', gloss: .5 }); { const R = [-.3, 0, 0], c = Math.cos(.3), q = Math.sin(.3), on = (x, y, z) => [.72 + x, 1.09 + y * c + z * q, .3 - y * q + z * c]; sc.add(S.ball(18, 8), { at: [.72, 1.09, .3], scale: [.082, .082, .022], rot: R, color: '#f4efe2', lump: 0 }); sc.add(S.torus(.082, .011, 22, 6), { at: [.72, 1.09, .3], rot: [Math.PI / 2 - .3, 0, 0], color: '#c23a32', gloss: .5, lump: 0 }); for (let i = 0; i < 9; i++) { const a = lerp(-2.3, 2.3, i / 8); sc.add(S.tube([on(Math.sin(a) * .052, Math.cos(a) * .052, .019), on(Math.sin(a) * .067, Math.cos(a) * .067, .016)], .0036, { radial: 4, segs: 1 }), { color: '#2a2328', lump: 0, noAO: true }); } sc.add(S.tube([on(0, 0, .025), on(-.028, .04, .022)], [.007, .003], { radial: 5, segs: 2 }), { color: '#c23a32', lump: 0, noAO: true }); sc.add(S.ball(7, 5), { at: on(0, 0, .024), scale: .011, color: '#2a2328', lump: 0, noAO: true }); }
     b(.62, .46, .05, -.8, .5, .09, '#33302c', { rot: [0, 0, .05] }); LC.text3d(sc, 'ЖИВЫЕ', { at: [-.8, .62, .125], h: .09, r: .012, color: '#f0e6cc', rot: [0, 0, .05] }); LC.text3d(sc, 'И НЕ ОЧЕНЬ', { at: [-.8, .47, .125], h: .065, r: .009, color: '#f0e6cc', rot: [0, 0, .05] }); LC.text3d(sc, 'ДОРОГО', { at: [-.8, .345, .125], h: .07, r: .01, color: '#f2c53a', rot: [0, 0, .05] });
     const m = sc.mesh(LC.mat.still, { cell: .08, ao: .7 }); g.add(m);
     /* бельевая верёвка: вяленые люди. Живые, просто плоские */
@@ -190,8 +191,8 @@ float bigMan(vec2 p, float t){
       q.add(S.tube([[-.02, -.4, .022], [0, -.393, .024], [.02, -.4, .022]], .005, { radial: 4, segs: 3 }), { color: '#7a1f22', lump: 0, noAO: true });
       const mm = q.mesh(LC.mat.live, { cell: .03 }); mm.position.set(x, 1.98 - .1 * (1 - x * x / 1.7), .74); g.add(mm); dr.push(mm);
     });
-    /* лампочка */
-    const lp = new LC.Sculpt(190, { lump: 0 }); lp.add(S.ball(12, 10), { scale: [.07, .09, .07], color: '#ffe9a0', glow: 1 }); const lm = lp.mesh(LC.mat.still, { ao: 0 }); lm.position.set(-.62, 2.0, -.3); lm.castShadow = false; g.add(lm);
+    /* лампочка на проводе */
+    const lp = new LC.Sculpt(190, { lump: .001 }); lp.add(S.lathe([[0, -.105], [.035, -.1], [.062, -.07], [.07, -.035], [.058, .01], [.032, .045], [.028, .06], [0, .06]], 14), { color: (x, y) => LC.mix(LC.rgb('#fff2b8'), LC.rgb('#e8a13c'), LC.sat((y + .04) / .1)), glow: .75, lump: 0 }); lp.add(S.lathe([[0, .05], [.034, .05], [.036, .1], [.022, .125], [0, .13]], 12), { color: '#2a2328', gloss: .5 }); lp.add(S.tube([[0, .12, 0], [.012, .3, 0], [0, .52, 0]], .008, { radial: 6, segs: 6 }), { color: '#2a2328', lump: 0 }); const lm = lp.mesh(LC.mat.still, { ao: 0 }); lm.position.set(.7, 2.0, -.25); lm.castShadow = false; g.add(lm);
     const z = LC.makeFish(LC.fishLooks.zina()); z.root.position.set(0, .3, -.72); z.root.scale.setScalar(1.04); g.add(z.root);
     g.position.set(-3.5, pier.DECK, 2.7); g.rotation.y = Math.atan2(3.5, -2.7); scene.add(g);
     return { g, zina: z, dried: dr, lamp: lm };
@@ -313,9 +314,9 @@ float bigMan(vec2 p, float t){
 
   /* Поплавок-буй и лампа на столбе */
   function buildLamp(scene) {
-    const sc = new LC.Sculpt(301, { lump: .008 }); sc.add(S.tube([[3.2, 1.0, -2.0], [3.18, 2.7, -2.0], [2.95, 3.0, -1.9], [2.55, 2.98, -1.72]], [.05, .045, .04, .035], { radial: 8, segs: 12 }), { color: '#3a3a42' }); sc.add(S.tube([[3.2, .5, -2.0], [3.2, 1.05, -2.0]], [.075, .06], { radial: 9, segs: 3 }), { color: '#3a3a42' }); sc.add(S.lathe([[0, .12], [.03, .11], [.14, 0], [.13, -.01], [0, .03]], 14), { at: [2.55, 2.88, -1.72], color: '#5a6a5a' });
+    const sc = new LC.Sculpt(301, { lump: .008 }); sc.add(S.tube([[3.22, 1.0, 1.12], [3.2, 2.7, 1.12], [3.0, 3.0, 1.05], [2.6, 2.98, .9]], [.05, .045, .04, .035], { radial: 8, segs: 12 }), { color: '#3a3a42' }); sc.add(S.tube([[3.22, .5, 1.12], [3.22, 1.05, 1.12]], [.075, .06], { radial: 9, segs: 3 }), { color: '#3a3a42' }); sc.add(S.lathe([[0, .12], [.03, .11], [.14, 0], [.13, -.01], [0, .03]], 14), { at: [2.6, 2.88, .9], color: '#5a6a5a' });
     scene.add(sc.mesh(LC.mat.still, { cell: .05 }));
-    const b = new LC.Sculpt(302, { lump: 0 }); b.add(S.ball(12, 10), { scale: [.075, .09, .075], color: '#fff0b8', glow: 1 }); const m = b.mesh(LC.clayMaterial({}), { ao: 0 }); m.position.set(2.55, 2.84, -1.72); m.castShadow = false; scene.add(m);
+    const b = new LC.Sculpt(302, { lump: 0 }); b.add(S.ball(12, 10), { scale: [.075, .09, .075], color: '#fff0b8', glow: 1 }); const m = b.mesh(LC.clayMaterial({}), { ao: 0 }); m.position.set(2.6, 2.84, .9); m.castShadow = false; scene.add(m);
     return m;
   }
   function buildBuoy(scene) {
@@ -385,7 +386,7 @@ float bigMan(vec2 p, float t){
     Object.assign(key.shadow.camera, { left: -5.5, right: 5.5, top: 5.5, bottom: -5.5, near: 1, far: 30 }); key.shadow.bias = -.0008; key.shadow.normalBias = .02; key.position.set(-8.5, 11, -5); key.target.position.set(-.3, .5, .9); sc.add(key, key.target);
     pier.hemi = new THREE.HemisphereLight('#ffffff', '#888888', 1.7); sc.add(pier.hemi);
     pier.fill = new THREE.DirectionalLight('#9cc4dc', .9); pier.fill.position.set(4, 3, 6); sc.add(pier.fill);
-    pier.lamp = new THREE.PointLight('#ffb765', 0, 9, 1.6); pier.lamp.position.set(2.3, 2.6, -1.5); sc.add(pier.lamp);
+    pier.lamp = new THREE.PointLight('#ffb765', 0, 9, 1.6); pier.lamp.position.set(2.4, 2.6, -.1); sc.add(pier.lamp);
   };
   /* по кускам, чтобы загрузка показывала движение */
   pier.parts = [
@@ -413,22 +414,24 @@ float bigMan(vec2 p, float t){
   const look = pier.look = { yaw: 0, pitch: -.1, ty: 0, tp: -.1, x: 0, y: 1.72, z: .5, tx: 0, ty2: 1.72, tz: .5, k: 5, free: true, fovK: 1, tfov: 1 };
   pier.SPOT = {
     sea: { yaw: 0, pitch: -.1 }, gena: { yaw: -.98, pitch: -.12, x: .3, z: .02, fov: .84 }, bucket: { yaw: .55, pitch: -.8, x: -.1, z: .12, fov: .84 }, kiosk: { yaw: 2.26, pitch: -.03, x: -1.35, z: 1.02, fov: .95 }, phone: { yaw: 1.62, pitch: -.12, x: -.1, z: .28, fov: .84 },
-    home: { yaw: -2.33, pitch: .02, x: .6, z: .6 }, album: { yaw: -1.16, pitch: -.72 }, below: { yaw: -.32, pitch: -1.02, fov: .9 }, sky: { yaw: -.12, pitch: .34 }, isle: { yaw: .22, pitch: .02, fov: .62 }, town: { yaw: 3.0, pitch: .02 }, shadow: { yaw: -2.2, pitch: -.78 }, back: { yaw: 0, pitch: -.1 }
+    home: { yaw: -2.33, pitch: .02, x: .6, z: .6 }, album: { yaw: -1.16, pitch: -.72 }, below: { yaw: -.32, pitch: -1.02, fov: .9 }, sky: { yaw: -.12, pitch: .34 }, isle: { yaw: .25, pitch: .03, fov: .46 }, town: { yaw: 3.0, pitch: .02 }, shadow: { yaw: -2.2, pitch: -.78 }, back: { yaw: 0, pitch: -.1 }
   };
   /* на узком экране эти двое иначе не влезают */
-  const NARROW = { gena: { yaw: -.93, pitch: -.13, x: -.34, z: .3, fov: 1.04 }, album: { yaw: -.95, pitch: -.82, x: .1, z: .4, fov: 1 }, phone: { yaw: 1.5, pitch: -.1, x: .1, z: .28, fov: 1.0 } };
+  const NARROW = { gena: { yaw: -.93, pitch: -.13, x: -.34, z: .3, fov: 1.04 }, album: { yaw: -.95, pitch: -.82, x: .1, z: .4, fov: 1 }, phone: { yaw: 1.5, pitch: -.1, x: .1, z: .28, fov: 1.0 }, isle: { yaw: .25, pitch: .035, fov: .36 } };
   pier.lookAt = (name, k) => { const s = typeof name === 'string' ? (pier.cam.aspect < 1 && NARROW[name]) || pier.SPOT[name] : name; look.ty = s.yaw; look.tp = s.pitch; look.tx = s.x || 0; look.tz = s.z === undefined ? pier.EYEZ : s.z; look.ty2 = s.y || pier.EYE; look.tfov = s.fov || 1; look.k = k || 4.2; look.spot = typeof name === 'string' ? name : ''; };
   pier.pan = (dx, dy) => { if (!look.free) return; look.ty = clamp(look.ty + dx, -3.1, 3.1); look.tp = clamp(look.tp + dy, -1.0, .75); look.k = 12; look.spot = ''; };
 
   pier.baseFov = () => { const a = pier.cam.aspect; return a < 1 ? lerp(73, 60, sat((a - .45) / .55)) : lerp(56, 50, sat(a - 1)); };
 
   /* удочка: куда смотрит, куда тянет */
-  const rod = pier.rod = { swing: 0, lean: 0, lift: 0, bend: 0, crank: 0, sway: 0, end: V3(0, 1.1, -2.4), tip: V3(0, 2, -2.4), slack: .3, hidden: false, down: 0 };
+  const rod = pier.rod = { swing: 0, lean: 0, lift: 0, bend: 0, crank: 0, sway: 0, end: V3(0, 1.1, -2.4), tip: V3(0, 2, -2.4), slack: .3, hidden: false, down: 0, low: 0 };
   const vA = V3(), vB = V3(), vC = V3(), vD = V3(), vE = V3();
   function rodStep(dt) {
     /* k: 0 — удочка в одной руке, 1 — в двух, крутим катушку. Тогда всё опускается вниз, чтобы не закрывать человека */
+    /* человек висит перед лицом: катушку вниз, чтобы не закрывала его */
+    rod.low = damp(rod.low, rod.show ? 1 : 0, 6, dt || 1 / 60);
     const k = rod.hold = damp(rod.hold || 0, rod.both ? 1 : 0, 10, dt || 1 / 60), nar = pier.cam.aspect < 1;
-    const g = pier.rig, sw = rod.swing, w = nar ? .15 + .02 * k : .26, B = vA.set(w + rod.lean * .05, 1.26 + rod.lift * .16 + pier.bob - rod.down * .7 - k * (nar ? .23 : .1), -.26 + sw * -.05);
+    const g = pier.rig, sw = rod.swing, w = nar ? .15 + .02 * k : .26, B = vA.set(w + rod.lean * .05, 1.26 + rod.lift * .16 + pier.bob - rod.down * .7 - rod.low * (nar ? .24 : .06) - k * (nar ? .23 : .1), -.26 + sw * -.05);
     const pit = .42 + rod.lift * .55 - sw * .85, yaw = .07 - rod.lean * .55, L = 2.25, aw = smooth(.42, .7, -look.pitch) * (1 - smooth(0, .35, look.yaw)), D = vB.set(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit));
     /* смотрим под ноги — удочку отводим в сторону, чтобы рукав не лежал поперёк экрана */
     if (aw > 0) { B.x -= 1.5 * aw; B.z -= 1.1 * aw; B.y -= .35 * aw; }
@@ -528,5 +531,5 @@ float bigMan(vec2 p, float t){
   pier.handGlitch = function () { pier.swapReady = true; const h = pier.hand || (pier.hand = (() => { const q = LC.makeBigHand({ arm: 6, mat: LC.mat.sky }); q.root.scale.setScalar(4.6); q.mesh.castShadow = q.mesh.receiveShadow = false; q.mesh.frustumCulled = false; pier.scene.add(q.root); return q; })()); if (h.root.visible && h.busy) return; h.root.visible = true; h.root.rotation.set(.1, -.4, -.5); h.set(.3); h.root.position.set(-15, 23, -46); LC.after(.19, () => { h.root.visible = false; }); };
 
   /* большая тень под водой */
-  pier.bigShadow = function (done) { const x0 = -26, x1 = 24; LC.tween(9, (t, k) => { seaU.uBig.value.set(lerp(x0, x1, k), -9.5 - 3 * Math.sin(k * 3), -Math.PI / 2, 2.3); seaU.uBigK.value = smooth(0, .12, k) * smooth(1, .88, k); }, done, (t) => t); };
+  pier.bigShadow = function (done) { const x0 = -15, x1 = 14; LC.tween(9, (t, k) => { seaU.uBig.value.set(lerp(x0, x1, k), -5.4 - 1.2 * Math.sin(k * 3), -Math.PI / 2, 1.3); seaU.uBigK.value = smooth(0, .12, k) * smooth(1, .88, k); }, done, (t) => t); };
 })();

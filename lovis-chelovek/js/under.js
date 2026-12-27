@@ -18,9 +18,9 @@
   const MOOD = [
     { hi: '#8fe0cf', lo: '#1a7f8c', fn: 3.2, ff: 9.5, key: '#fff3cc', kI: 2.7, sky: '#c4f2e2', gnd: '#2f7473', hI: 1.75, rim: '#dcfff0', cau: .85, expo: 1.02, lamp: 0 },
     { hi: '#3f9ba6', lo: '#113c4e', fn: 3, ff: 9.5, key: '#c4ead8', kI: 1.75, sky: '#86c8ce', gnd: '#1c4250', hI: 1.3, rim: '#a4e6e4', cau: .3, expo: 1.05, lamp: .5 },
-    { hi: '#2e6090', lo: '#0b1d33', fn: 2.9, ff: 9, key: '#8fb8e0', kI: 1.0, sky: '#5f8fc0', gnd: '#142a42', hI: .95, rim: '#8cc0f0', cau: 0, expo: 1.1, lamp: 1 },
-    { hi: '#4a2f62', lo: '#0f0817', fn: 2.8, ff: 11, key: '#c08ac8', kI: .85, sky: '#8a62a4', gnd: '#2a1836', hI: 1.0, rim: '#c88ad8', cau: 0, expo: 1.15, lamp: 1.15 },
-    { hi: '#33291b', lo: '#080605', fn: 2.6, ff: 10, key: '#d8b888', kI: .6, sky: '#8c7452', gnd: '#241a10', hI: .8, rim: '#d8b070', cau: 0, expo: 1.18, lamp: 1.3 },
+    { hi: '#33699c', lo: '#10294a', fn: 2.9, ff: 9, key: '#8fb8e0', kI: 1.0, sky: '#6a9acb', gnd: '#1b3654', hI: 1.15, rim: '#8cc0f0', cau: 0, expo: 1.1, lamp: 1 },
+    { hi: '#5d3b7c', lo: '#1c102c', fn: 2.8, ff: 11, key: '#c08ac8', kI: .85, sky: '#9a70b6', gnd: '#382148', hI: 1.3, rim: '#c88ad8', cau: 0, expo: 1.15, lamp: 1.15 },
+    { hi: '#4b3c27', lo: '#150f0a', fn: 2.6, ff: 10, key: '#d8b888', kI: .6, sky: '#a08660', gnd: '#33261a', hI: 1.1, rim: '#d8b070', cau: 0, expo: 1.18, lamp: 1.3 },
     { hi: '#8fd0dc', lo: '#ffd6ae', fn: 9, ff: 40, key: '#fff0d0', kI: 2.6, sky: '#ffe8d0', gnd: '#c8a0a0', hI: 1.9, rim: '#fff2dc', cau: 0, expo: 1.02, lamp: 0 }
   ];
   const COLK = ['hi', 'lo', 'key', 'sky', 'gnd', 'rim'], NUMK = ['fn', 'ff', 'kI', 'hI', 'cau', 'expo', 'lamp'];
@@ -92,8 +92,10 @@
     sc.add(S.box(1.5, .12, 1.1, .04, 3), { at: [0, 0, 0], color: '#2f2417' }); const l = new LC.Sculpt(1302, { lump: .012 });
     for (let i = 0; i < 5; i++) l.add(S.box(.25, .08, .96, .025, 2), { at: [-.52 + i * .26, 0, .48], color: c }); for (const z of [.18, .78]) l.add(S.box(1.3, .05, .09, .015, 2), { at: [0, .055, z], color: '#3a3a3c', gloss: .4 });
     l.add(S.torus(.1, .022, 18, 7), { at: [0, .1, .62], rot: [.35, 0, 0], color: '#8a6a3a', gloss: .6 }); l.add(S.ball(10, 5), { at: [.3, .055, .5], scale: [.05, .012, .06], color: '#120d0c', lump: 0 });
-    sc.add(S.ball(16, 9), { at: [0, -.42, -.1], scale: [1.15, .42, .8], color: LC.marble('#54462f', '#33291c', .8), lump: .05 }); const s = new LC.Sculpt(1303, { lump: 0 }); s.add(S.box(1.36, .02, 1.0, .005, 1), { at: [0, .045, 0], color: '#ffe9b0', glow: 1 });
-    g.add(sc.mesh(LC.mat.still, { cell: .05 })); const li = l.mesh(LC.mat.still, { cell: .05 }), lt = s.mesh(LC.mat.still, { ao: 0 }); li.position.set(0, .085, -.48); lt.castShadow = false; g.add(li, lt); g.position.set(1.7, BOT + .12, -.75); g.rotation.x = .82; g.userData = { li, lt }; under.scene.add(g); return g;
+    sc.add(S.ball(16, 9), { at: [0, -.42, -.1], scale: [1.15, .42, .8], color: LC.marble('#54462f', '#33291c', .8), lump: .05 }); const s = new LC.Sculpt(1303, { lump: 0 }); /* под крышкой не земля, а небо: светит в щели, а когда открыто — столбом */
+    s.add(S.box(1.24, .02, .9, .004, 6), { at: [0, .076, 0], color: (x, y, z) => LC.mix(LC.rgb('#fff3c4'), LC.rgb('#8fd3dc'), smooth(.2, .75, Math.hypot(x, z * 1.3))), glow: 1 });
+    const bm = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 6), LC.flatMaterial({ blending: THREE.AdditiveBlending, frag: 'float e = smoothstep(0., .3, vUv.x) * smoothstep(1., .7, vUv.x) * pow(1. - vUv.y, 1.4) * smoothstep(0., .3, vUv.y); float n = texture2D(uClayTex, vec2(vWP.x * .2 + uSm * .03, vWP.y * .12)).b; gl_FragColor = vec4(vec3(1., .93, .7) * e * (.55 + n * .7) * .62, 1.);' })), bp = bm.geometry.attributes.position; for (let i = 0; i < bp.count; i++) { const v = bp.getY(i) + .5; bp.setXYZ(i, bp.getX(i) * lerp(1.2, 2.5, v), v * 3.1, 0); } bm.position.set(1.7, BOT - .3, -.3); bm.visible = false; under.scene.add(bm);
+    g.add(sc.mesh(LC.mat.still, { cell: .05 })); const li = l.mesh(LC.mat.still, { cell: .05 }), lt = s.mesh(LC.mat.still, { ao: 0 }); li.position.set(0, .085, -.48); lt.castShadow = false; g.add(li, lt); g.position.set(1.7, BOT + .12, -.75); g.rotation.x = .82; g.userData = { li, lt, bm }; under.scene.add(g); return g;
   }
   /* по ту сторону: такой же пирс, только вверх ногами */
   function otherPier(sc, r, g) {
@@ -110,7 +112,15 @@
   /* ------------------------------------------------------------------ */
   function buildTop() {
     const g = new THREE.Group(), sc = new LC.Sculpt(1001, { lump: .015 }), w = LC.marble('#6b4732', '#4d3224', 3);
-    for (const [x, z, h] of [[-1.3, -1.5, 4.6], [1.4, -1.6, 5.4], [-1.1, -3.0, 6.4], [1.7, -3.1, 6]]) { sc.add(S.tube([[x, .6, z], [x + .05, -h * .5, z], [x - .03, -h, z - .2]], [.15, .14, .17], { radial: 10, segs: 9 }), { color: w }); for (let i = 0; i < 7; i++) { const a = r01() * TAU; sc.add(S.lathe([[0, .06], [.025, .055], [.055, 0], [0, 0]], 7), { at: [x + Math.cos(a) * .15, -r01() * h, z + Math.sin(a) * .15], rot: [Math.PI / 2, 0, -a - Math.PI / 2], order: 'ZYX', color: '#d8d0bc' }); } }
+    for (const [x, z, h] of [[-1.3, -1.5, 4.6], [1.4, -1.6, 5.4], [-1.1, -3.0, 6.4], [1.7, -3.1, 6]]) { sc.add(S.tube([[x, .6, z], [x + .05, -h * .5, z], [x - .03, -h + .72, z - .19]], [.15, .14, .16], { radial: 10, segs: 9 }), { color: w }); for (let i = 0; i < 7; i++) { const a = r01() * TAU; sc.add(S.lathe([[0, .06], [.025, .055], [.055, 0], [0, 0]], 7), { at: [x + Math.cos(a) * .15, -r01() * h, z + Math.sin(a) * .15], rot: [Math.PI / 2, 0, -a - Math.PI / 2], order: 'ZYX', color: '#d8d0bc' }); } }
+    /* мостик стоит на ногах. На чужих */
+    const skin = '#d9a07c', FEET = [[-1.3, -1.5, 4.6, 'boot', '#3f6a3a', '#3f6a3a'], [1.4, -1.6, 5.4, 'bare', skin, skin], [-1.1, -3.0, 6.4, 'sandal', '#6a4527', '#ece6d6'], [1.7, -3.1, 6, 'polish', '#2a2024', '#33343c']];
+    for (const [x, z, h, shoe, c, leg] of FEET) {
+      const X = x - .03, Z = z - .2, y = -h - .62, back = wallZ(X, y), K = 2.9;
+      sc.add(S.tube([[X, y + .3, Z], [X, y + .72, Z + .01], [X, y + 1.25, Z]], [.15, .19, .2], { radial: 14, segs: 9, cr: 2 }), { color: leg, lump: .01 }); sc.add(S.torus(.2, .035, 20, 7), { at: [X, y + 1.27, Z], color: leg === skin ? '#8a5f42' : LC.shade(LC.rgb(leg), .8), lump: .006 });
+      const o0 = sc.off, m0 = sc.mul; sc.off = [X, y, Z]; sc.mul = K; LC.parts.addShoe(sc, { shoe, shoeC: c, sock: '#ece6d6' }, x < 0 ? -1 : 1, [0, 0, 0], 0, skin, .062); sc.off = o0; sc.mul = m0;
+      sc.add(S.ball(18, 11), { at: [X, y - .3, (Z + back) / 2 + .25], scale: [.85, .34, (Z - back) / 2 + .75], color: LC.marble('#c9a268', '#a37d48', 1.4), lump: .08, freq: 1.6 });
+    }
     for (let i = 0; i < 9; i++) sc.add(S.plank(3.6, .1, .22, .03, 5), { at: [.1, .55, -3.2 + i * .24], color: w });
     const m = sc.mesh(LC.mat.still, { cell: .1 }); m.castShadow = false; g.add(m);
     const s = new THREE.Mesh(new THREE.PlaneGeometry(60, 40, 1, 1), LC.flatMaterial({ transparent: false, depthWrite: true, uniforms: { uSkyC: { value: new THREE.Color('#f3ffe2') } }, fragPars: 'uniform vec3 uSkyC;', frag: `
@@ -336,7 +346,7 @@
     if (under.hv > .8 && r01() < .5) under.bub.puff(under.hook.position.x, under.hook.position.y + .1, 0, 1, .12, .018, 1.3); if (under.zone < 5 && r01() < .06) under.bub.puff(under.cam.position.x + (r01() * 2 - 1) * under.vw, under.cam.position.y - under.vh * .9, -1.5 + r01(), 3, .2, .04, 3);
     if (under.sleeper && under.sleeper.parent.visible) { const q = Math.sin(T * .9); under.sleeper.scale.set(1 + .02 * q, 1 + .03 * q, 1 + .1 * q); if (q > .55 && r01() < .5) for (const s of [1, -1]) under.bub.puff(s * .34, under.sleeper.position.y - .5, -2.2, 1, .3, .06, 2.4); LC.breath = q; }
     if (under.him && chunks[NW] && chunks[NW].visible) { const p = under.him; p.step(T); p.look(-.4, .3); under.line2.mesh.visible = !!under.linked; if (under.linked) { const a = under.himTip, h = under.hook.position; under.line2.set((t) => [lerp(a.x, h.x, t), lerp(a.y, h.y + .3, t) + .5 * Math.sin(t * Math.PI), lerp(a.z, 0, t)], () => .009); } } else under.line2.mesh.visible = false;
-    const H = under.hatch.userData; H.li.rotation.x = damp(H.li.rotation.x, under.passed ? -1.9 : under.knock ? -.05 * Math.abs(Math.sin(T * 19)) : 0, 6, dt); H.lt.visible = !!under.passed || under.knock; under.hatch.visible = under.cam.position.y < BOT + 12 && under.cam.position.y > BOT - 1;
+    const H = under.hatch.userData; H.li.rotation.x = damp(H.li.rotation.x, under.passed ? -1.9 : under.knock ? -.05 * Math.abs(Math.sin(T * 19)) : 0, 6, dt); H.lt.visible = !!under.passed || under.knock || under.atHatch; H.bm.visible = !!under.passed && H.li.rotation.x < -.6 && under.cam.position.y > BOT - 1; under.hatch.visible = under.cam.position.y < BOT + 12 && under.cam.position.y > BOT - 1;
     under.bub.step(dt); under.dust.step(dt); stepSpecks(T); LC.needShadow = true;
   };
 

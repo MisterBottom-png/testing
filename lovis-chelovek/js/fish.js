@@ -52,7 +52,7 @@
       if (o.fang) {
         /* клыки лежат снаружи, поверх губ: сверху длинные, снизу короткие */
         const big = i % 3 === 1, Lu = big ? .2 : .13, out = LR * 1.12, P1 = (h, w, d) => lipAt((a + (d || 0)) * (1 - h * .1), my + .02 + lift(q) - h, w), st = W * .74 / o.teeth, fr = Math.pow(1 - q * q, .4);
-        sc.add(S.tube([P1(0, .02), P1(Lu * .35, .02 + out * fr), P1(Lu * .72, .02 + out * fr), P1(Lu, .008 + out * .8 * fr)], [.021, .02, .014, .003], { radial: 8, segs: 9, cr: 2 }), { color: '#f1e7c6', gloss: .6, bone: B('head'), lump: .001 });
+        sc.add(S.tube([P1(0, .02), P1(Lu * .35, .022 + out * fr), P1(Lu * .72, .034 + out * 1.12 * fr), P1(Lu, .03 + out * 1.05 * fr)], [.021, .021, .015, .003], { radial: 8, segs: 9, cr: 2 }), { color: '#f1e7c6', gloss: .6, bone: B('head'), lump: .001 });
         if (i % 4 === 2) sc.add(S.tube([P1(.06, .02, st), P1(.02, .024 + out * fr, st), P1(-.055, .012 + out * fr, st)], [.019, .017, .003], { radial: 8, segs: 7, cr: 2 }), { color: '#f1e7c6', gloss: .6, bone: B('jaw'), lump: .001 });
       } else {
         const k = bow(q), w1 = 2 * W * .74 / o.teeth * rz(mv) * .94, p1 = lipAt(a, my + (.012 + gap * .3) * k + lift(q) - L * .3, .002), p2 = lipAt(a, my - (.012 + gap * .55) * k + lift(q) + L * .2, -.006);
@@ -109,13 +109,13 @@
       if (own) ringAt(c, d2, .066, .02, o.coat.c2 || LC.shade(LC.rgb(o.coat.c || '#666666'), .8), B('fore' + n));
       /* кулак: три пальца обхватывают палку, большой ложится сверху */
       if (o.hold === n) {
-        const A = [s * .1, .56, .82], la = Math.hypot(...A), X = A.map((q) => q / la), du = u[0] * X[0] + u[1] * X[1] + u[2] * X[2], N0 = u.map((q, i) => -(q - X[i] * du)), ln = Math.hypot(...N0), Nn = N0.map((q) => q / ln), Bn = [X[1] * Nn[2] - X[2] * Nn[1], X[2] * Nn[0] - X[0] * Nn[2], X[0] * Nn[1] - X[1] * Nn[0]];
+        const A = [-s * .32, .72, .62], la = Math.hypot(...A), X = A.map((q) => q / la), du = u[0] * X[0] + u[1] * X[1] + u[2] * X[2], N0 = u.map((q, i) => -(q - X[i] * du)), ln = Math.hypot(...N0), Nn = N0.map((q) => q / ln), Bn = [X[1] * Nn[2] - X[2] * Nn[1], X[2] * Nn[0] - X[0] * Nn[2], X[0] * Nn[1] - X[1] * Nn[0]];
         const RR = .017, fr = .027, R1 = RR + fr + .002, P0 = c.map((q, i) => q + u[i] * .03 - Nn[i] * (R1 + .045)), pol = (g, k, r) => P0.map((q, i) => q + (Nn[i] * Math.cos(g) + Bn[i] * Math.sin(g) * s) * (r || R1) + X[i] * k);
         sc.add(S.warp(S.ball(14, 11), (x, yy, z) => [0, 1, 2].map((i) => Nn[i] * x * .04 + X[i] * yy * .074 + Bn[i] * z * .05)), { at: pol(0, 0, R1 + .03), color: finC, bone: B('fore' + n), lump: .003 });
         for (let q = -1; q <= 1; q++) { const arc = []; for (let i = 0; i <= 8; i++) arc.push(pol(lerp(.5, 5.1, i / 8), q * .049 + .002, i === 0 ? R1 + .012 : R1)); sc.add(S.tube(arc, [.028, .028, .027, .024], { radial: 9, segs: 14, cr: 2 }), { color: (x, yy, z, t) => LC.mix(finC, tip, smooth(.62, .95, t)), bone: B('fore' + n), lump: .001 }); }
         sc.add(S.tube([pol(-.35, .03, R1 + .03), pol(-.95, .085, R1 + .012), pol(-1.75, .105, R1 + .004)], [.029, .028, .024], { radial: 9, segs: 7, cr: 2 }), { color: (x, yy, z, t) => LC.mix(finC, tip, smooth(.55, .95, t)), bone: B('fore' + n), lump: .001 });
-        const on = (k, h) => P0.map((q, i) => q + X[i] * k + (i === 1 ? h : 0)), rod = [on(-.3, 0), on(.2, 0), on(.8, .02), on(1.35, 0), on(1.8, -.1)]; sc.add(S.tube(rod, [.019, .017, .013, .009, .005], { radial: 9, segs: 22, cr: 2 }), { color: LC.marble('#8a5a30', '#6b4424', 8), bone: B('fore' + n), lump: .003 });
-        sc.add(S.tube([on(-.27, 0), on(-.1, 0)], .0225, { radial: 10, segs: 3, cap: .3 }), { color: '#c23a2e', bone: B('fore' + n), lump: .001 }); o.rodTip = rod[4]; continue;
+        const on = (k, h) => P0.map((q, i) => q + X[i] * k + (i === 1 ? h : 0)), rod = [on(-.24, 0), on(.15, 0), on(.6, .012), on(.95, 0), on(1.28, -.06)]; sc.add(S.tube(rod, [.019, .017, .013, .009, .005], { radial: 9, segs: 22, cr: 2 }), { color: LC.marble('#8a5a30', '#6b4424', 8), bone: B('fore' + n), lump: .003 });
+        sc.add(S.tube([on(-.22, 0), on(-.1, 0)], .0225, { radial: 10, segs: 3, cap: .3 }), { color: '#c23a2e', bone: B('fore' + n), lump: .001 }); o.rodTip = rod[4]; continue;
       }
       const at = (f, sd, h) => [c[0] + u[0] * f + s * sd, c[1] + u[1] * f + h, c[2] + u[2] * f];
       sc.add(S.ball(14, 11), { at: at(.055, 0, 0), scale: [.056, .062, .072], color: finC, bone: B('fore' + n), lump: .003 });
@@ -163,7 +163,7 @@
       }
     }),
     zina: () => ({
-      seed: 23, H: 1.5, w: .56, d: .56, back: '#5b3f63', belly: '#c98aa0', lip: '#d3213a', lipG: .75, lipR: .055, smile: .85, teeth: 13, fang: 1, mouthW: 1.32, mouthV: .56, eyeV: .79, eye: .135, eyeZ: .62, eyeDir: .3, eyeC: '#fff3c4', lid: '#3f8fb5', lash: 1, lidRest: -.1, dorsal: 1, fin: '#7a4f7f', lure: '#fff0a0', arms: 1, tail: 0,
+      seed: 23, H: 1.5, w: .56, d: .56, back: '#5b3f63', belly: '#c98aa0', lip: '#d3213a', lipG: .75, lipR: .055, smile: .85, teeth: 13, fang: 1, mouthW: 1.32, mouthV: .56, eyeV: .79, eye: .135, eyeZ: .62, eyeDir: .3, eyeC: '#fff3c4', lid: '#3f8fb5', lash: 1, lidRest: -.1, dorsal: 1, fin: '#7a4f7f', arms: 1, tail: 0,
       hat: 'nurse', hs: .78, coat: { c: '#eae4d4', c2: '#c9d8e0', top: .4, hem: .02, gap: .5, sleeve: 1 },
       extra: (sc, f) => { for (const s of [1, -1]) sc.add(S.torus(.075, .014, 16, 5), { at: [s * (f.rx(.62) + .03), f.y(.55), f.zc(.6) + .1], rot: [Math.PI / 2, 0, .4 * s], color: '#e8b63a', gloss: .9, bone: f.B('head'), lump: 0 }); sc.add(S.ball(8, 6), { at: [.3, f.y(.66), f.zc(.66) + f.rz(.66) * .86], scale: .022, color: '#2c1a20', bone: f.B('head'), lump: 0 }); }
     }),
