@@ -26,7 +26,7 @@
 
   /* o: at — середина строки, h — высота буквы, r — толщина, color — цвет или функция (номер буквы), wob — кривизна, rot */
   LC.text3d = function (sc, str, o) {
-    const k = o.h / 6, r = o.r || o.h * .1, rng = sc.rng, m = new THREE.Matrix4(), at = o.at || [0, 0, 0];
+    const k = o.h / 6, r = o.r || o.h * .1, rng = sc.rng, m = new THREE.Matrix4(), at = o.at || [0, 0, 0], all = [];
     m.makeRotationFromEuler(new THREE.Euler(...(o.rot || [0, 0, 0]))); m.setPosition(at[0], at[1], at[2]);
     let x = -LC.textWidth(str, k) / 2, i = 0; const v = new THREE.Vector3();
     for (const ch of str) {
@@ -38,9 +38,10 @@
         for (let n = 0; n < st.length - 1; n++) { const p = st[n], q = st[n + 1], L = Math.hypot(q[0] - p[0], q[1] - p[1]), c2 = Math.max(1, Math.round(L / 1.15)); for (let u = 0; u < c2; u++) pts.push([LC.lerp(p[0], q[0], u / c2), LC.lerp(p[1], q[1], u / c2)]); }
         pts.push(st[st.length - 1]);
         const P = pts.map(([X, Y]) => { const u = (X - mid) * k, w = Y * k - o.h / 2; v.set(x + (mid - a) * k + u * Math.cos(tilt) - w * Math.sin(tilt), u * Math.sin(tilt) + w * Math.cos(tilt) + dy, si * r * .35).applyMatrix4(m); return [v.x, v.y, v.z]; });
-        sc.add(S.tube(P, r, { radial: o.radial || 7, segs: Math.max(2, P.length * 2) }), Object.assign({ color: c, lump: r * .16, freq: 1.6 / r * .4, gloss: o.gloss || .1 }, o.part || {}));
+        all.push(...P); sc.add(S.tube(P, r, { radial: o.radial || 7, segs: Math.max(2, P.length * 2) }), Object.assign({ color: c, lump: r * .16, freq: 1.6 / r * .4, gloss: o.gloss || .1 }, o.part || {}));
       });
       x += (b - a + 1.7) * k; i++;
     }
+    return all;
   };
 })();

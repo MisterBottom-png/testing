@@ -228,7 +228,7 @@ float bigMan(vec2 p, float t){
     for (let i = 0; i < 9; i++) { const x = lerp(-30, 30, i / 8) + 1.7; sc.add(S.tube([[x, .4, 12.4], [x, 2.6, 12.4], [x + .1, 2.9, 12], [x + .1, 2.8, 11.7]], .06, { radial: 7, segs: 8 }), { color: '#3a3a42', lump: .008 }); sc.add(S.ball(9, 7), { at: [x + .1, 2.68, 11.7], scale: .17, color: '#ffe2a0', glow: .9, lump: 0 }); }
     const m = sc.mesh(LC.mat.big, { cell: .5, ao: .5 }); m.castShadow = false; g.add(m); scene.add(g);
     const folk = []; const rr = new Rng(77);
-    for (let i = 0; i < 4; i++) { const f = LC.makeFish(LC.fishLooks.citizen(rr)); f.mesh.castShadow = false; f.root.scale.setScalar(1.25); f.root.position.set(lerp(-9, 9, i / 3), .62, 9.6 + (i % 2) * 1.2); f.vx = (i % 2 ? 1 : -1) * rr.range(.35, .7); g.add(f.root); folk.push(f); }
+    for (let i = 0; i < 4; i++) { const Q = LC.Q; LC.Q = Q * .62; const f = LC.makeFish(LC.fishLooks.citizen(rr)); LC.Q = Q; f.mesh.castShadow = false; f.root.scale.setScalar(1.25); f.root.position.set(lerp(-9, 9, i / 3), .62, 9.6 + (i % 2) * 1.2); f.vx = (i % 2 ? 1 : -1) * rr.range(.35, .7); g.add(f.root); folk.push(f); }
     return { g, folk };
   }
 
@@ -266,7 +266,8 @@ float bigMan(vec2 p, float t){
   /* Телефон на столбе */
   function buildPhone(scene) {
     const g = new THREE.Group(), sc = new LC.Sculpt(271, { lump: .008 });
-    sc.add(S.tube([[0, 0, 0], [0, .9, 0], [.02, 1.5, 0]], [.08, .07, .06], { radial: 9, segs: 6 }), { color: wood('#6b4732', '#4d3224') });
+    /* столб стоит в воде рядом с настилом */
+    sc.add(S.tube([[0, -2.1, 0], [.01, -.6, 0], [0, .9, 0], [.02, 1.5, 0]], [.1, .09, .07, .06], { radial: 9, segs: 9 }), { color: wood('#6b4732', '#4d3224') });
     sc.add(S.box(.42, .56, .2, .05, 3), { at: [0, 1.18, .1], color: '#b3261e', gloss: .4 }); sc.add(S.ball(16, 6), { at: [.03, 1.22, .21], scale: [.13, .13, .03], color: '#efe6d0', lump: 0 }); for (let i = 0; i < 10; i++) { const a = -.6 + i * .52; sc.add(S.ball(6, 4), { at: [.03 + Math.cos(a) * .088, 1.22 + Math.sin(a) * .088, .235], scale: [.02, .02, .01], color: '#1c1413', lump: 0 }); }
     sc.add(S.box(.5, .06, .34, .02, 2), { at: [0, 1.52, .1], rot: [.14, 0, 0], color: '#8a1b15' }); LC.text3d(sc, 'ТЕЛЕФОН', { at: [0, 1.0, .212], h: .055, r: .008, color: '#f0e6cc' });
     g.add(sc.mesh(LC.mat.still, { cell: .05 }));
@@ -369,7 +370,7 @@ float bigMan(vec2 p, float t){
         const P = []; for (let i = 0; i <= 12; i++) { const t = i / 12; P.push([lerp(-1.54, 3.17, t), lerp(2.82, 2.78, t) - .5 * (1 - Math.pow(t * 2 - 1, 2)) + .02 * Math.sin(i * 2.3), lerp(-1.24, -2, t)]); } sc.add(S.tube(P, .008, { radial: 5, segs: 40 }), { color: '#2f4a38' });
         for (let i = 0; i < 19; i++) { const p = S.curve(P, (i + .6) / 19.2); sc.add(S.tube([[p[0], p[1], p[2]], [p[0], p[1] - .03, p[2]]], .016, { radial: 6, segs: 1 }), { color: '#2f4a38' }); sc.add(S.ball(9, 8), { at: [p[0], p[1] - .075, p[2]], scale: [.034, .05, .034], color: cs[i % 5], glow: .85, lump: 0 }); }
         const m = DEC.garland = sc.mesh(LC.mat.still, { cell: .04 }); m.castShadow = false; pier.scene.add(m);
-      } else if (id === 'gena2') { const f = DEC.gena2 = LC.makeFish(LC.fishLooks.gena(.12)); f.root.position.set(-2.55, D, 1.3); f.root.rotation.y = 2.75; f.mesh.castShadow = false; pier.scene.add(f.root); }
+      } else if (id === 'gena2') { const f = DEC.gena2 = LC.makeFish(LC.fishLooks.gena(.12, 1)); f.root.position.set(-2.55, D, 1.3); f.root.rotation.y = 2.75; f.mesh.castShadow = false; pier.scene.add(f.root); }
     }
   };
   pier.gnomeAt = (n) => { pier.gnomeN = n; const m = DEC.gnome; if (!m) return; const q = GN[n % GN.length]; m.position.set(q[0], q[1], q[2]); m.rotation.y = q[3] + Math.PI * (n % 8 < 6 ? 1 : 0); };
@@ -400,10 +401,9 @@ float bigMan(vec2 p, float t){
   ];
   pier.makeGena = (smile) => {
     if (pier.gena) pier.gena.dispose();
-    const g = pier.gena = LC.makeFish(LC.fishLooks.gena(smile)); g.root.position.set(1.98, pier.DECK, -1.2); g.root.rotation.y = -2.3; g.mesh.castShadow = false; pier.scene.add(g.root); g.step(LC.time.sm);
+    const g = pier.gena = LC.makeFish(LC.fishLooks.gena(smile, 1)); g.root.position.set(1.98, pier.DECK, -1.2); g.root.rotation.y = -2.3; g.mesh.castShadow = false; pier.scene.add(g.root); g.step(LC.time.sm);
     if (!pier.genaShadow) {
       const q = LC.Q; LC.Q = .5; const p = pier.genaShadow = new LC.Person({ sp: 'fisher', seed: 9, v: '' }); LC.Q = q; p.mesh.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); p.mesh.receiveShadow = false; p.k = .72; p.mesh.scale.setScalar(.72); p.feet(); p.root.position.copy(g.root.position); p.root.rotation.y = g.root.rotation.y; p.setPose('idle'); p.step(0); pier.scene.add(p.root);
-      const rod = new LC.Sculpt(361, { lump: .003 }); rod.add(S.tube([[0, 0, 0], [0, .55, -1.1], [0, .8, -2.3]], [.025, .017, .006], { radial: 7, segs: 9 }), { color: '#6b4527' }); rod.add(S.tube([[0, .8, -2.3], [0, .1, -2.4], [.02, -1.3, -2.42]], .004, { radial: 4, segs: 5 }), { color: '#f0e6cc', lump: 0 }); const m = rod.mesh(LC.mat.still, { ao: 0 }); m.position.set(2.0, 1.05, -1.42); m.rotation.y = -.12; pier.scene.add(m);
     }
   };
 
@@ -415,7 +415,9 @@ float bigMan(vec2 p, float t){
     sea: { yaw: 0, pitch: -.1 }, gena: { yaw: -.98, pitch: -.12, x: .3, z: .02, fov: .84 }, bucket: { yaw: .55, pitch: -.8, x: -.1, z: .12, fov: .84 }, kiosk: { yaw: 2.26, pitch: -.03, x: -1.35, z: 1.02, fov: .95 }, phone: { yaw: 1.62, pitch: -.12, x: -.1, z: .28, fov: .84 },
     home: { yaw: -2.33, pitch: .02, x: .6, z: .6 }, album: { yaw: -1.16, pitch: -.72 }, below: { yaw: -.32, pitch: -1.02, fov: .9 }, sky: { yaw: -.12, pitch: .34 }, isle: { yaw: .22, pitch: .02, fov: .62 }, town: { yaw: 3.0, pitch: .02 }, shadow: { yaw: -2.2, pitch: -.78 }, back: { yaw: 0, pitch: -.1 }
   };
-  pier.lookAt = (name, k) => { const s = typeof name === 'string' ? pier.SPOT[name] : name; look.ty = s.yaw; look.tp = s.pitch; look.tx = s.x || 0; look.tz = s.z === undefined ? pier.EYEZ : s.z; look.ty2 = s.y || pier.EYE; look.tfov = s.fov || 1; look.k = k || 4.2; look.spot = typeof name === 'string' ? name : ''; };
+  /* на узком экране эти двое иначе не влезают */
+  const NARROW = { gena: { yaw: -.93, pitch: -.13, x: -.34, z: .3, fov: 1.04 }, album: { yaw: -.95, pitch: -.82, x: .1, z: .4, fov: 1 }, phone: { yaw: 1.5, pitch: -.1, x: .1, z: .28, fov: 1.0 } };
+  pier.lookAt = (name, k) => { const s = typeof name === 'string' ? (pier.cam.aspect < 1 && NARROW[name]) || pier.SPOT[name] : name; look.ty = s.yaw; look.tp = s.pitch; look.tx = s.x || 0; look.tz = s.z === undefined ? pier.EYEZ : s.z; look.ty2 = s.y || pier.EYE; look.tfov = s.fov || 1; look.k = k || 4.2; look.spot = typeof name === 'string' ? name : ''; };
   pier.pan = (dx, dy) => { if (!look.free) return; look.ty = clamp(look.ty + dx, -3.1, 3.1); look.tp = clamp(look.tp + dy, -1.0, .75); look.k = 12; look.spot = ''; };
 
   pier.baseFov = () => { const a = pier.cam.aspect; return a < 1 ? lerp(73, 60, sat((a - .45) / .55)) : lerp(56, 50, sat(a - 1)); };
@@ -427,7 +429,9 @@ float bigMan(vec2 p, float t){
     /* k: 0 — удочка в одной руке, 1 — в двух, крутим катушку. Тогда всё опускается вниз, чтобы не закрывать человека */
     const k = rod.hold = damp(rod.hold || 0, rod.both ? 1 : 0, 10, dt || 1 / 60), nar = pier.cam.aspect < 1;
     const g = pier.rig, sw = rod.swing, w = nar ? .15 + .02 * k : .26, B = vA.set(w + rod.lean * .05, 1.26 + rod.lift * .16 + pier.bob - rod.down * .7 - k * (nar ? .23 : .1), -.26 + sw * -.05);
-    const pit = .42 + rod.lift * .55 - sw * .85, yaw = .07 - rod.lean * .55, L = 2.25, D = vB.set(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit));
+    const pit = .42 + rod.lift * .55 - sw * .85, yaw = .07 - rod.lean * .55, L = 2.25, aw = smooth(.42, .7, -look.pitch) * (1 - smooth(0, .35, look.yaw)), D = vB.set(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit));
+    /* смотрим под ноги — удочку отводим в сторону, чтобы рукав не лежал поперёк экрана */
+    if (aw > 0) { B.x -= 1.5 * aw; B.z -= 1.1 * aw; B.y -= .35 * aw; }
     const tx = B.x + D.x * L, ty = B.y + D.y * L, tz = B.z + D.z * L, P = vC.set(rod.end.x - tx, rod.end.y - ty, rod.end.z - tz).normalize(), dp = P.dot(D); P.addScaledVector(D, -dp * .75);
     const bk = (.05 + rod.bend * .62) * (g.view.d.soft || 1), f0 = (t) => { const q = Math.pow(t, 2.3) * bk * L * .62; return [B.x + D.x * L * t + P.x * q, B.y + D.y * L * t + P.y * q - .03 * t * t, B.z + D.z * L * t + P.z * q]; };
     const f = g.view.set(f0), T = f(1); rod.tip.set(T[0], T[1], T[2]);
@@ -462,10 +466,15 @@ float bigMan(vec2 p, float t){
     if (!pier.hookFree) { pier.hook.position.copy(rod.end); pier.hook.visible = !rod.hidden; }
   };
 
+  /* леска от кончика удочки Геннадия до воды */
+  const LINES = {}, fishLine = (id, f, T) => {
+    if (!f.tip) return; const r = LINES[id] || (LINES[id] = new LC.Rope(8, 4, '#f0e6cc', LC.mat.still, { glow: .25 })); if (!r.mesh.parent) pier.scene.add(r.mesh);
+    f.root.updateMatrixWorld(true); const a = f.tip.getWorldPosition(vD); r.set((t) => [a.x + .03 * Math.sin(T * .9 + t * 2) * t, lerp(a.y, -.9, t), a.z + .02 * Math.sin(T * .7) * t], () => .0042);
+  };
   pier.step = function () {
     const T = LC.time.sm, dt = 1 / LC.time.fps, n = now, U = LC.U;
     U.uSm.value = T; U.uBoil.value = Math.floor(T * 6) * .37; seaU.uWaveT.value = T; seaU.uWaveA.value = pier.waveA || 1;
-    pier.gena.step(T); pier.kiosk.zina.step(T);
+    pier.gena.step(T); fishLine('gena', pier.gena, T); pier.kiosk.zina.step(T);
     pier.kiosk.dried.forEach((m, i) => { m.rotation.set(.1 * Math.sin(T * 1.3 + i), .35 * Math.sin(T * .9 + i * 2), .1 * Math.sin(T * 1.6 + i * 1.4)); });
     pier.home.smoke.forEach((m, i) => { const q = ((T * .16 + i / 5) % 1); m.position.set(.82 + Math.sin(q * 5 + i) * .12 + q * .5, 3.7 + q * 2.2, -1.5); m.scale.setScalar(.5 + q * 1.3 * (1 - smooth(.8, 1, q))); });
     pier.clouds.forEach((m, i) => { m.position.x = m.userData.x + Math.sin(T * .05 + i) * 1.6; m.position.y = m.userData.y + Math.sin(T * .8 + i * 2) * .14; m.rotation.z = .025 * Math.sin(T * .6 + i); });
@@ -475,7 +484,7 @@ float bigMan(vec2 p, float t){
     s.stars.material.opacity = n.star; s.stars.visible = n.star > .02;
     /* остров с каждым днём ближе */
     const near = Math.min(1, pier.day / 26), I = pier.island, dist = lerp(74, 47, near), a = -.235; I.position.set(Math.sin(a) * dist, -.7 + .06 * Math.sin(T * .35), -Math.cos(a) * dist); I.rotation.y = -a + .04; I.userData.lid.rotation.x = lerp(1.25, .05, pier.isleEye); I.userData.eye.rotation.y = .25 * Math.sin(T * .3);
-    pier.bucketStep(T); if (DEC.gena2) { DEC.gena2.gx = pier.gena.gx; DEC.gena2.gy = pier.gena.gy; DEC.gena2.step(T); }
+    pier.bucketStep(T); if (DEC.gena2) { DEC.gena2.gx = pier.gena.gx; DEC.gena2.gy = pier.gena.gy; DEC.gena2.step(T); fishLine('gena2', DEC.gena2, T + 3); }
     if (pier.ringing) { pier.phone.userData.hs.rotation.z = .16 * Math.sin(T * 60); pier.phone.rotation.z = .02 * Math.sin(T * 47); } else { pier.phone.userData.hs.rotation.z = 0; pier.phone.rotation.z = 0; }
     pier.props.radio.scale.setScalar(pier.radioOn ? 1 + .025 * Math.sin(T * 14) : 1);
     pier.splash.step(dt);

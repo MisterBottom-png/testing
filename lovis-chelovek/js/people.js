@@ -140,9 +140,9 @@
      o.face — куда смотрит глаз на голове, o.fix — веко прибито (не моргает) */
   function addEye(sc, E, rr, o) {
     const p = clamp(o.pup || .4, .14, .6), a = Math.asin(p) / Math.PI, f = o.face || 0, dir = (x, y, z) => { const c = Math.cos(f), q = Math.sin(f); return [E[0] + (x * c + z * q) * rr, E[1] + y * rr, E[2] + (z * c - x * q) * rr]; };
-    sc.add(S.ball(14, 11), { at: E, scale: rr, color: o.eyeC || '#f4efe2', gloss: .85, bone: o.eye, lump: 0, noAO: false });
-    sc.add(S.dome(13, 3, a, .06), { at: E, scale: rr * 1.03, rot: [Math.PI / 2, 0, -f], color: o.pupC || '#120d0c', gloss: 1, bone: o.eye, lump: 0, noAO: true });
-    const hx = p * .42, hy = p * .5; sc.add(S.ball(6, 5), { at: dir(hx, hy, Math.sqrt(1 - hx * hx - hy * hy) * 1.03), scale: rr * (.035 + p * .13), color: '#ffffff', glow: .8, bone: o.eye, lump: 0, noAO: true });
+    const n = o.n || 13; sc.add(S.ball(n + 1, Math.round(n * .8)), { at: E, scale: rr, color: o.eyeC || '#f4efe2', gloss: .85, bone: o.eye, lump: 0, noAO: false });
+    sc.add(S.dome(n, 3, a, .06), { at: E, scale: rr * 1.03, rot: [Math.PI / 2, 0, -f], color: o.pupC || '#120d0c', gloss: 1, bone: o.eye, lump: 0, noAO: true });
+    const hx = p * .42, hy = p * .5; sc.add(S.ball(n > 13 ? 11 : 6, n > 13 ? 8 : 5), { at: dir(hx, hy, Math.sqrt(1 - hx * hx - hy * hy) * 1.03), scale: rr * (.035 + p * .13), color: '#ffffff', glow: .8, bone: o.eye, lump: 0, noAO: true });
     if (o.lidC) sc.add(S.dome(16, 7, .5, .05), { at: E, scale: rr * 1.17, rot: o.fix ? [o.fix, 0, 0] : undefined, color: o.lidC, bone: o.lid, lump: 0, noAO: true });
     /* ресницы растут из края века */
     if (o.lash) for (let q = -1; q <= 1; q++) { const x = q * .52 + o.lash * .2, z = Math.sqrt(1 - x * x) * 1.17; sc.add(S.tube([[E[0] + x * rr * 1.12, E[1] + .03 * rr, E[2] + z * rr], [E[0] + x * rr * 1.36, E[1] + .13 * rr, E[2] + (z + .26) * rr], [E[0] + x * rr * 1.58, E[1] + .33 * rr, E[2] + (z + .36) * rr]], [.075 * rr, .06 * rr, .02 * rr], { radial: 5, segs: 4 }), { color: '#1c1413', bone: o.lid, lump: 0, noAO: true }); }

@@ -251,6 +251,8 @@
     g.add(hk, b, sk, lp); b.position.set(.05, -.215, .012); sk.position.set(0, .1, 0); lp.position.set(0, .28, 0);
     const put = (o, id) => { while (o.children.length) o.remove(o.children[0]); if (id) o.add(LC.model(id)); };
     g.setGear = (up) => { put(hk, 'hook' + Math.min(5, up.hook || 0)); put(sk, 'sink' + Math.min(5, up.sink || 0)); put(lp, (up.lamp || 0) ? 'lamp' + Math.min(5, up.lamp) : null); };
+    /* когда на крючке человек, наживка съедена, а грузило не лезет ему на голову */
+    g.bare = (v) => { b.visible = sk.visible = lp.visible = !v; hk.scale.setScalar(v ? .52 : 1); };
     g.setBait = (id) => put(b, id); g.userData = { hk, bait: b, sk, lp };
     return g;
   };

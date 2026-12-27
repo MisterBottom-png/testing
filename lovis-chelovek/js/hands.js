@@ -169,7 +169,7 @@
     } },
     cucumber: { grip: 'fist', r: .034, make({ A, T }) {
       T([[0, .012, -.13], [0, 0, 0], [0, -.004, .1], [0, .02, .2]], [.028, .037, .04, .036, .026], { radial: 10, segs: 9 }, { color: LC.marble('#4d7f2f', '#7ba83f', 9), lump: .006 });
-      for (let i = 0; i < 7; i++) { const a = i * 2.4; A(S.ball(5, 4), [cos(a) * .038, sin(a) * .038 - .002, .1 + i * .014], { color: '#8fbb4e', lump: 0, noAO: true }); }
+      for (let i = 0; i < 7; i++) { const a = i * 2.4; A(S.ball(6, 5), [cos(a) * .034, sin(a) * .034 + .004, .085 + i * .015], { color: '#a4cc5c', lump: 0, noAO: true, scale: .0075 }); }
     } },
     bouquet: { grip: 'fist', r: .024, make({ A, T, o }) {
       T([[0, 0, -.14], [0, 0, 0], [0, 0, .1]], [.034, .023, .024, .03], { radial: 8, segs: 5, cap: .3 }, { color: '#5f8f42', lump: .006 });

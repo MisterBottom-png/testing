@@ -86,10 +86,12 @@ img { display: block; -webkit-user-drag: none; }
 #deep .head { font-size: 38px; font-variant-numeric: tabular-nums; }
 #deep span { display: block; font-size: 14px; font-weight: 600; margin-top: 2px; }
 #up { left: 50%; transform: translateX(-50%); bottom: calc(16px + var(--b)); display: flex; gap: 10px; }
-#tap { inset: 0; display: grid; place-items: center; pointer-events: auto; width: 100%; }
+/* жать можно куда угодно, а кружок стоит сбоку, чтобы было видно, кто клюнул */
+#tap { inset: 0; display: grid; place-items: end center; padding-bottom: calc(5vh + var(--b)); pointer-events: auto; width: 100%; }
+@media (min-aspect-ratio: 1/1) { #tap { place-items: center end; padding: 0 calc(9vw + var(--r)) 0 0; } }
 #tap .ring { position: relative; width: 190px; height: 190px; display: grid; place-items: center; color: #fff3da; animation: shake .16s steps(2) infinite; }
 #tap .ring::before { content: ''; position: absolute; inset: 14px; border-radius: 47% 53% 50% 50% / 52% 48% 52% 48%; background: var(--clay) 0 0 / 230px, var(--brick); box-shadow: inset 0 5px 3px rgba(255, 255, 255, .4), inset 0 -9px 6px rgba(60, 6, 6, .35), 0 7px 0 rgba(43, 26, 30, .45); }
-#tap .head { position: relative; font-size: 34px; }
+#tap .head { position: relative; font-size: 34px; } #tap .head.long { font-size: 25px; }
 #tap svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 @keyframes shake { 0% { transform: rotate(-3deg) scale(1); } 100% { transform: rotate(3deg) scale(1.04); } }
 
@@ -174,8 +176,10 @@ img { display: block; -webkit-user-drag: none; }
 
 /* заставка и загрузка */
 #title { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 16px calc(26px + var(--b)); gap: 12px; text-align: center; }
-#title p { color: #fff4d8; font-size: 20px; font-weight: 700; text-shadow: 0 2px 0 rgba(43, 26, 30, .8), 0 0 16px rgba(43, 26, 30, .7); max-width: 21em; }
+#title p { padding: 6px 16px 9px; background: var(--paper); border-radius: 5px 9px 4px 11px / 9px 5px 11px 4px; transform: rotate(-1.6deg); box-shadow: 0 3px 0 rgba(43, 26, 30, .35); font-size: 18px; font-weight: 700; max-width: 21em; }
 #title .go { min-height: 74px; padding: 10px 44px 15px; }
+/* на широком экране человек висит посередине, поэтому надпись и кнопка стоят слева */
+@media (min-aspect-ratio: 1/1) { #title { align-items: flex-start; text-align: left; padding-left: max(5vw, calc(16px + env(safe-area-inset-left, 0px))); } #title p { max-width: 17em; } }
 .link { pointer-events: auto; min-height: 44px; padding: 8px 16px; color: #fff4d8; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 2px 0 rgba(43, 26, 30, .8); }
 #load { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: radial-gradient(120% 90% at 50% 20%, #6d3f5c, var(--plum2) 75%); color: #ffeecb; transition: opacity .5s; }
 #load.bye { opacity: 0; pointer-events: none; }

@@ -23,13 +23,25 @@
   /* ------------------------------------------------------------------ */
   /* Заставка: буквы висят на лесках                                      */
   /* ------------------------------------------------------------------ */
-  const WORDS = ['ЛОВИСЬ,', 'ЧЕЛОВЕК'], COL = ['#efb52e', '#e0523a', '#f6e8c6', '#efb52e', '#7fc0ae', '#e0523a', '#f6e8c6'];
+  const WORDS = ['ЛОВИСЬ,', 'ЧЕЛОВЕК'], COL = ['#efb52e', '#e0432c', '#2c8f8a', '#7a3f74', '#efb52e', '#e0432c', '#2c8f8a'];
   G.buildTitle = function () {
-    const g = G.titleG = new THREE.Group(); g.userData.L = []; WORDS.forEach((w, row) => { [...w].forEach((ch, i) => { const sc = new LC.Sculpt(1700 + row * 20 + i, { lump: .03, freq: 3 }); LC.text3d(sc, ch, { at: [0, -.5, 0], h: 1, r: .115, color: COL[(i * 3 + row * 2) % COL.length], wob: 1.2, gloss: .25, radial: 9 }); if (ch !== ',') { sc.add(LC.S.tube([[0, -.04, 0], [.02, 3, 0], [0, 9, 0]], .009, { radial: 5, segs: 3 }), { color: '#f7f0dc', lump: 0 }); sc.add(LC.S.torus(.045, .014, 12, 6), { at: [0, .0, 0], rot: [Math.PI / 2, 0, 0], color: '#c9ccd0', gloss: .8, lump: 0 }); } const m = sc.mesh(LC.mat.live, { cell: .03 }); m.castShadow = false; const q = new THREE.Group(); q.add(m); q.userData = { ch, row, i, ph: i * 1.7 + row * 2.3 }; g.add(q); g.userData.L.push(q); }); }); pier.scene.add(g); layTitle();
+    const g = G.titleG = new THREE.Group(), LS = LC.S; g.userData.L = [];
+    WORDS.forEach((w, row) => [...w].forEach((ch, i) => {
+      const sc = new LC.Sculpt(1700 + row * 20 + i, { lump: .03, freq: 3 }), r = .115, pts = LC.text3d(sc, ch, { at: [0, -.5, 0], h: 1, r, color: COL[(i * 3 + row * 2) % COL.length], wob: 1.2, gloss: .25, radial: 11 });
+      if (ch !== ',') {
+        /* леска привязана к верху буквы: к середине, если там есть пластилин, иначе к двум краям */
+        const top = Math.max(...pts.map((p) => p[1])), T = pts.filter((p) => p[1] > top - .17), mid = T.slice().sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]))[0], X = T.map((p) => p[0]), l = T[X.indexOf(Math.min(...X))], q = T[X.indexOf(Math.max(...X))];
+        for (const p of Math.abs(mid[0]) < .14 ? [mid] : q[0] - l[0] > .3 ? [l, q] : [mid]) {
+          const y = p[1] + r; sc.add(LS.torus(.042, .013, 14, 7), { at: [p[0], y + .022, p[2]], rot: [Math.PI / 2, 0, 0], color: '#c9ccd0', gloss: .8, lump: 0 });
+          sc.add(LS.tube([[p[0], y + .058, p[2]], [p[0] * 1.02, 3.4, p[2]], [p[0], 9, p[2]]], .008, { radial: 5, segs: 3 }), { color: '#6b4a52', lump: 0 });
+        }
+      }
+      const m = sc.mesh(LC.mat.live, { cell: .03 }); m.castShadow = false; const o = new THREE.Group(); o.add(m); o.userData = { ch, row, i, ph: i * 1.7 + row * 2.3 }; g.add(o); g.userData.L.push(o);
+    })); pier.scene.add(g); layTitle();
   };
   function layTitle() {
-    const c = pier.cam, d = 6.4, fov = pier.baseFov() * Math.PI / 360, vh = Math.tan(fov) * d, vw = vh * c.aspect, p = c.aspect < 1, W = Math.min(vw * 1.78, 7.6), k0 = W / LC.textWidth('ЧЕЛОВЕК', 1), k = Math.min(k0, vh * (p ? .4 : .3) / 6), h = k * 6; G.titleG.userData.h = h;
-    WORDS.forEach((w, row) => { const kk = k * (row ? 1 : .86), total = LC.textWidth(w, kk); let x = -total / 2; for (const q of G.titleG.userData.L.filter((o) => o.userData.row === row)) { const cw = LC.textWidth(q.userData.ch, kk); q.scale.setScalar(kk * 6); q.position.set(x + cw / 2, pier.EYE + vh * (p ? .82 : .92) - row * h * 1.24, -5.9); q.userData.y = q.position.y; x += cw + 1.7 * kk; } });
+    const c = pier.cam, d = 6.4, fov = pier.baseFov() * Math.PI / 360, vh = Math.tan(fov) * d, vw = vh * c.aspect, p = c.aspect < 1, W = Math.min(vw * (p ? 1.72 : 1.2), 7.6), k0 = W / LC.textWidth('ЧЕЛОВЕК', 1), k = Math.min(k0, vh * (p ? .4 : .27) / 6), h = k * 6; G.titleG.userData.h = h;
+    WORDS.forEach((w, row) => { const kk = k * (row ? 1 : .86), total = LC.textWidth(w, kk); let x = -total / 2; for (const q of G.titleG.userData.L.filter((o) => o.userData.row === row)) { const cw = LC.textWidth(q.userData.ch, kk); q.scale.setScalar(kk * 6); q.position.set(x + cw / 2, pier.EYE + vh * (p ? .82 : .95) - row * h * 1.24, -5.9); q.userData.y = q.position.y; x += cw + 1.7 * kk; } });
   }
   G.toTitle = function (saved) {
     G.mode = 'title'; G.set('pier'); pier.lookAt({ yaw: 0, pitch: .06 }, 99); pier.look.free = false; G.buildTitle(); ui.title(true, saved, () => { snd.init(); snd.play('tap'); G.begin(); }, () => ui.paper({ title: 'Всё сначала?', text: 'Улов, деньги и все знакомые уплывут.', acts: [['Не надо', 'yellow', 0], ['Начать заново', 'red', 1]] }).then((v) => { if (!v) return; LC.wipe(); G.dress(); ui.sync(); ui.title(true, false, () => { snd.init(); G.begin(); }); }));
@@ -163,7 +175,7 @@
   G.restRod = () => { const rod = pier.rod; rod.reeling = rod.both = false; snd.tension = 0; LC.tween(.5, ((a, b, c) => (t) => { rod.bend = lerp(a, 0, t); rod.lift = lerp(b, 0, t); rod.lean = lerp(c, 0, t); })(rod.bend, rod.lift, rod.lean)); pier.seaU.uFoam.value.w = 0; };
   G.lost = async function (why) {
     const r = G.r; G.mode = 'lost'; ui.rope(null); ui.hint(null); G.r = null; const st = S(); st.snaps += why === 'snap' ? 1 : 0; snd.play(why); G.restRod(); pier.hookHeld = false; pier.shake = why === 'snap' ? .9 : .3; const o = r.p.root.position; ui.say(() => o.clone().add(V3(0, .42, 0)), why === 'snap' ? pick(['Свобода!', 'Ха!', 'Адью!']) : pick(['Пока-пока.', 'Ну, я пошёл.', 'Всего доброго.']), { sec: 1.4 }); r.p.scare = 0; r.p.setPose('wave'); const y = o.y; await wait(.9); r.p.setPose('crawl'); await tw(.6, (t) => { o.y = y - t * 1.3; o.z -= .02; r.p.root.rotation.x = -t; }); pier.splash.burst(o.x, .05, o.z, 10, 2.4, .07); snd.play('splash'); r.p.dispose(); ui.toast(pick(T[why]), why === 'snap' ? 'line' + Math.min(4, st.up.line) : 'hook' + Math.min(5, st.up.hook));
-    if (r.q > 2.3 && why === 'snap') LC.after(2.2, () => ui.toast('Он сильнее твоей удочки. Загляни в прокачку.', 'rod:' + Math.min(5, st.up.rod + 1), 'yellow')); LC.save(); await wait(.7); await G.after(false);
+    if (r.q > 2.3 && why === 'snap') LC.after(2.2, () => ui.toast('Он сильнее твоей удочки. Загляни в «Апгрейд».', 'rod:' + Math.min(5, st.up.rod + 1), 'yellow')); LC.save(); await wait(.7); await G.after(false);
   };
 
   /* ------------------------------------------------------------------ */
@@ -209,7 +221,7 @@
   G.event = function (ok) {
     const st = S(), f = st.flags, R = st.casts, big = !f.evAt || R - f.evAt > 2; const once = (k, c) => c && !f[k] && (f[k] = 1); LC.save();
     if (once('gena1', st.caught >= 1)) return LC.after(.8, () => { if (G.mode === 'pier') { pier.lookAt('gena', 3.5); G.gena(T.gena.base[0]); LC.after(4, () => { if (G.mode === 'pier' && pier.look.spot === 'gena') { pier.lookAt('sea', 3.5); ui.hint(st.bucket.length ? 'Людей из ведра покупает Зинаида. Ларёк сзади.' : ''); G.tutT = 6; } }); } });
-    if (once('shop1', st.money >= 35 && !st.up.rod && !st.up.reel)) { ui.hint('Чешуи хватает на обновку. Загляни в «Прокачку».'); G.tutT = 7; return; }
+    if (once('shop1', st.money >= 35 && !st.up.rod && !st.up.reel)) { ui.hint('Чешуи хватает на обновку. Загляни в «Апгрейд».'); G.tutT = 7; return; }
     if (once('below', st.soul >= 3)) return G.psst();
     if (once('order1', st.orders.length && st.sold > 1)) { ui.toast('У Зинаиды появился заказ. Платят больше.', 'shop', 'yellow'); return; }
     if (big) { f.evAt = R; const L = [['', 3.2]]; const fr = LC.pickFriend(); if (fr) L.push(['visit', 2.4]); if (R > 4) L.push(['phone', 1.3], ['gena', 2], ['radio', 1.2]); if (st.day > 1) L.push(['shadow', .9], ['glitch', .9], ['stare', .6]); if (st.day > 3) L.push(['isle', .8]); if (st.day > 3 && st.money > 60 && R - (f.eyeAt || 0) > 16) L.push(['eye', 1.1]); const e = LC.rnd.weighted(L); if (e) return EV[e](fr, ok); f.evAt = R - 2; }
@@ -304,7 +316,7 @@
     if ((m === 'catch' || m === 'decide') && G.r) { const r = G.r, p = r.p, t = LC.time.t; if (m === 'catch') { const s = G.hangSpot(p); p.root.position.set(damp(p.root.position.x, s.x, 5, dt), damp(p.root.position.y, s.y + .012 * Math.sin(t * 1.7), 6, dt), damp(p.root.position.z, s.z, 5, dt)); pier.rod.end.copy(p.root.position); r.spin += r.vs * dt; r.vs *= Math.exp(-2.6 * dt); if (!G.down) r.spin = damp(r.spin, Math.round(r.spin / 6.283) * 6.283 + .22 * Math.sin(t * .8), .9, dt); p.root.rotation.set(.03 * Math.sin(t * 1.1), r.spin, .05 * Math.sin(t * 1.4)); pier.seaU.uFoam.value.w *= .95; if ((r.talkT -= dt) < 0) { r.talkT = rr(5.5, 8.5); const L = T.sp[r.rec.sp].say, x = r.i === 0 && r.rec.sold ? pick(T.againSold) : r.i === 0 && r.rec.mem ? pick(T.again) : L[r.i % L.length]; r.i++; ui.say(() => (G.r === r ? r.p.root.position.clone().add(V3(0, .36, 0)) : null), x, { key: 'r' }); p.talk = 1; LC.after((snd.person(r.rec, x) || 1) + .1, () => { p.talk = 0; }); } } }
     if (pier.ringing && G.scene === 'pier') { if ((G.ringT -= dt) < 0) { G.ringT = 2.3; snd.play('ring'); if (++G.ringN > 7) { pier.ringing = false; if (m === 'pier') ui.act(null); } } }
     if (tick) { if (G.r) { G.r.p.step(LC.time.sm); LC.needShadow = true; } if (G.vis) { G.vis.step(LC.time.sm); if (G.visY) G.vis.root.position.y = LC.wave(-.55, -3.1, LC.time.sm) + .42; } if (G.dang) G.dang.step(LC.time.sm); if (G.titleG) for (const q of G.titleG.userData.L) { const T0 = LC.time.sm; if (m === 'title') { q.rotation.set(.05 * Math.sin(T0 * .9 + q.userData.ph), .16 * Math.sin(T0 * .6 + q.userData.ph), .07 * Math.sin(T0 * 1.1 + q.userData.ph)); q.position.y = q.userData.y + .04 * Math.sin(T0 * .8 + q.userData.ph * 2); } } LC.tankTick(1 / 12 / 60); }
-    W.update(dt); if (G.each) G.each(); if (G.dang) { const o = G.dang.root; o.position.copy(pier.rod.end); o.rotation.set(0, .5 * Math.sin(LC.time.t * .5), .07 * Math.sin(LC.time.t * 1.2)); }
+    W.update(dt); if (G.each) G.each(); pier.hook.bare(!!(G.dang || G.r)); if (G.dang) { const o = G.dang.root; o.position.copy(pier.rod.end); o.rotation.set(0, .5 * Math.sin(LC.time.t * .5), .07 * Math.sin(LC.time.t * 1.2)); }
     if (tick) W.step(); if (G.dig && ui.veil && tick && LC.time.frame % 4 === 0) { if (!under.prebuild(LC.maxDepth())) G.dig = 0; }
     ui.bubbles(dt, G.cam(), G.w, G.h); snd.step(dt);
   };

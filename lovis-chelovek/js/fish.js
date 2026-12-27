@@ -15,17 +15,19 @@
     const zc = (v) => lerp(-.15, 0, smooth(0, .34, v)) + .1 * Math.exp(-Math.pow((v - .66) / .13, 2)) * (o.snout === undefined ? 1 : o.snout);
     const mv = o.mouthV || .64, ev = o.eyeV || .82;
     const eyeAt = (s) => [s * rx(ev) * .92, y(ev), zc(ev) + rz(ev) * (o.eyeZ === undefined ? .42 : o.eyeZ)];
+    /* плечо, локоть, запястье */
+    const vs = Math.min(.42, ((o.coat && o.coat.top) || .5) - .08), armAt = (s) => [[s * rx(vs) * .84, y(vs), .03], [s * (rx(.48) + .13), y(vs - .115), .1], [s * (rx(.48) + .1), y(vs - .205), .27]];
     const D = {
       root: [null, [0, 0, 0]], body: ['root', [0, y(.12), 0]], head: ['body', [0, y(.52), 0]], jaw: ['head', [0, y(mv) - .02, 0]],
       eyeL: ['head', eyeAt(1)], eyeR: ['head', eyeAt(-1)], lidL: ['head', eyeAt(1)], lidR: ['head', eyeAt(-1)],
-      armL: ['body', [rx(.5) * .95, y(.5), .04]], armR: ['body', [-rx(.5) * .95, y(.5), .04]],
-      foreL: ['armL', [rx(.5) + .14, y(.36), .12]], foreR: ['armR', [-rx(.5) - .14, y(.36), .12]],
+      armL: ['body', armAt(1)[0]], armR: ['body', armAt(-1)[0]], foreL: ['armL', armAt(1)[1]], foreR: ['armR', armAt(-1)[1]],
       tailL: ['root', [.06, .09, -.04]], tailR: ['root', [-.06, .09, -.04]], lure: ['head', [0, H - .04, .02]]
     };
     const rig = LC.makeRig(D), sc = new LC.Sculpt(o.seed, { skinned: true, lump: .014 }), B = (n) => rig.index[n];
-    const back = LC.rgb(o.back), belly = LC.rgb(o.belly), spot = o.spot ? LC.rgb(o.spot) : null;
+    const back = LC.rgb(o.back), belly = LC.rgb(o.belly), spot = o.spot ? LC.rgb(o.spot) : null, shirt = o.shirt && o.shirt.map(LC.rgb);
     const skinAt = (x, yy, z, t, nx, ny, nz) => {
       let c = LC.mix(back, belly, smooth(-.15, .5, nz + LC.noise3(x * 5, yy * 5, z * 5) * .35 - Math.max(0, ny) * .8));
+      if (o.shirt && yy < y((o.coat && o.coat.top) || .5) + .02) return shirt[0];
       if (spot && LC.noise3(x * 6 + 9, yy * 6, z * 6) > .22) c = LC.mix(c, spot, .8);
       return c;
     };
@@ -35,61 +37,97 @@
 
     /* рот: губы дугой и чужие, слишком людские зубы */
     const lipAt = (a, yy, out) => { const v = (yy - .1) / (H - .1); return [Math.sin(a) * (rx(v) + out), yy, zc(v) + Math.cos(a) * (rz(v) + out)]; };
-    const W = o.mouthW || 1.12, my = y(mv), up = [], lo = [], sm = o.smile;
-    for (let i = 0; i <= 10; i++) { const a = lerp(-W, W, i / 10), q = Math.abs(a) / W, lift = sm * .17 * q * q; up.push(lipAt(a, my + .028 + lift, .012)); lo.push(lipAt(a, my - .028 + lift * 1.02 - (1 - q * q) * .012, .012)); }
-    sc.add(S.tube(up, (t) => (o.lipR || .042) * (.62 + .38 * Math.sin(Math.PI * t)), { radial: 8, segs: 20 }), { color: o.lip, gloss: o.lipG || .3, bone: B('head'), lump: .004 });
-    sc.add(S.tube(lo, (t) => (o.lipR || .042) * 1.1 * (.62 + .38 * Math.sin(Math.PI * t)), { radial: 8, segs: 20 }), { color: o.lip, gloss: o.lipG || .3, bone: B('jaw'), lump: .004 });
-    const din = []; for (let i = 0; i <= 10; i++) { const a = lerp(-W * .93, W * .93, i / 10), q = Math.abs(a) / W; din.push(lipAt(a, my + sm * .17 * q * q, -.012)); }
-    sc.add(S.tube(din, .036, { radial: 7, segs: 16 }), { color: '#2c0b10', bone: B('jaw'), lump: 0 });
+    const W = o.mouthW || 1.12, my = y(mv), sm = o.smile, LR = o.lipR || .042, n1 = 22, up = [], lo = [], din = [];
+    /* чем шире улыбка, тем сильнее разошлись губы и тем больше видно зубов */
+    const gap = o.fang ? 0 : o.teeth ? .012 + .05 * sat(sm) : 0, bow = (q) => Math.pow(Math.max(0, 1 - q * q), .55), lift = (q) => sm * .17 * q * q;
+    for (let i = 0; i <= n1; i++) { const a = lerp(-W, W, i / n1), q = Math.abs(a) / W, k = bow(q); up.push(lipAt(a, my + (.03 + gap * .45) * k + lift(q), .004 + .012 * k)); lo.push(lipAt(a, my - (.036 + gap * .75) * k + lift(q), .004 + .01 * k)); din.push(lipAt(a * .96, my - gap * .12 * k + lift(q), -.014 - gap * .75 * k)); }
+    const plump = (k0) => (t) => LR * k0 * (.3 + .7 * Math.pow(Math.sin(Math.PI * t), .6));
+    sc.add(S.tube(up, plump(1), { radial: 10, segs: 30, cr: 2 }), { color: o.lip, gloss: o.lipG || .3, bone: B('head'), lump: .003 });
+    sc.add(S.tube(lo, plump(1.12), { radial: 10, segs: 30, cr: 2 }), { color: o.lip, gloss: o.lipG || .3, bone: B('jaw'), lump: .003 });
+    sc.add(S.tube(din, (t) => .012 + (.026 + gap * .5) * Math.pow(Math.sin(Math.PI * t), .5), { radial: 8, segs: 20 }), { color: '#2c0b10', bone: B('jaw'), lump: 0 });
+    /* уголки рта: ямочки */
+    for (const s of [1, -1]) sc.add(S.ball(9, 7), { at: lipAt(s * (W + .035), my + lift(1), -.004), scale: [.024, .03, .024], color: LC.shade(LC.rgb(o.lip), .78), bone: B('head'), lump: 0 });
     if (o.teeth) for (let i = 0; i < o.teeth; i++) {
-      const a = lerp(-W * .74, W * .74, (i + .5) / o.teeth), q = Math.abs(a) / W, lift = sm * .17 * q * q, L = o.fang ? (i % 3 === 1 ? .15 : .085) : .04;
-      const p1 = lipAt(a, my + .012 + lift, .016), p2 = lipAt(a, my - .02 + lift, .006);
-      if (o.fang) { sc.add(S.tube([[p1[0], p1[1] + .02, p1[2]], [p1[0], p1[1] - L * .5, p1[2] + .02], [p1[0] * .97, p1[1] - L, p1[2] + .02]], [.02, .016, .004], { radial: 6, segs: 3 }), { color: '#efe4c0', gloss: .5, bone: B('head'), lump: .001 }); if (i % 2) sc.add(S.tube([[p2[0], p2[1] - .01, p2[2] + .02], [p2[0] * 1.02, p2[1] + L * .8, p2[2] + .045]], [.018, .004], { radial: 6, segs: 3 }), { color: '#efe4c0', gloss: .5, bone: B('jaw'), lump: .001 }); }
-      else { sc.add(S.box(.055, L, .022, .009, 1), { at: [p1[0], p1[1] - .012, p1[2]], rot: [0, a, 0], color: '#f0e7cd', gloss: .5, bone: B('head'), lump: .001 }); sc.add(S.box(.052, L * .8, .02, .009, 1), { at: [p2[0], p2[1] - .002, p2[2]], rot: [0, a, 0], color: '#e8dcbc', gloss: .5, bone: B('jaw'), lump: .001 }); }
+      const a = lerp(-W * .74, W * .74, (i + .5) / o.teeth), q = Math.abs(a) / W, L = .034 + gap * .55;
+      if (o.fang) {
+        /* клыки лежат снаружи, поверх губ: сверху длинные, снизу короткие */
+        const big = i % 3 === 1, Lu = big ? .2 : .13, out = LR * 1.12, P1 = (h, w, d) => lipAt((a + (d || 0)) * (1 - h * .1), my + .02 + lift(q) - h, w), st = W * .74 / o.teeth, fr = Math.pow(1 - q * q, .4);
+        sc.add(S.tube([P1(0, .02), P1(Lu * .35, .02 + out * fr), P1(Lu * .72, .02 + out * fr), P1(Lu, .008 + out * .8 * fr)], [.021, .02, .014, .003], { radial: 8, segs: 9, cr: 2 }), { color: '#f1e7c6', gloss: .6, bone: B('head'), lump: .001 });
+        if (i % 4 === 2) sc.add(S.tube([P1(.06, .02, st), P1(.02, .024 + out * fr, st), P1(-.055, .012 + out * fr, st)], [.019, .017, .003], { radial: 8, segs: 7, cr: 2 }), { color: '#f1e7c6', gloss: .6, bone: B('jaw'), lump: .001 });
+      } else {
+        const k = bow(q), w1 = 2 * W * .74 / o.teeth * rz(mv) * .94, p1 = lipAt(a, my + (.012 + gap * .3) * k + lift(q) - L * .3, .002), p2 = lipAt(a, my - (.012 + gap * .55) * k + lift(q) + L * .2, -.006);
+        sc.add(S.box(w1, L, .024, .009, 1), { at: p1, rot: [0, a, 0], color: '#f3ead0', gloss: .5, bone: B('head'), lump: .001 }); sc.add(S.box(w1 * .94, L * .8, .022, .009, 1), { at: p2, rot: [0, a, 0], color: '#e8dcbc', gloss: .5, bone: B('jaw'), lump: .001 });
+      }
     }
     /* глаза по бокам, каждый смотрит сам по себе */
     for (const s of [1, -1]) {
       const n = s > 0 ? 'L' : 'R', E = eyeAt(s), e = o.eye * (o.eyeOdd && s > 0 ? o.eyeOdd : 1), dir = o.eyeDir === undefined ? .62 : o.eyeDir, sx = Math.sin(dir) * s, cz = Math.cos(dir);
       sc.add(S.torus(e * .98, .032, 18, 7), { at: E, rot: [Math.PI / 2, 0, -s * dir], order: 'YXZ', color: LC.shade(back, .85), bone: B('head'), lump: .004 });
-      LC.parts.addEye(sc, E, e, { pup: o.pup || .44, face: s * dir, eyeC: o.eyeC, eye: B('eye' + n) });
+      LC.parts.addEye(sc, E, e, { pup: o.pup || .44, face: s * dir, eyeC: o.eyeC, eye: B('eye' + n), n: 24 });
       sc.add(S.dome(18, 8, .5, .05), { at: E, scale: e * 1.13 + .006, color: o.lid || LC.shade(back, 1.1), bone: B('lid' + n), lump: .001, noAO: true });
       /* ресницы растут из края века и смотрят туда же, куда глаз */
       if (o.lash) for (let q = -1.5; q <= 1.5; q++) { const f = s * dir + q * .36, X = Math.sin(f), Z = Math.cos(f), at = (k, h) => [E[0] + X * e * k, E[1] + e * h, E[2] + Z * e * k]; sc.add(S.tube([at(1.13, .04), at(1.42, .12), at(1.62, .36)], [.012, .0095, .003], { radial: 6, segs: 5 }), { color: '#1c1413', bone: B('lid' + n), lump: 0, noAO: true }); }
-      /* жабры */
-      for (let q = 0; q < 3; q++) sc.add(S.tube([lipAt(s * (1.45 + q * .14), y(mv + .02), .004), lipAt(s * (1.52 + q * .14), y(mv - .07), .008), lipAt(s * (1.45 + q * .14), y(mv - .15), .004)], .013, { radial: 5, segs: 5 }), { color: LC.mix(back, '#7a1f22', .7), bone: B('head'), lump: .001 });
+      /* жабры: три бороздки, вдавленные в щёку */
+      for (let q = 0; q < 3; q++) { const a0 = 1.5 + q * .15, G = []; for (let i = 0; i <= 8; i++) { const t = i / 8; G.push(lipAt(s * (a0 + .09 * Math.sin(Math.PI * t)), y(lerp(mv + .075, Math.max(mv - .1, (o.coat && o.coat.top || 0) + .045), t)), -.002)); } sc.add(S.tube(G, (t) => .003 + .0085 * Math.sin(Math.PI * t), { radial: 6, segs: 12 }), { color: LC.mix(LC.shade(back, .55), '#7a2a22', .3), bone: B('head'), lump: 0 }); }
     }
-    if (o.whiskers) for (const s of [1, -1]) for (let q = 0; q < 2; q++) { const p = lipAt(s * (.55 + q * .3), my + .03, .02); sc.add(S.tube([p, [p[0] + s * .12, p[1] - .1, p[2] + .1], [p[0] + s * .2, p[1] - .34 - q * .08, p[2] + .04]], [.024, .016, .005], { radial: 6, segs: 6 }), { color: LC.shade(back, .8), bone: B('head') }); }
     /* спинной плавник */
-    if (o.dorsal !== 0) for (let i = 0; i < 6; i++) { const v = lerp(.5, .93, i / 5), L = .2 * Math.sin(Math.PI * (.25 + i / 5 * .7)) + .05, z = zc(v) - rz(v) * .92; sc.add(S.tube([[0, y(v) - .05, z + .04], [0, y(v) + .03, z - L * .6], [0, y(v) + .1, z - L]], [.075, .06, .02], { radial: 7, segs: 4, flat: .3, up: [1, 0, 0] }), { color: o.fin || LC.shade(back, .8), bone: B(v > .58 ? 'head' : 'body') }); }
+    if (o.dorsal !== 0) for (let i = 0; i < 6; i++) { const v = lerp(.5, o.hat ? .8 : .93, i / 5), L = .2 * Math.sin(Math.PI * (.25 + i / 5 * .7)) + .05, z = zc(v) - rz(v) * .92; sc.add(S.tube([[0, y(v) - .05, z + .04], [0, y(v) + .03, z - L * .6], [0, y(v) + .1, z - L]], [.075, .06, .02], { radial: 7, segs: 4, flat: .3, up: [1, 0, 0] }), { color: o.fin || LC.shade(back, .8), bone: B(v > .58 ? 'head' : 'body') }); }
     /* хвост вместо ног */
-    if (o.tail) for (const s of [1, -1]) { sc.add(S.tube([[s * .02, .13, -.1], [s * .16, .055, .02], [s * .3, .03, .2]], [.1, .13, .05], { radial: 9, segs: 6, flat: .42, up: [0, 1, 0] }), { color: o.fin || LC.shade(back, .8), bone: B(s > 0 ? 'tailL' : 'tailR'), lump: .012 }); for (let q = 0; q < 2; q++) sc.add(S.tube([[s * (.1 + q * .05), .1, .0], [s * (.24 + q * .05), .075, .16]], .012, { radial: 5, segs: 3 }), { color: LC.shade(back, .6), bone: B(s > 0 ? 'tailL' : 'tailR'), lump: 0 }); }
+    const finC = LC.rgb(o.fin || LC.shade(back, .8)), tip = LC.mix(finC, '#fbe3b4', .62);
+    if (o.tail) for (const s of [1, -1]) for (const q of [-1, 0, 1]) sc.add(S.tube([[s * .03, .13, -.1], [s * (.15 + q * .025), .06, .03 - q * .035], [s * (.27 + q * .07), .036, .19 - q * .085 - Math.abs(q) * .02]], [.085, .082, .05], { radial: 10, segs: 7, flat: .46, up: [0, 1, 0], cr: 2 }), { color: (x, yy, z, t) => LC.mix(finC, tip, smooth(.62, 1, t) * .75), bone: B(s > 0 ? 'tailL' : 'tailR'), lump: .004 });
     /* одежда */
     if (o.coat) {
-      const c = o.coat, v0 = c.top || .5, v1 = c.hem === undefined ? .06 : c.hem, gap = c.gap === undefined ? .5 : c.gap, U = 24, K = 7, P = [], I = [], T = [];
+      const c = o.coat, v0 = c.top || .5, v1 = c.hem === undefined ? .06 : c.hem, gap = c.gap === undefined ? .5 : c.gap, U = 36, K = 14, P = [], I = [], T = [];
       for (const inn of [0, 1]) for (let a = 0; a < K; a++) { const v = lerp(v0, v1, a / (K - 1)), k = (inn ? 1.015 : 1.075) + (c.flare || .05) * (a / (K - 1)) + (v < .2 ? (.2 - v) * 1.5 : 0); for (let b = 0; b < U; b++) { const q = Math.PI / 2 + gap / 2 + (TAU - gap) * b / (U - 1); P.push(Math.cos(q) * rx(Math.max(v, .12)) * k, y(v), zc(v) + Math.sin(q) * rz(Math.max(v, .12)) * k); T.push(a / (K - 1)); } }
       const id = (l, a, b) => (l * K + a) * U + b;
       for (let a = 0; a < K - 1; a++) for (let b = 0; b < U - 1; b++) { I.push(id(0, a, b), id(0, a, b + 1), id(0, a + 1, b), id(0, a, b + 1), id(0, a + 1, b + 1), id(0, a + 1, b), id(1, a, b), id(1, a + 1, b), id(1, a, b + 1), id(1, a, b + 1), id(1, a + 1, b), id(1, a + 1, b + 1)); }
       for (let b = 0; b < U - 1; b++) I.push(id(0, 0, b), id(1, 0, b), id(0, 0, b + 1), id(0, 0, b + 1), id(1, 0, b), id(1, 0, b + 1), id(0, K - 1, b), id(0, K - 1, b + 1), id(1, K - 1, b), id(0, K - 1, b + 1), id(1, K - 1, b + 1), id(1, K - 1, b));
       for (let a = 0; a < K - 1; a++) I.push(id(0, a, 0), id(0, a + 1, 0), id(1, a, 0), id(1, a, 0), id(0, a + 1, 0), id(1, a + 1, 0), id(0, a, U - 1), id(1, a, U - 1), id(0, a + 1, U - 1), id(1, a, U - 1), id(1, a + 1, U - 1), id(0, a + 1, U - 1));
       sc.add({ p: P, i: I, t: T }, { color: c.fn || c.c, bone: B('body'), lump: .014, gloss: c.gloss || 0 });
-      const col = []; for (let i = 0; i <= 12; i++) { const q = Math.PI / 2 + gap / 2 + (TAU - gap) * i / 12; col.push([Math.cos(q) * rx(v0) * 1.09, y(v0) + .02, zc(v0) + Math.sin(q) * rz(v0) * 1.09]); }
-      sc.add(S.tube(col, .05, { radial: 8, segs: 22 }), { color: c.c2 || LC.shade(LC.rgb(c.c || '#666666'), .8), bone: B('body'), lump: .01 });
-      for (const s of [1, -1]) for (const v of (c.pockets || [])) sc.add(S.box(.17, .15, .05, .02), { at: [s * rx(v) * .72, y(v), zc(v) + rz(v) * .8], rot: [0, s * .75, 0], color: c.c2 || c.c, bone: B('body') });
-      if (c.buttons) for (let i = 0; i < c.buttons; i++) { const v = lerp(v0 - .06, .2, i / (c.buttons - 1)), q = Math.PI / 2 - gap / 2 - .1; sc.add(S.ball(8, 6), { at: [Math.cos(q) * rx(v) * 1.12, y(v), zc(v) + Math.sin(q) * rz(v) * 1.12], scale: .03, color: c.bc || '#e8dcc0', gloss: .5, bone: B('body'), lump: 0 }); }
+      const c2 = c.c2 || LC.shade(LC.rgb(c.c || '#666666'), .8), edge = (v) => 1.05 + (c.flare || .05) * (v0 - v) / (v0 - v1) + (v < .2 ? (.2 - v) * 1.5 : 0), onC = (q, v, out) => { const w1 = Math.max(v, .12), k = edge(v); return [Math.cos(q) * (rx(w1) * k + out), y(v), zc(v) + Math.sin(q) * (rz(w1) * k + out)]; };
+      const col = []; for (let i = 0; i <= 18; i++) { const q = Math.PI / 2 + gap / 2 + (TAU - gap) * i / 18, p = onC(q, v0, .012); p[1] += .015; col.push(p); }
+      const cR = c.collar || .05; sc.add(S.tube(col, (t) => cR * (.55 + .45 * smooth(0, .12, Math.min(t, 1 - t))), { radial: 10, segs: 34, cr: 3 }), { color: c2, bone: B('body'), lump: .006 });
+      for (const s of [1, -1]) { const e = []; for (let i = 0; i <= 9; i++) e.push(onC(Math.PI / 2 + s * gap / 2, lerp(v0, v1, i / 9), .002)); sc.add(S.tube(e, c.trim || .017, { radial: 8, segs: 18, cr: 2 }), { color: c2, bone: B('body'), lump: .002 }); }
+      const hem = []; for (let i = 0; i <= 18; i++) hem.push(onC(Math.PI / 2 + gap / 2 + (TAU - gap) * i / 18, v1, .002)); sc.add(S.tube(hem, c.trim || .017, { radial: 8, segs: 34, cr: 2 }), { color: c2, bone: B('body'), lump: .002 });
+      /* тельняшка в вырезе: полоски выложены колбасками */
+      if (o.shirt) for (let v = v0 - .03; v > v1; v -= .055) { const L = []; for (let i = 0; i <= 8; i++) { const a = lerp(-gap / 2, gap / 2, i / 8) * 1.02; L.push(lipAt(a, y(v), .012)); } sc.add(S.tube(L, .016, { radial: 8, segs: 12, flat: .62, up: [0, 0, 1], cap: .2 }), { color: o.shirt[1], bone: B('body'), lump: .002 }); }
+      /* карманы лежат по телу, с клапаном и пуговкой */
+      for (const s of [1, -1]) for (const v of (c.pockets || [])) {
+        const q = Math.PI / 2 - s * (gap / 2 + .36), p = onC(q, v, .012), r = [0, Math.PI / 2 - q, 0], bend = (g) => S.warp(g, (x, yy, z) => [x, yy, z - x * x * 1.6]);
+        sc.add(bend(S.box(.17, .14, .034, .016, 3)), { at: p, rot: r, color: c.c2 || c.c, bone: B('body'), lump: .003 }); const f = onC(q, v + .04, .022); sc.add(bend(S.box(.182, .05, .036, .016, 3)), { at: f, rot: r, color: LC.shade(LC.rgb(c.c2 || c.c), .82), bone: B('body'), lump: .002 });
+        const b0 = onC(q, v + .034, .046); sc.add(S.ball(9, 7), { at: b0, scale: .013, color: c.bc || '#e8c25a', gloss: .7, bone: B('body'), lump: 0 });
+      }
+      if (c.buttons) for (let i = 0; i < c.buttons; i++) { const v = lerp(v0 - .06, .2, i / (c.buttons - 1)), q = Math.PI / 2 - gap / 2 - .13; sc.add(S.ball(12, 9), { at: onC(q, v, .012), scale: .027, color: c.bc || '#e8dcc0', gloss: .5, bone: B('body'), lump: 0 }); }
     }
-    if (o.scales) { const r = sc.rng; for (let row = 0; row < 9; row++) for (let k = 0; k < 11; k++) { const v = .2 + row * .055, a = Math.PI * (1.02 + (k + (row % 2) * .5) / 11 * 1.0) - .02, nx = Math.cos(a), nz = Math.sin(a), X = nx * rx(v), Z = zc(v) + nz * rz(v); if (o.coat && v < (o.coat.top || .5) && v > (o.coat.hem || .06)) continue; sc.add(S.ball(7, 5), { at: [X, y(v), Z], scale: [.075, .08, .026], rot: [0, Math.atan2(nx, nz), 0], color: LC.shade(back, r.range(.72, 1.2)), gloss: .2, bone: B(v > .55 ? 'head' : 'body'), lump: .003 }); } }
     /* руки-плавники */
     if (o.arms) for (const s of [1, -1]) {
-      const n = s > 0 ? 'L' : 'R', a = [s * rx(.5) * .9, y(.5), .04], b = [s * (rx(.5) + .14), y(.36), .12], c = [s * (rx(.5) + .13), y(.24), .28], sl = o.coat && o.coat.sleeve !== 0 ? (o.coat.c || '#666666') : o.back;
-      sc.add(S.tube([a, b, c], [.095, .082, .07], { radial: 9, segs: 9 }), { color: o.coat && o.coat.fn && o.coat.sleeve !== 0 ? o.coat.fn : sl, bone: (x, yy, z, t) => [B('arm' + n), B('fore' + n), smooth(.4, .62, t)] });
-      for (let q = 0; q < 4; q++) { const u = (q - 1.5) * .32; sc.add(S.tube([c, [c[0] + s * .01, c[1] - .06 + u * .1, c[2] + .06 + Math.abs(u) * -.02], [c[0] + Math.sin(u) * .12, c[1] - .1 + u * .06, c[2] + .17]], [.05, .042, .018], { radial: 7, segs: 4, flat: .5, up: [s, .4, 0] }), { color: o.fin || LC.shade(back, .85), bone: B('fore' + n), lump: .003 }); }
+      const n = s > 0 ? 'L' : 'R', [a, b, c] = armAt(s), own = o.coat && o.coat.sleeve !== 0, sl = o.shirt ? (x, yy, z, t) => shirt[Math.floor(t * 12.99 + .5) % 2] : own ? (o.coat.fn || o.coat.c || '#666666') : o.back;
+      sc.add(S.tube([a, b, c], [.1, .086, .068], { radial: 12, segs: o.shirt ? 39 : 14, cap: .5 }), { color: sl, lump: .006, bone: (x, yy, z, t) => [B('arm' + n), B('fore' + n), smooth(.4, .62, t)] });
+      /* пройма жилета и манжета */
+      const d1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], d2 = [c[0] - b[0], c[1] - b[1], c[2] - b[2]], L2 = Math.hypot(...d2), u = d2.map((x) => x / L2); void d1; const ringAt = (p, d, R, r, col, bone) => { const L = Math.hypot(...d), t = d.map((x) => x / L), e = Math.abs(t[1]) > .9 ? [1, 0, 0] : [0, 1, 0], dt = e[0] * t[0] + e[1] * t[1] + e[2] * t[2], x1 = e.map((q, i) => q - t[i] * dt), Lx = Math.hypot(...x1), X = x1.map((q) => q / Lx), Y = [t[1] * X[2] - t[2] * X[1], t[2] * X[0] - t[0] * X[2], t[0] * X[1] - t[1] * X[0]], P = []; for (let i = 0; i <= 18; i++) { const g = TAU * i / 18, q1 = Math.cos(g) * R, q2 = Math.sin(g) * R; P.push([p[0] + X[0] * q1 + Y[0] * q2, p[1] + X[1] * q1 + Y[1] * q2, p[2] + X[2] * q1 + Y[2] * q2]); } sc.add(S.tube(P, r, { radial: 8, segs: 26, cap: .1 }), { color: col, bone, lump: .002 }); };
+      if (o.shirt && o.coat) ringAt([lerp(a[0], b[0], .42), lerp(a[1], b[1], .42) + .004, lerp(a[2], b[2], .42)], [s, -.12, .1], .108, .021, o.coat.c2 || o.coat.c, B('arm' + n));
+      if (own) ringAt(c, d2, .066, .02, o.coat.c2 || LC.shade(LC.rgb(o.coat.c || '#666666'), .8), B('fore' + n));
+      /* кулак: три пальца обхватывают палку, большой ложится сверху */
+      if (o.hold === n) {
+        const A = [s * .1, .56, .82], la = Math.hypot(...A), X = A.map((q) => q / la), du = u[0] * X[0] + u[1] * X[1] + u[2] * X[2], N0 = u.map((q, i) => -(q - X[i] * du)), ln = Math.hypot(...N0), Nn = N0.map((q) => q / ln), Bn = [X[1] * Nn[2] - X[2] * Nn[1], X[2] * Nn[0] - X[0] * Nn[2], X[0] * Nn[1] - X[1] * Nn[0]];
+        const RR = .017, fr = .027, R1 = RR + fr + .002, P0 = c.map((q, i) => q + u[i] * .03 - Nn[i] * (R1 + .045)), pol = (g, k, r) => P0.map((q, i) => q + (Nn[i] * Math.cos(g) + Bn[i] * Math.sin(g) * s) * (r || R1) + X[i] * k);
+        sc.add(S.warp(S.ball(14, 11), (x, yy, z) => [0, 1, 2].map((i) => Nn[i] * x * .04 + X[i] * yy * .074 + Bn[i] * z * .05)), { at: pol(0, 0, R1 + .03), color: finC, bone: B('fore' + n), lump: .003 });
+        for (let q = -1; q <= 1; q++) { const arc = []; for (let i = 0; i <= 8; i++) arc.push(pol(lerp(.5, 5.1, i / 8), q * .049 + .002, i === 0 ? R1 + .012 : R1)); sc.add(S.tube(arc, [.028, .028, .027, .024], { radial: 9, segs: 14, cr: 2 }), { color: (x, yy, z, t) => LC.mix(finC, tip, smooth(.62, .95, t)), bone: B('fore' + n), lump: .001 }); }
+        sc.add(S.tube([pol(-.35, .03, R1 + .03), pol(-.95, .085, R1 + .012), pol(-1.75, .105, R1 + .004)], [.029, .028, .024], { radial: 9, segs: 7, cr: 2 }), { color: (x, yy, z, t) => LC.mix(finC, tip, smooth(.55, .95, t)), bone: B('fore' + n), lump: .001 });
+        const on = (k, h) => P0.map((q, i) => q + X[i] * k + (i === 1 ? h : 0)), rod = [on(-.3, 0), on(.2, 0), on(.8, .02), on(1.35, 0), on(1.8, -.1)]; sc.add(S.tube(rod, [.019, .017, .013, .009, .005], { radial: 9, segs: 22, cr: 2 }), { color: LC.marble('#8a5a30', '#6b4424', 8), bone: B('fore' + n), lump: .003 });
+        sc.add(S.tube([on(-.27, 0), on(-.1, 0)], .0225, { radial: 10, segs: 3, cap: .3 }), { color: '#c23a2e', bone: B('fore' + n), lump: .001 }); o.rodTip = rod[4]; continue;
+      }
+      const at = (f, sd, h) => [c[0] + u[0] * f + s * sd, c[1] + u[1] * f + h, c[2] + u[2] * f];
+      sc.add(S.ball(14, 11), { at: at(.055, 0, 0), scale: [.056, .062, .072], color: finC, bone: B('fore' + n), lump: .003 });
+      for (let q = 0; q < 3; q++) { const k = q - 1; sc.add(S.tube([at(.05, k * .03, 0), at(.12, k * .046, -.004), at(.185 - Math.abs(k) * .014, k * .058, -.03)], [.031, .033, .027], { radial: 9, segs: 6, cr: 2 }), { color: (x, yy, z, t) => LC.mix(finC, tip, smooth(.55, .95, t)), bone: B('fore' + n), lump: .002 }); }
+      sc.add(S.tube([at(.03, -.03, .012), at(.075, -.075, .03), at(.12, -.082, .034)], [.028, .029, .024], { radial: 9, segs: 5, cr: 2 }), { color: (x, yy, z, t) => LC.mix(finC, tip, smooth(.55, .95, t)), bone: B('fore' + n), lump: .002 });
     }
-    if (o.hat) {
+    let hatG = null; if (o.hat) {
       const hv = .9, hs = o.hs = o.hs || 1, HX = o.hx || .28, HY = .3, c = [0, y(hv) - .12 * hs, zc(hv)];
       const G = { at: (x, yy, z) => [x * hs, c[1] + yy * hs, c[2] + z * hs], s: hs, c, HX, HY, HZ: .27, wx: () => 1, H: B('head'),
-        shell: (u, v, cut, thick, tilt, g, dy, dz) => { const ct = Math.cos(tilt), st = Math.sin(tilt); return S.warp(S.dome(u, v, cut, thick), (x, yy, z) => { const Y = yy * ct - z * st, Z = yy * st + z * ct; return [x * (HX + g[0]) * hs, (Y * (HY + g[1]) + (dy || 0)) * hs, (Z * (.27 + g[2]) + (dz || 0)) * hs]; }); } }; LC.parts.addHat(sc, o.hatO || { hat: o.hat, hatC: o.hatC, hatC2: o.hatC2 }, G, B('head')); }
+        shell: (u, v, cut, thick, tilt, g, dy, dz) => { const ct = Math.cos(tilt), st = Math.sin(tilt); return S.warp(S.dome(u, v, cut, thick), (x, yy, z) => { const Y = yy * ct - z * st, Z = yy * st + z * ct; return [x * (HX + g[0]) * hs, (Y * (HY + g[1]) + (dy || 0)) * hs, (Z * (.27 + g[2]) + (dz || 0)) * hs]; }); } }; hatG = G; LC.parts.addHat(sc, o.hatO || { hat: o.hat, hatC: o.hatC, hatC2: o.hatC2 }, G, B('head')); }
     if (o.lure) { const L = o.lure; sc.add(S.tube([[0, H - .06, .02], [0, H + .24, .1], [0, H + .3, .42], [0, H + .12, .62]], [.05, .032, .024, .02], { radial: 8, segs: 12 }), { color: o.back, bone: B('lure') }); sc.add(S.ball(14, 10), { at: [0, H + .04, .64], scale: .085, color: L, glow: 1, bone: B('lure'), lump: .003, noAO: true }); }
-    if (o.extra) o.extra(sc, { y, rx, rz, zc, B, lipAt });
+    if (o.extra) o.extra(sc, { y, rx, rz, zc, B, lipAt, hat: hatG });
 
     const mesh = LC.skinnedMesh(sc.geometry({ cell: .06, ao: .7 }), rig, o.mat || LC.mat.live), root = new THREE.Group();
     root.add(mesh); mesh.scale.setScalar(o.k || 1);
@@ -107,14 +145,22 @@
       b.lure.rotation.set(.08 * Math.sin(t * 1.7), .1 * Math.sin(t * 1.1), .06 * Math.sin(t * 2.1));
       b.tailL.rotation.y = .08 * Math.sin(t * 2.3); b.tailR.rotation.y = -.08 * Math.sin(t * 2.3 + 1);
     };
+    if (o.rodTip) { const t = f.tip = new THREE.Object3D(), q = armAt(o.hold === 'L' ? 1 : -1)[1]; t.position.set(o.rodTip[0] - q[0], o.rodTip[1] - q[1], o.rodTip[2] - q[2]); f.b['fore' + o.hold].add(t); }
     f.dispose = () => { if (root.parent) root.parent.remove(root); mesh.geometry.dispose(); mesh.skeleton.dispose(); };
     return f;
   };
 
   LC.fishLooks = {
-    gena: (smile) => ({
-      seed: 11, H: 1.42, w: .37, d: .42, back: '#6f7d4a', belly: '#ecd9a8', lip: '#cf8274', fin: '#a9573a', smile: smile, teeth: smile > .28 ? Math.round(6 + smile * 7) : 0, mouthW: 1.0 + smile * .42, eye: .145, eyeOdd: 1.1, async: 1, whiskers: 1,
-      hat: 'panama', hatC: '#7a8a5a', hatC2: '#5a6a42', hs: .92, hx: .3, coat: { c: '#8a6a3f', c2: '#6a4f2e', top: .5, hem: .08, gap: .75, pockets: [.3, .42], sleeve: 0 }, scales: 1
+    gena: (smile, rod) => ({
+      seed: 11, hold: rod ? 'L' : '', H: 1.42, w: .37, d: .42, back: '#7f8f4e', belly: '#f0dfb4', lip: '#cb8468', fin: '#c9653a', smile: smile, teeth: smile > .28 ? Math.round(7 + smile * 7) : 0, mouthW: 1.0 + smile * .42, eye: .145, eyeOdd: 1.1, eyeDir: .54, async: 1, lid: '#66753a',
+      hat: 'panama', hatC: '#e2c48c', hs: .92, hx: .3, shirt: ['#f2ecdc', '#33507a'], coat: { c: '#8f5f36', c2: '#6d4526', top: .5, hem: .075, gap: .95, pockets: [.27, .4], sleeve: 0, collar: .036, flare: .02 },
+      /* лента на шляпе и любимая блесна */
+      extra: (sc, f) => {
+        const G = f.hat, b = f.B('head'), s = G.s, L = []; for (let i = 0; i <= 24; i++) { const a = TAU * i / 24; L.push(G.at(Math.cos(a) * .287, .243 + .016 * Math.sin(a), -.02 + Math.sin(a) * .287)); }
+        sc.add(S.tube(L, .021 * s, { radial: 8, segs: 40, flat: 1.5, up: [0, 1, 0], cap: .1 }), { color: '#a8412f', bone: b, lump: .002 });
+        const p = G.at(.2, .27, .21); sc.add(S.ball(12, 9), { at: p, scale: [.026, .046, .012], rot: [0, .75, .5], color: '#d3d8da', gloss: 1, bone: b, lump: 0 }); sc.add(S.ball(9, 7), { at: [p[0] - .024, p[1] + .042, p[2] + .012], scale: .014, color: '#d8342a', gloss: .6, bone: b, lump: 0 });
+        sc.add(S.tube([[p[0] + .02, p[1] - .035, p[2]], [p[0] + .034, p[1] - .07, p[2] + .01], [p[0] + .014, p[1] - .088, p[2] + .02], [p[0], p[1] - .066, p[2] + .024]], .0055, { radial: 6, segs: 10 }), { color: '#8f959a', gloss: .8, bone: b, lump: 0 });
+      }
     }),
     zina: () => ({
       seed: 23, H: 1.5, w: .56, d: .56, back: '#5b3f63', belly: '#c98aa0', lip: '#d3213a', lipG: .75, lipR: .055, smile: .85, teeth: 13, fang: 1, mouthW: 1.32, mouthV: .56, eyeV: .79, eye: .135, eyeZ: .62, eyeDir: .3, eyeC: '#fff3c4', lid: '#3f8fb5', lash: 1, lidRest: -.1, dorsal: 1, fin: '#7a4f7f', lure: '#fff0a0', arms: 1, tail: 0,
