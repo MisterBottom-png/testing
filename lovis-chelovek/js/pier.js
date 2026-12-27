@@ -292,7 +292,12 @@ float bigMan(vec2 p, float t){
     u.folk = u.folk.filter((p) => { if (want.some((r) => key(r) === p.key)) return true; p.dispose(); return false; });
     u.todo = want.filter((r) => !u.folk.some((p) => p.key === key(r))); u.want = want; u.key = key; u.place = () => {
       u.folk.sort((a, b) => want.findIndex((r) => key(r) === a.key) - want.findIndex((r) => key(r) === b.key));
-      u.folk.forEach((p, i) => { const n = u.folk.length, a = i * 2.4 + .6, k = n === 1 ? 0 : i === 0 && n > 4 ? 0 : 1; p.root.position.set(Math.cos(a) * B.r[0] * k, B.y, Math.sin(a) * B.r[1] * k); p.root.rotation.y = .35 * Math.sin(i * 1.9) - .1; });
+      /* много народу — сидят плотнее и мельче */
+      let sum = 0; for (const p of u.folk) sum += Math.pow(Math.min(.15, p.wideR * p.k0), 2); const fit = Math.max(.55, Math.min(1, Math.sqrt(.66 * (B.r[0] + .1) * (B.r[1] + .1) / (sum || 1)))); for (const p of u.folk) { p.k = p.k0 * fit; p.mesh.scale.setScalar(p.k); p.pivot([0, p.dip, 0]); }
+      const P = u.folk.map((p, i) => { const n = u.folk.length, a = i * 2.4 + .6, k = n === 1 ? 0 : i === 0 && n > 4 ? 0 : 1; return [Math.cos(a) * B.r[0] * k, Math.sin(a) * B.r[1] * k, Math.min(.15, p.wideR * p.k)]; });
+      /* раздвинуть, чтобы не сидели друг в друге и не лезли в стенку */
+      for (let q = 0; q < 24; q++) { for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j], x = b[0] - a[0], z = b[1] - a[1], d = Math.hypot(x, z) || .001, s = (a[2] + b[2]) * .92 - d; if (s > 0) { const k = s / d * .5; a[0] -= x * k; a[1] -= z * k; b[0] += x * k; b[1] += z * k; } } for (const a of P) { const X = Math.max(.02, B.r[0] + .1 - a[2]), Z = Math.max(.02, B.r[1] + .1 - a[2]), e = Math.hypot(a[0] / X, a[1] / Z); if (e > 1) { a[0] /= e; a[1] /= e; } } }
+      u.folk.forEach((p, i) => { p.root.position.set(P[i][0], B.y, P[i][1]); p.root.rotation.y = .35 * Math.sin(i * 1.9) - .1; });
     };
     u.place();
   };
@@ -300,11 +305,19 @@ float bigMan(vec2 p, float t){
   const rock = { x: new LC.Spring(120, 4.2), z: new LC.Spring(120, 4.2) };
   pier.bucketKick = (k) => { rock.x.kick((Math.random() < .5 ? -1 : 1) * k * 1.1); rock.z.kick(k * (Math.random() * 1.6 - .8)); for (const p of pier.bucket.userData.folk) p.jump = (p.jump || new LC.Spring(150, 4.5)).kick(k * (.5 + Math.random() * .6)); };
   function bucketRock(dt) { const b = pier.bucket; b.rotation.x = clamp(rock.x.step(dt), -.3, .3); b.rotation.z = clamp(rock.z.step(dt), -.3, .3); for (const p of b.userData.folk) if (p.jump) p.jump.step(dt); }
-  pier.bucketAdd = () => { const u = pier.bucket.userData, r = u.todo && u.todo.shift(); if (!r) return; const q = LC.Q; LC.Q = .8; const p = new LC.Person(r); LC.Q = q; p.key = u.key(r); const k = Math.min(1, .62 / (p.height * p.k)) * .8; p.k *= k; p.mesh.scale.setScalar(p.k); p.pivot([0, p.height * (r.sp === 'plankton' ? .5 : .7), 0]); p.setPose('float'); p.mesh.castShadow = false; p.tilt.rotation.x = -.55; u.in_.add(p.root); u.folk.push(p); u.place(); };
+  /* В ведре видно только головы. Тело под водой маленькое, а всё, что ниже воды — косы, фата, ящики шкафа, — поджато внутрь: сквозь стенку ничего не торчит */
+  const SMALL = .1, soak = (p) => {
+    const m = p.m, hum = m && m.neck, hs = (m && m.hs) || 1, F = p.built.face, cut = hum ? m.headY - .2 * hs : F ? F[1] - F[3] * .28 : p.height * .55, g = p.mesh.geometry, q = g.attributes.position, J = g.attributes.skinIndex, N = p.mesh.skeleton.bones.map((b) => !hum || /^(head|neck|eye|lid|brow|mouth|lips)/.test(b.name)); let R = 0;
+    for (let i = 0; i < q.count; i++) { if (!N[J.getX(i)]) continue; const x = q.getX(i), y = q.getY(i), z = q.getZ(i), d = cut - .03 - y; if (d > 0) { const k = 1 / (1 + d * 5); q.setXYZ(i, x * Math.max(.3, k), cut - .03 - d * .25, z * Math.max(.3, k)); } else if (y < cut + .5) R = Math.max(R, Math.hypot(x, z)); } q.needsUpdate = true; g.computeVertexNormals();
+    p.dip = hum ? m.hip + SMALL * (m.neck - .02 - m.hip) + cut - m.neck + .02 : cut; p.wideR = R; p.side = hum ? ['head1', 'head2'].filter((n) => p.b[n]) : [];
+  };
+  pier.bucketAdd = () => {
+    const u = pier.bucket.userData, r = u.todo && u.todo.shift(); if (!r) return; const q = LC.Q; LC.Q = .8; const p = new LC.Person(r); LC.Q = q; p.key = u.key(r); soak(p); const k = Math.min(.3, .62 / p.height * .8, .15 / p.wideR + .02); p.k = p.k0 = k; p.setPose('float'); p.mesh.castShadow = false; p.tilt.rotation.x = -.45; u.in_.add(p.root); u.folk.push(p); u.place();
+  };
   pier.bucketStep = (T) => {
     const u = pier.bucket.userData; if (u.todo && u.todo.length && LC.time.frame % 5 === 0) pier.bucketAdd();
     if (Math.abs(look.pitch) < .3 && look.spot !== 'bucket') return;
-    u.folk.forEach((p, i) => { p.root.position.y = BUCK[u.lv].y + .03 + .012 * Math.sin(T * 1.7 + i * 2) + (p.jump ? Math.max(-.05, p.jump.x) : 0); if (p.jump && Math.random() < .008) p.jump.kick(.5); p.look(.5 * Math.sin(T * .3 + i), .5); p.step(T); if (p.b.hips && p.b.neck) { p.b.hips.scale.setScalar(.27); p.b.neck.scale.setScalar(3.7); } });
+    u.folk.forEach((p, i) => { p.root.position.y = BUCK[u.lv].y + .016 + .01 * Math.sin(T * 1.7 + i * 2) + (p.jump ? Math.max(-.05, p.jump.x) : 0); if (p.jump && Math.random() < .008) p.jump.kick(.5); p.look(.5 * Math.sin(T * .3 + i), .5); p.step(T); const b = p.b; if (b.hips && b.neck) { b.hips.scale.setScalar(SMALL); b.neck.scale.setScalar(1 / SMALL); for (const n of p.side) { const h = b[n], a = h.userData.rest, c = b.neck.userData.rest, e = b.head.userData.rest; h.scale.setScalar(1 / SMALL); h.position.set(c.x + (a.x - c.x) / SMALL, c.y + (a.y - c.y) / SMALL, c.z + (a.z - c.z) / SMALL); void e; } } });
   };
 
   /* Альбом на ящике, радио у соседа */

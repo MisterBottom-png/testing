@@ -14,16 +14,17 @@
     m.arm = r.arm || 1;
     m.belly = r.belly === undefined ? Math.max(0, (f - .95) * .26) : r.belly;
     /* профиль туловища: высота 0..1 -> полуширина */
-    const P = [[0, .17], [.1, .225], [.28, .24], [.5, .234], [.72, .232], [.87, .205], [.95, .15], [1, .1]];
+    const pot = r.shape === 'pot', P = pot ? [[0, .13], [.07, .19], [.17, .208], [.26, .22], [.36, .252], [.47, .266], [.58, .256], [.72, .226], [.87, .192], [.95, .145], [1, .1]] : [[0, .17], [.1, .225], [.28, .24], [.5, .234], [.72, .232], [.87, .205], [.95, .15], [1, .1]];
     m.rx = (v) => {
       let i = 0; while (i < P.length - 2 && v > P[i + 1][0]) i++;
       const a = P[i], b = P[i + 1], q = sat((v - a[0]) / (b[0] - a[0]));
-      const base = lerp(a[1], b[1], q), low = smooth(.95, .2, v);
+      /* толстый — бочонок, а не конус: шире всего живот, к ногам опять уже */
+      const base = lerp(a[1], b[1], q), low = pot ? smooth(.95, .2, v) : lerp(smooth(.95, .2, v), 1.02 * Math.exp(-Math.pow((v - .37) / (v < .37 ? .3 : .36), 2)), smooth(1.05, 1.4, f));
       return base * lerp(w, f, low * .8) * (1 + (f - 1) * .25);
     };
     m.y = (v) => hip - .08 + v * (.67 * tor);
     m.v = (y) => sat((y - hip + .08) / (.67 * tor));
-    m.push = (v) => m.belly * Math.exp(-Math.pow((v - .32) / .26, 2));
+    m.push = pot ? (v) => m.belly * .85 * Math.exp(-Math.pow((v - .42) / (v < .42 ? .24 : .36), 2)) : (v) => m.belly * Math.exp(-Math.pow((v - .32) / .26, 2));
     m.rz = (v) => m.rx(v) * .82;
     m.front = (y, x) => { const v = m.v(y), a = m.rx(v), k = Math.sqrt(Math.max(.05, 1 - Math.pow((x || 0) / a, 2))); return m.rz(v) * k + m.push(v); };
     m.back = (y) => -m.rz(m.v(y));
@@ -39,7 +40,7 @@
   function armOut(m, r) {
     const has = (n) => (r.acc || []).some((a) => a[0] === n), coat = has('coat') || has('vest'), ring = has('ring'), ar = .068 * (r.armR || 1) * (1 + (m.f - 1) * .35); let out = 0;
     for (let q = .14; q <= .46; q += .04) {
-      const y = m.sh - q * m.arm, v = m.v(y), W = ring && v < .4 ? m.rx(.25) + .2 : m.rx(v) * (coat ? 1.18 : 1.02), own = q < .235 ? q * .362 : .085 + (q - .235) * .18;
+      const y = m.sh - q * m.arm, v = m.v(y), W = Math.max(ring && v < .32 ? m.rx(.15) + .2 : 0, m.rx(v) * (coat ? 1.18 : 1.02)), own = q < .235 ? q * .362 : .085 + (q - .235) * .18;
       out = Math.max(out, Math.atan2(W + ar * .92 - m.ax, q * m.arm) - Math.atan2(own, q));
     }
     return clamp(out, 0, .85);
@@ -283,9 +284,9 @@
     const chest = B('chest'), hips = B('hips'); m.out = armOut(m, r); m.held = { L: null, R: null }; for (const a of (r.acc || [])) if (a[0] === 'hand') m.held[(a[1].s || 1) > 0 ? 'L' : 'R'] = a[1]; m.under = (r.acc || []).some((a) => a[0] === 'coat');
 
     /* туловище */
-    const prof = []; for (let i = 0; i <= 12; i++) { const v = i / 12; prof.push([Math.max(.02, m.rx(v)), m.y(v)]); }
-    m.topFn = topFn; m.belt = belt; sc.note('torso', () => sc.add(S.warp(S.lathe(prof, 18), (x, y, z) => { const v = m.v(y); return [x, y, z * .82 + (z > 0 ? 1 : .0) * m.push(v) * Math.min(1, z / (m.rx(v) * .5))]; }), {
-      bone: (x, y) => [hips, chest, smooth(m.hip + .06, m.chest + .06, y)], lump: .012,
+    const prof = [], NP = r.bare ? 22 : 12; for (let i = 0; i <= NP; i++) { const v = i / NP; prof.push([Math.max(.02, m.rx(v)), m.y(v)]); }
+    m.topFn = topFn; m.belt = belt; sc.note('torso', () => sc.add(S.warp(S.lathe(prof, r.bare ? 30 : 18), (x, y, z) => { const v = m.v(y); return [x, y, z * .82 + (z > 0 ? 1 : .0) * m.push(v) * Math.min(1, z / (m.rx(v) * .5))]; }), {
+      bone: (x, y) => [hips, chest, smooth(m.hip + .06, m.chest + .06, y)], lump: r.bare ? .004 : .012,
       color: (x, y, z) => { const v = m.v(y); if (r.bare && v > belt) return LC.rgb(skin); if (r.neckline && z > 0 && v > 1 - r.neckline && Math.abs(x) < .1) return LC.rgb(skin); return v < belt ? LC.rgb(bot) : topFn(x, y, z); }
     }));
     /* шея */
@@ -366,14 +367,40 @@
       if (o.dots) sc.note('dots', () => { m.dots = 0; const top = m.neck - .012, kAt = (y) => { let i = 0; while (i < prof.length - 2 && y < prof[i + 1][0]) i++; const a = prof[i], b = prof[i + 1]; return lerp(a[1], b[1], sat((a[0] - y) / (a[0] - b[0]))); }; for (let j = 1; top - j * .1 > y1 + .03; j++) { const y = top - j * .1, g = ringAt(y, kAt(y)), n = Math.max(6, Math.round(m.rx(m.v(y)) * kAt(y) * (TAU - gap) / .115)); for (let i = 0; i < n; i++) { const x = (i + .5 + (j % 2 ? .22 : -.22)) / n * (U - 1), a = Math.min(U - 2, Math.floor(x)), f = x - a; sc.add(S.ball(6, 4), { at: [lerp(g[a][0], g[a + 1][0], f), y, lerp(g[a][2], g[a + 1][2], f)], scale: .024, color: o.dots, gloss: .8, bone: fold, lump: 0, noAO: true }); m.dots++; } } });
       for (const s of [1, -1]) sc.add(S.tube([[s * .05, m.neck - .16, m.front(m.neck - .16) + .035], [s * .11, m.neck - .03, .1], [s * .09, m.neck + .02, -.02]], [.022, .045, .03], { radial: 7, segs: 6, flat: .45 }), { color: o.c2 || LC.shade(LC.rgb(c), .82), bone: B('chest'), lump: .004 });
     },
-    ring(sc, r, m, B, o) { const y = m.y(.2), R = m.rx(.25) + .1, cs = [LC.rgb(o.c || '#e2442f'), LC.rgb(o.c2 || '#f4ead4')]; sc.add(S.warp(S.torus(R, .095, 30, 10), (x, yy, z) => [x, yy, z * .95 + .02]), { at: [0, y, .02], color: (x, yy, z) => cs[Math.floor((Math.atan2(z, x) / TAU + 1) * 8) % 2], gloss: .5, bone: B('hips'), lump: .008 });
+    ring(sc, r, m, B, o) { const v = .15, y = m.y(v), T = .1, X = m.rx(v) + T * .72, F = m.rz(v) + m.push(v + .08) + T * .72, K = m.rz(v) + T * .72, R = F, cs = [LC.rgb(o.c || '#e2442f'), LC.rgb(o.c2 || '#f4ead4')], hp = B('hips');
+      const P = (a) => [Math.cos(a) * X, 0, Math.sin(a) * (Math.sin(a) > 0 ? F : K)]; for (let i = 0; i < 8; i++) { const L = []; for (let j = 0; j <= 6; j++) L.push(P((i + j / 6) / 8 * TAU)); sc.add(S.tube(L, T, { radial: 12, segs: 7, cap: .04 }), { at: [0, y, 0], color: cs[i % 2], gloss: .5, bone: hp, lump: .005 }); }
+      /* ниппель сбоку: круг-то надувной */
+      { const q = P(TAU * .43), l = Math.hypot(q[0], q[2]); sc.add(S.tube([[q[0], y + T * .85, q[2]], [q[0] * (1 + .02 / l), y + T * 1.22, q[2] * (1 + .02 / l)]], [.02, .024], { radial: 8, segs: 2, cap: .4 }), { color: '#f4ead4', gloss: .4, bone: hp, lump: .001 }); }
       if (o.duck) sc.note('duck', () => { sc.add(S.tube([[0, y + .04, R + .04], [0, y + .17, R + .1], [0, y + .25, R + .12]], [.075, .06, .06], { radial: 9, segs: 4 }), { color: '#f0c12e', gloss: .4, bone: B('hips'), lump: .005 }); sc.add(S.ball(12, 9), { at: [0, y + .31, R + .14], scale: .1, color: '#f0c12e', gloss: .4, bone: B('hips'), lump: .006 }); sc.add(S.ball(9, 6), { at: [0, y + .29, R + .245], scale: [.055, .025, .055], color: '#e2642a', bone: B('hips'), lump: .003 }); for (const s of [1, -1]) sc.add(S.ball(7, 6), { at: [s * .055, y + .345, R + .21], scale: .02, color: '#17110f', gloss: .9, bone: B('hips'), lump: 0 }); }); },
+    /* сгорел в майке: сам красный, а на животе и спине осталась белая майка. Плюс пупок и три волосины */
+    tan(sc, r, m, B, o) {
+      const c = o.c || LC.mix(r.skin, '#ffeddc', .8), hp = B('hips'), ch = B('chest'), bone = (x, y) => [hp, ch, smooth(m.hip + .06, m.chest + .06, y)], V0 = .2, V1 = .945, NR = 22, NC = 9;
+      for (const f of [1, -1]) for (const s of [1, -1]) {
+        const P = [], I = [], T = [];
+        for (let i = 0; i <= NR; i++) { const v = lerp(V0, V1, i / NR), a = m.rx(v), xo = lerp(a, Math.min(a, .168), smooth(.56, .74, v)), xi = .098 * smooth(f > 0 ? .7 : .78, f > 0 ? .82 : .86, v), A = Math.acos(sat(xi / a)), Z = Math.acos(sat(xo / a));
+          for (let j = 0; j <= NC; j++) { const q = lerp(A, Z, j / NC), sn = Math.sin(q), rim = (j === 0 && xi > .004) || (j === NC && xo < a - .004) || i === NR ? -.006 : .011, k = 1 + rim / a, z = a * sn; P.push(s * Math.cos(q) * a * k, m.y(v), f * (z * .82 * k + (f > 0 ? m.push(v) * Math.min(1, z / (a * .5)) : 0)) + (f > 0 ? rim * .6 : 0)); T.push(v); } }
+        for (let i = 0; i < NR; i++) for (let j = 0; j < NC; j++) { const a = i * (NC + 1) + j, b = a + 1, d = a + NC + 1, e = d + 1; if (s * f > 0) I.push(a, b, d, b, e, d); else I.push(a, d, b, b, d, e); }
+        sc.add({ p: P, i: I, t: T }, { color: c, bone, lump: .002 });
+      }
+      const y = m.y(.4), z = m.front(y); sc.add(S.torus(.021, .011, 12, 6), { at: [0, y, z + .014], rot: [Math.PI / 2, 0, 0], color: LC.mix(c, r.skin, .55), bone, lump: .001 }); sc.add(S.ball(8, 6), { at: [0, y, z + .009], scale: [.018, .018, .008], color: LC.mix(r.skin, '#5a1f1a', .55), bone, lump: 0 });
+      for (const [x, h, k] of [[-.052, .845, 1], [-.02, .8, -1], [.012, .85, 1], [.04, .79, 1], [.058, .855, -1]]) { const Y = m.y(h), Z = m.front(Y, x) + .002; sc.add(S.tube([[x, Y, Z], [x + .016 * k, Y - .014, Z + .022], [x + .004 * k, Y - .036, Z + .02], [x - .012 * k, Y - .028, Z + .026]], [.0055, .005, .004, .003], { radial: 5, segs: 8 }), { color: r.hairC || '#4a3020', bone: ch, lump: 0, noAO: true }); }
+    },
+    /* плавки-шорты: круглый зад и две широкие штанины с белым краем */
+    trunks(sc, r, m, B, o) {
+      const c = r.bottom, c2 = o.c2 || '#f4ead4', hp = B('hips'), k = r.pants || .34, F = Math.max(1, m.f * .93), lr = .098 * (r.legR || 1) * (1 + (m.f - 1) * .3);
+      sc.add(S.ball(18, 12), { at: [0, m.y(.07), m.push(.12) * .35], scale: [m.rx(.09) * 1.03, .125, m.rz(.09) * 1.04 + m.push(.12) * .35], color: c, bone: hp, lump: .006 });
+      for (const s of [1, -1]) { const L = B('leg' + (s > 0 ? 'L' : 'R')), a = [s * .115 * Math.max(1, m.f * .95), m.hip - .01, 0], n = [s * .13 * F, m.hip * .55, .015], e = a.map((q, i) => lerp(q, n[i], k * 2)), at = (t, w) => { const g = lr * lerp(1.22, 1.42, t) + .004; return [lerp(a[0], e[0], t) + s * Math.cos(w) * g, lerp(a[1], e[1], t), lerp(a[2], e[2], t) + Math.sin(w) * g]; };
+        sc.add(S.tube([a, e], [lr * 1.22, lr * 1.32, lr * 1.42], { radial: 14, segs: 5, cap: .06 }), { color: c, bone: L, lump: .006 });
+        sc.add(S.torus(lr * 1.38, .02, 20, 7), { at: [e[0], e[1] + .004, e[2]], color: c2, bone: L, lump: .003 });
+        for (const [t, w] of [[.42, 1.25], [.72, .55], [.5, -.25], [.74, 1.9], [.66, -1.1], [.38, -1.9]]) { const q = at(t, w); for (let i = 0; i < 5; i++) { const g = TAU * i / 5, u = [-Math.sin(w) * s, 0, Math.cos(w)]; sc.add(S.ball(6, 4), { at: [q[0] + u[0] * Math.cos(g) * .017, q[1] + Math.sin(g) * .017, q[2] + u[2] * Math.cos(g) * .017], scale: .0125, color: c2, bone: L, lump: 0, noAO: true }); } sc.add(S.ball(6, 4), { at: q, scale: .0125, color: '#e9b52e', bone: L, lump: 0, noAO: true }); }
+      }
+    },
     backpack(sc, r, m, B, o) { const y = m.chest + .02, w = o.w || .34, h = o.h || .4, d = o.d || .2; sc.add(S.box(w, h, d, o.r || .05, 3), { at: [0, y, m.back(y) - d / 2 - .01], color: o.c || '#3f6b4e', bone: B('chest'), lump: .01 }); if (o.logo) { sc.add(S.puff(S.star(o.logo, h * .2, h * .1), .03), { at: [0, y + .02, m.back(y) - d - .02], rot: [0, Math.PI, 0], color: o.c2 || '#f3ead6', bone: B('chest'), lump: .003 }); } else sc.add(S.box(w * .7, h * .4, .05, .02), { at: [0, y - h * .2, m.back(y) - d - .02], color: o.c2 || LC.shade(LC.rgb(o.c || '#3f6b4e'), .8), bone: B('chest'), lump: .006 });
       for (const s of [1, -1]) sc.add(S.tube([[s * .12, m.sh + .06, m.back(y) - .02], [s * .14, m.sh + .085, .02], [s * .135, m.sh - .05, m.front(m.sh - .05, .1) + .02], [s * .13, m.chest - .05, m.front(m.chest, .12) + .012]], .022, { radial: 6, segs: 8, flat: .6 }), { color: o.c3 || LC.shade(LC.rgb(o.c || '#3f6b4e'), .65), bone: B('chest'), lump: .002 }); },
     /* вещь в руке лепится вместе с кистью, см. hands.js. s = 1 левая, -1 правая */
     hand() {},
     vest(sc, r, m, B, o) { ACC.coat(sc, r, m, B, { c: o.c, hem: m.y(.16), gap: o.gap || .9, c2: o.c2 }); },
-    apron(sc, r, m, B, o) { const c = o.c || '#e9e1cf', y0 = m.y(.62), y1 = m.y(-.35); const P = []; for (let i = 0; i <= 6; i++) { const y = lerp(y0, y1, i / 6); P.push([0, y, m.front(Math.max(y, m.y(.08))) + .02]); } sc.add(S.warp(S.tube(P, [.1, .16, .19, .2, .2], { radial: 14, segs: 10, flat: .14, up: [0, 0, 1], cap: .1 }), (x, y, z) => [x, y, z - Math.pow(Math.abs(x) / .2, 2) * .075 - smooth(m.y(.1), y1, y) * .07]), { color: o.fn || c, bone: drape(B, m, y1, .95), lump: .008 }); },
+    apron(sc, r, m, B, o) { const c = o.c || '#e9e1cf', y0 = m.y(.62), y1 = m.y(-.35); const P = []; for (let i = 0; i <= 6; i++) { const y = lerp(y0, y1, i / 6); P.push([0, y, m.front(Math.max(y, m.y(.08))) + .02]); } sc.add(S.warp(S.tube(P, [.1, .16, .19, .2, .2], { radial: 14, segs: 10, flat: .14, up: [0, 0, 1], cap: .1 }), (x, y, z) => [x, y, z - Math.pow(Math.abs(x) / .2, 2) * .075 - smooth(m.y(.1), y1, y) * .07]), { color: o.fn || c, bone: drape(B, m, y1, (r.acc || []).some((a) => a[0] === 'skirt') ? .001 : .95), lump: .008 }); },
     scarf(sc, r, m, B, o) { const y = m.neck - .01, R = .125; sc.add(S.torus(R, .052, 20, 8), { at: [0, y, .01], rot: [.12, 0, 0], color: o.fn || o.c || '#b5482f', bone: B('chest'), lump: .008 }); sc.add(S.tube([[.06, y - .02, .13], [.09, y - .16, m.front(y - .16) + .03], [.08, y - .34, m.front(y - .34) + .03]], [.045, .05, .045], { radial: 8, segs: 6, flat: .45, up: [0, 0, 1] }), { color: o.fn || o.c || '#b5482f', bone: B('chest'), lump: .006 }); },
     beads(sc, r, m, B, o) { for (let i = 0; i < 11; i++) { const a = lerp(-1.2, 1.2, i / 10), y = m.neck - .05 - .09 * Math.cos(a); sc.add(S.ball(7, 6), { at: [Math.sin(a) * .12, y, m.front(y, Math.sin(a) * .1) * Math.cos(a * .55) + .02], scale: .021, color: o.c || '#d8485c', gloss: .8, bone: B('chest'), lump: 0 }); } },
     tag(sc, r, m, B, o) { const y = m.chest + .06, a = m.rx(m.v(y)); sc.add(S.box(.1, .04, .02, .008, 1), { at: [-.095, y, m.front(y, .095) + .02], rot: [0, -Math.atan2(.095 / (a * a), m.front(y, .095) / (a * a * .67)), 0], color: o.c || '#f4efe4', bone: B('chest'), lump: 0 }); },
@@ -402,24 +429,47 @@
   /* ------------------------------------------------------------------ */
   const sin = Math.sin, cos = Math.cos;
   const R = (b, x, y, z) => { if (b) b.rotation.set(x, y || 0, z || 0); };
+  /* точки по кругу 0..1: плавно от одной к другой */
+  const key = (u, L) => { for (let i = 1; i < L.length; i++) if (u <= L[i][0]) return lerp(L[i - 1][1], L[i][1], smooth(0, 1, (u - L[i - 1][0]) / (L[i][0] - L[i - 1][0]))); return L[L.length - 1][1]; };
+  /* дрыгает ногой: бедро пошло вверх — колено согнулось, бедро вниз — нога распрямилась. k = 0 — просто висит */
+  const kick = LC.kick = (b, n, s, w, k) => { const a = sin(w), c = cos(w - .35); R(b['leg' + n], -(.1 + (s > 0 ? .05 : -.02) + k * (.3 + .38 * a)), 0, s * .03); R(b['shin' + n], .2 + (s > 0 ? .1 : 0) + k * (.42 + .48 * c), 0, 0); R(b['foot' + n], .5 - .15 * k * a, 0, 0); };
   const POSE = LC.POSE = {
     /* стоит и смотрит. Совсем не шевелится */
     stand(b) { R(b.armL, .02, 0, .08); R(b.armR, .02, 0, -.08); R(b.foreL, -.08, 0, 0); R(b.foreR, -.08, 0, 0); },
     idle(b, t, k) { R(b.chest, .02 * sin(t * 2), 0, .02 * sin(t * 1.3)); R(b.armL, .06 * sin(t * 1.7), 0, .12 + .03 * sin(t * 2)); R(b.armR, -.06 * sin(t * 1.7), 0, -.12 - .03 * sin(t * 2)); R(b.foreL, -.25, 0, 0); R(b.foreR, -.25, 0, 0); R(b.head, .03 * sin(t * 1.1), .16 * sin(t * .6), .04 * sin(t * .9)); },
-    walk(b, t) { const w = t * 5.2, s = sin(w), c = cos(w); R(b.hips, .05, .08 * s, .03 * s); R(b.chest, .04, -.12 * s, 0); R(b.legL, -.62 * s, 0, .02); R(b.legR, .62 * s, 0, -.02); R(b.shinL, .35 + .45 * Math.max(0, c), 0, 0); R(b.shinR, .35 + .45 * Math.max(0, -c), 0, 0); R(b.armL, .55 * s, 0, .12); R(b.armR, -.55 * s, 0, -.12); R(b.foreL, -.45, 0, 0); R(b.foreR, -.45, 0, 0); R(b.head, .02 * c, .05 * s, .03 * s); },
-    crawl(b, t) { const w = t * 4.4, k = sin(w * 1.6) * .35; R(b.hips, .1 * sin(w), 0, .1 * sin(w)); R(b.chest, .08, .3 * sin(w), 0); R(b.armL, -w, 0, .15); R(b.armR, -w + Math.PI, 0, -.15); R(b.foreL, -.35, 0, 0); R(b.foreR, -.35, 0, 0); R(b.legL, k, 0, .05); R(b.legR, -k, 0, -.05); R(b.shinL, .3 - k * .5, 0, 0); R(b.shinR, .3 + k * .5, 0, 0); R(b.head, -.75, .2 * sin(w * .5), 0); },
-    frog(b, t) { const w = (t * .85) % 1, p = w < .35 ? w / .35 : 1 - (w - .35) / .65, q = p * p * (3 - 2 * p); R(b.chest, .1 - .1 * q, 0, 0); R(b.armL, -2.7 + 1.5 * q, 0, .1 + 1.15 * q); R(b.armR, -2.7 + 1.5 * q, 0, -.1 - 1.15 * q); R(b.foreL, -.15 - .9 * q, 0, 0); R(b.foreR, -.15 - .9 * q, 0, 0); R(b.legL, -.9 * q, 0, .1 + .7 * q); R(b.legR, -.9 * q, 0, -.1 - .7 * q); R(b.shinL, 1.7 * q + .1, 0, 0); R(b.shinR, 1.7 * q + .1, 0, 0); R(b.head, -.7, 0, 0); },
-    dog(b, t) { const w = t * 9, s = sin(w); R(b.armL, -1.5 + .45 * s, 0, .1); R(b.armR, -1.5 - .45 * s, 0, -.1); R(b.foreL, -.9 - .5 * cos(w), 0, 0); R(b.foreR, -.9 + .5 * cos(w), 0, 0); R(b.legL, -.3 + .5 * s, 0, .06); R(b.legR, -.3 - .5 * s, 0, -.06); R(b.shinL, .8, 0, 0); R(b.shinR, .8, 0, 0); R(b.head, -.45, .1 * sin(t * 2), .1 * sin(t * 3)); },
-    float(b, t) { R(b.hips, .1 * sin(t * .9), 0, .08 * sin(t * .7)); R(b.chest, .08 * sin(t * .9 + 1), 0, 0); R(b.armL, -.35 + .15 * sin(t * 1.1), 0, .75 + .15 * sin(t * .8)); R(b.armR, -.35 + .15 * sin(t * 1.1 + 1), 0, -.75 - .15 * sin(t * .8 + 1)); R(b.foreL, -.5, 0, .2); R(b.foreR, -.5, 0, -.2); R(b.legL, .1 + .14 * sin(t), 0, .12); R(b.legR, .1 + .14 * sin(t + 2), 0, -.12); R(b.shinL, .4, 0, 0); R(b.shinR, .4, 0, 0); R(b.head, .08 * sin(t * .8), .2 * sin(t * .5), .1 * sin(t * .6)); },
+    /* шаг: нога вперёд — колено согнуто, нога назад — почти прямая, ступня стелется по полу */
+    walk(b, t) { const w = t * 4.6, s = sin(w), c = cos(w); R(b.hips, .05, .07 * s, .03 * s); R(b.chest, .04, -.12 * s, 0); for (const [n, q] of [['L', 1], ['R', -1]]) { const a = -.2 - .44 * s * q, k = .14 + .78 * Math.pow(Math.max(0, c * q), 1.2); R(b['leg' + n], a, 0, q * .02); R(b['shin' + n], k, 0, 0); R(b['foot' + n], clamp(-(a + k) * .8, -.35, .5), 0, 0); R(b['arm' + n], -.12 + .36 * s * q, 0, q * .1); R(b['fore' + n], -.38 + .16 * s * q, 0, 0); } R(b.head, .02 * c, .05 * s, .02 * s); },
+    /* кроль: гребок под телом с согнутым локтем, потом рука возвращается вперёд сбоку. Ноги бьют мелко и часто */
+    crawl(b, t) {
+      const w = t * 3.5; R(b.hips, .03 * sin(w), .1 * sin(w), .03 * sin(w)); R(b.chest, .06, .26 * sin(w), 0); R(b.head, -.62, .24 * sin(w * .5), 0);
+      for (const [n, s] of [['L', 1], ['R', -1]]) {
+        const u = ((w / TAU + (s > 0 ? 0 : .5)) % 1 + 1) % 1, A = b['arm' + n], F = b['fore' + n], k = .26 * sin(w * 3) * s;
+        if (u < .56) { const q = smooth(0, 1, u / .56), e = sin(Math.PI * q); R(A, -lerp(2.7, .06, q), 0, s * .16); R(F, -.12 - 1.05 * e, 0, -s * .3 * e); }
+        else { const q = smooth(0, 1, (u - .56) / .44), e = sin(Math.PI * q); R(A, -(q < .5 ? lerp(.06, .55, q * 2) : lerp(.55, 2.7, smooth(0, 1, q * 2 - 1))), 0, s * (.16 + 1.15 * e)); R(F, -.12 - 1.2 * e, 0, 0); }
+        R(b['leg' + n], -.04 - k, 0, s * .03); R(b['shin' + n], .14 + .3 * Math.max(0, sin(w * 3 - .9) * -s), 0, 0); R(b['foot' + n], .7, 0, 0);
+      }
+    },
+    /* брасс: руки разводят воду, ноги подтянулись и толкнули, потом едет прямой */
+    frog(b, t) {
+      const u = (t * .56) % 1, K = (L) => key(u, L), al = K([[0, 2.62], [.2, 2.05], [.36, .95], [.54, 2.5], [.66, 2.62], [1, 2.62]]), be = K([[0, .12], [.2, .85], [.36, .36], [.54, .1], [1, .12]]), el = K([[0, .08], [.2, .35], [.36, 1.9], [.54, .5], [.66, .08], [1, .08]]);
+      const lg = K([[0, 0], [.3, .05], [.5, 1.05], [.6, .75], [.74, .02], [1, 0]]), op = K([[0, .02], [.34, .04], [.5, .3], [.6, .42], [.74, .05], [1, .02]]), kn = K([[0, .06], [.3, .2], [.5, 2.05], [.6, 1.1], [.74, .08], [1, .06]]);
+      R(b.hips, .05 * lg, 0, 0); R(b.chest, .02 - .16 * K([[0, 0], [.36, 1], [.6, 0], [1, 0]]), 0, 0); for (const [n, s] of [['L', 1], ['R', -1]]) { R(b['arm' + n], -al, 0, s * be); R(b['fore' + n], -el, 0, -s * el * .28); R(b['leg' + n], -lg, 0, s * op); R(b['shin' + n], kn, 0, 0); R(b['foot' + n], lerp(.65, -.2, sat(kn - .4)), 0, 0); } R(b.head, -.62, 0, 0);
+    },
+    /* по-собачьи: руки часто загребают перед грудью, ноги идут под водой */
+    dog(b, t) { const w = t * 7, s = sin(w); R(b.hips, .02 * s, .06 * s, 0); R(b.chest, .02, -.1 * s, 0); for (const [n, q] of [['L', 1], ['R', -1]]) { R(b['arm' + n], -1.42 + .42 * s * q, 0, q * .12); R(b['fore' + n], -.8 - .45 * cos(w) * q, 0, 0); R(b['leg' + n], -.32 + .34 * s * q, 0, q * .04); R(b['shin' + n], .62 + .32 * cos(w) * q, 0, 0); R(b['foot' + n], .35, 0, 0); } R(b.head, -.42, .1 * sin(t * 2), .06 * sin(t * 3)); },
+    /* висит в воде: руки сами чуть всплыли в стороны, колени мягкие, ногами чуть перебирает */
+    float(b, t) { R(b.hips, .07 * sin(t * .9), 0, .05 * sin(t * .7)); R(b.chest, .04 + .05 * sin(t * .9 + 1), 0, 0); for (const [n, s] of [['L', 1], ['R', -1]]) { const p = s > 0 ? 0 : 1.3; R(b['arm' + n], -.42 + .14 * sin(t * 1.1 + p), 0, s * (.62 + .12 * sin(t * .8 + p))); R(b['fore' + n], -.6 + .12 * sin(t * 1.1 + p - .6), 0, -s * .16); R(b['leg' + n], -.2 + .17 * sin(t * 1.15 + p * 1.8), 0, s * .05); R(b['shin' + n], .42 + .18 * sin(t * 1.15 + p * 1.8 - .9), 0, 0); R(b['foot' + n], .45, 0, 0); } R(b.head, .06 * sin(t * .8), .18 * sin(t * .5), .06 * sin(t * .6)); },
     /* рыбий ход: руки по швам, всё тело волной */
-    eel(b, t) { const w = t * 6; R(b.hips, 0, .32 * sin(w - 1.2), 0); R(b.chest, 0, .3 * sin(w), 0); R(b.neck, 0, -.2 * sin(w + .6), 0); R(b.armL, .1, 0, .04); R(b.armR, .1, 0, -.04); R(b.legL, .04, .3 * sin(w - 2.2), 0); R(b.legR, .04, .3 * sin(w - 2.2), 0); R(b.shinL, .15, 0, .28 * sin(w - 3)); R(b.shinR, .15, 0, .28 * sin(w - 3)); R(b.head, -.7, 0, 0); },
-    dangle(b, t, k) { k = k === undefined ? .4 : k; const w = t * 7; R(b.hips, .12 + .05 * sin(t * 1.4), 0, .05 * sin(t * 1.1)); R(b.chest, .1, 0, .05 * sin(t * 1.3)); R(b.armL, -.25 - .5 * k * sin(w), 0, .55 + .3 * k * sin(w * .8)); R(b.armR, -.25 + .5 * k * sin(w), 0, -.55 - .3 * k * sin(w * .8 + 1)); R(b.foreL, -.35 - .4 * k * sin(w + 1), 0, 0); R(b.foreR, -.35 + .4 * k * sin(w + 1), 0, 0); R(b.legL, -.15 + .7 * k * sin(w * .9), 0, .1); R(b.legR, -.15 - .7 * k * sin(w * .9), 0, -.1); R(b.shinL, .45 + .5 * k * sin(w * .9 + 1), 0, 0); R(b.shinR, .45 - .5 * k * sin(w * .9 + 1), 0, 0); R(b.head, .1 + .04 * sin(t * 2), .12 * sin(t * .7), .06 * sin(t * 1.6)); },
-    struggle(b, t) { const w = t * 15; R(b.hips, .2 * sin(w * .5), .25 * sin(w * .4), .2 * sin(w * .45)); R(b.chest, .12, .25 * sin(w * .5), 0); R(b.armL, -2.3 + .7 * sin(w), 0, .5 + .4 * sin(w * .7)); R(b.armR, -2.3 - .7 * sin(w), 0, -.5 - .4 * sin(w * .7 + 1)); R(b.foreL, -.5 + .4 * sin(w + 1), 0, 0); R(b.foreR, -.5 - .4 * sin(w + 1), 0, 0); R(b.legL, .8 * sin(w * .9), 0, .15); R(b.legR, -.8 * sin(w * .9), 0, -.15); R(b.shinL, .7 + .5 * sin(w), 0, 0); R(b.shinR, .7 - .5 * sin(w), 0, 0); R(b.head, -.2, .3 * sin(w * .6), .1 * sin(w)); },
+    /* дельфин: руки по швам, волна идёт от груди к носкам, колени гнутся только назад */
+    eel(b, t) { const w = t * 5.4; R(b.chest, .1 * sin(w), 0, 0); R(b.hips, .14 * sin(w - .8), 0, 0); for (const [n, s] of [['L', 1], ['R', -1]]) { R(b['arm' + n], -.04 + .05 * sin(w), 0, s * .03); R(b['fore' + n], -.06, 0, 0); R(b['leg' + n], -.12 + .3 * sin(w - 1.6), 0, s * .01); R(b['shin' + n], .2 + .42 * Math.max(0, sin(w - 2.5)), 0, 0); R(b['foot' + n], .75, 0, 0); } R(b.head, -.62 - .08 * sin(w), 0, 0); },
+    dangle(b, t, k) { k = k === undefined ? .4 : k; const w = t * 5; R(b.hips, .05 + .04 * sin(t * 1.4), 0, .03 * sin(t * 1.1)); R(b.chest, .08, 0, .03 * sin(t * 1.3)); for (const [n, s] of [['L', 1], ['R', -1]]) { const p = s > 0 ? 0 : Math.PI; R(b['arm' + n], -.3 - .3 * k * sin(w + p), 0, s * .5); R(b['fore' + n], -.5 - .25 * k * sin(w + p + 1), 0, -s * .1); kick(b, n, s, w + p, k); } R(b.head, .08 + .03 * sin(t * 2), .12 * sin(t * .7), .04 * sin(t * 1.6)); },
+    /* бьётся: руки мечутся перед собой и над головой, ноги бегут */
+    struggle(b, t) { const w = t * 9.5; R(b.hips, .08 * sin(w * .5), .16 * sin(w * .4), .08 * sin(w * .45)); R(b.chest, .1, .16 * sin(w * .5), 0); for (const [n, s] of [['L', 1], ['R', -1]]) { const p = s > 0 ? 0 : Math.PI; R(b['arm' + n], -1.75 + .62 * sin(w + p), 0, s * (.42 + .22 * sin(w * .7 + p))); R(b['fore' + n], -.75 + .5 * sin(w + p + 1), 0, 0); kick(b, n, s, w * .9 + p, 1.1); } R(b.head, -.12, .24 * sin(w * .6), .06 * sin(w)); },
     sit(b, t) { R(b.hips, -.05, 0, 0); R(b.chest, .08 + .02 * sin(t * 1.6), 0, 0); R(b.legL, -1.5, 0, .16); R(b.legR, -1.5, 0, -.16); R(b.shinL, 1.45, 0, 0); R(b.shinR, 1.45, 0, 0); R(b.armL, -.55, 0, .12); R(b.armR, -.55, 0, -.12); R(b.foreL, -.65, 0, -.1); R(b.foreR, -.65, 0, .1); R(b.head, .04 * sin(t * 1.2), .22 * sin(t * .5), .04 * sin(t)); },
     wave(b, t) { POSE.idle(b, t); R(b.armR, -.2, 0, -2.5 + .28 * sin(t * 8)); R(b.foreR, -.2, 0, -.3 + .35 * sin(t * 8)); },
     knock(b, t) { POSE.idle(b, t); const w = Math.max(0, sin(t * 9)); R(b.armR, -1.5 - .15 * w, 0, -.1); R(b.foreR, -.6 - .35 * w, 0, 0); R(b.head, .05, 0, 0); },
     glass(b, t) { R(b.armL, -1.75, 0, .35); R(b.armR, -1.75, 0, -.35); R(b.foreL, -.35, 0, 0); R(b.foreR, -.35, 0, 0); R(b.legL, .05 * sin(t), 0, .08); R(b.legR, -.05 * sin(t), 0, -.08); R(b.head, .06, .1 * sin(t * .7), 0); },
-    dance(b, t) { const w = t * 6, s = sin(w); R(b.hips, 0, .3 * s, .16 * s); R(b.chest, .05, -.4 * s, -.1 * s); R(b.armL, -1.2 + .8 * s, 0, .6); R(b.armR, -1.2 - .8 * s, 0, -.6); R(b.foreL, -1.1, 0, 0); R(b.foreR, -1.1, 0, 0); R(b.legL, -.2 + .3 * s, 0, .15); R(b.legR, -.2 - .3 * s, 0, -.15); R(b.shinL, .4, 0, 0); R(b.shinR, .4, 0, 0); R(b.head, 0, .2 * s, .15 * s); },
+    dance(b, t) { const w = t * 6, s = sin(w); R(b.hips, 0, .26 * s, .12 * s); R(b.chest, .05, -.34 * s, -.08 * s); for (const [n, q] of [['L', 1], ['R', -1]]) { R(b['arm' + n], -1.15 + .62 * s * q, 0, q * .5); R(b['fore' + n], -1.15, 0, 0); R(b['leg' + n], -.24 + .24 * s * q, 0, q * .08); R(b['shin' + n], .42 - .2 * s * q, 0, 0); R(b['foot' + n], -.1, 0, 0); } R(b.head, 0, .18 * s, .1 * s); },
     /* держит обеими руками подарок перед собой */
     give(b, t) { POSE.idle(b, t); R(b.armL, -1.25, 0, -.12); R(b.armR, -1.25, 0, .12); R(b.foreL, -.35, 0, -.15); R(b.foreR, -.35, 0, .15); R(b.head, .1, 0, .05 * sin(t * 2)); },
     fist(b, t) { POSE.idle(b, t); const s = sin(t * 10); R(b.armR, -2.2 + .3 * s, 0, -.3); R(b.foreR, -.9 - .35 * s, 0, 0); R(b.armL, .1, 0, .6); R(b.foreL, -1.3, 0, -.6); R(b.head, .12, 0, .05 * s); }
@@ -430,6 +480,7 @@
   /* ------------------------------------------------------------------ */
   const geoCache = new Map();
 
+  const EASE = ['hips', 'chest', 'neck', 'head', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR', 'footL', 'footR'];
   class Person {
     constructor(info) {
       this.info = info;
@@ -473,12 +524,17 @@
     over(v, down) { const b = this.b.head || this.b.neck || this.b.hips, r = this.height * this.k * .16; this.crown(v); if (b) { const e = b.matrixWorld.elements; v.x = (v.x + e[12]) / 2; v.y = down ? Math.min(v.y, e[13] - r) : Math.max(v.y, e[13] + r); } return v; }
     setPose(n, power) { this.pose = n; this.power = power; return this; }
     look(x, y) { this.gazeX = clamp(x, -1, 1); this.gazeY = clamp(y, -1, 1); }
+    /* мышцы не щёлкают: из одной позы в другую тело переходит за полсекунды */
+    ease(b) {
+      const Q = this.easeQ || (this.easeQ = {}); if (this.pose !== this.easeP) { this.easeP = this.pose; this.easeT = this.easeOn ? 0 : 1; this.easeOn = 1; } const a = lerp(.3, 1, this.easeT = Math.min(1, this.easeT + .15));
+      for (const n of EASE) { const q = b[n]; if (!q) continue; const o = Q[n]; if (!o) { Q[n] = q.quaternion.clone(); continue; } if (a < 1) q.quaternion.copy(o.slerp(q.quaternion, a)); else o.copy(q.quaternion); }
+    }
     /* один кукольный кадр */
     step(T) {
       LC.unflop(this); const b = this.b, t = (T + this.ph) * this.speed, rec = this.rec;
       const fn = (this.built.poses && this.built.poses[this.pose]) || (this.built.anim ? null : (this.hung && LC.POSE_HUNG[this.pose]) || POSE[this.pose]);
       if (this.built.anim) this.built.anim(b, t, this.pose, this.power, this); else if (fn) fn(b, t, this.power);
-      if (!this.built.anim) { LC.hands.arms(this, b, t); if (b.chest && b.hips) b.chest.position.y = b.chest.userData.rest.y + (this.stretch || 0); }
+      if (!this.built.anim) { LC.hands.arms(this, b, t); this.ease(b); if (b.chest && b.hips) b.chest.position.y = b.chest.userData.rest.y + (this.stretch || 0); }
       if (b.armL && this.m && this.m.out && !this.built.anim) {
         const o = this.m.out; for (const n of ['L', 'R']) { const q = n === 'L' ? 1 : -1, a = b['arm' + n].rotation, f = .4 + .6 * Math.max(0, cos(a.x)); a.z += q * o * f; const e = b['fore' + n]; if (e) e.rotation.z -= q * o * .42 * f; }
       }

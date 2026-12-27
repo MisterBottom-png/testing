@@ -62,13 +62,15 @@
     }
     sc.off = [0, 0, 0];
     /* хвост и головы болтаются сами */
-    const by = rig.by, flop = {}; for (let i = 0; i < N; i++) { if (i) flop['s' + i] = { dir: [0, -.14, -D], len: .3, k: 10, c: 1.9, max: .75 }; flop['h' + i] = { dir: [0, .2, 0], len: .16, k: 80, c: 4, max: .5 }; }
+    const by = rig.by, flop = {}; for (let i = 0; i < N; i++) { if (i) flop['s' + i] = { dir: [0, -.14, -D], len: .3, k: 14, c: 2.2, max: .34 }; flop['h' + i] = { dir: [0, .2, 0], len: .16, k: 80, c: 4, max: .5 }; }
     return {
-      flop, geo: sc.geometry({ cell: .06, ao: .7 }), rig, m: m0, height: top, hook: [0, m0.neck + .02, -.12], scruff: { rec: q0, bone: 's0', head: 'h0', w: .24, wide: .2, lim: -.34 },
+      flop, geo: sc.geometry({ cell: .06, ao: .7 }), rig, m: m0, height: top, upright: { s1: .26, s2: .34, s3: .42, s4: .5 }, hook: [0, m0.neck + .02, -.12], scruff: { rec: q0, bone: 's0', head: 'h0', w: .24, wide: .2, lim: -.34 },
       anim(b, t, pose, k, P) {
         const w = t * (pose === 'struggle' ? 9 : 3), a = pose === 'struggle' ? .42 : pose === 'dangle' ? .1 : .2;
         for (let i = 0; i < N; i++) {
-          by['s' + i].rotation.set(pose === 'dangle' ? (i ? -.32 - .05 * Math.sin(t * 2 + i) : 0) : .05 * Math.sin(w * .7 - i), i ? a * Math.sin(w - i * .9) : 0, pose === 'dangle' ? .06 * Math.sin(t * 2.2 + i) : .05 * Math.sin(w - i));
+          /* висят лесенкой: каждый держится за того, кто впереди, и он чуть ниже */
+          if (i) { const r = by['s' + i].userData.rest; by['s' + i].position.set(r.x, r.y - (P && P.hung ? .13 : 0), r.z); }
+          by['s' + i].rotation.set(pose === 'dangle' ? (i ? -.05 - .04 * Math.sin(t * 2 + i) : 0) : .05 * Math.sin(w * .7 - i), i ? a * Math.sin(w - i * .9) : 0, pose === 'dangle' ? .06 * Math.sin(t * 2.2 + i) : .05 * Math.sin(w - i));
           by['h' + i].rotation.set(.05 * Math.sin(t * 1.3 + i), .4 * Math.sin(t * .8 + i * 1.7), .06 * Math.sin(t + i));
           const tk = P.talk > 0 ? .3 + .8 * Math.abs(Math.sin(t * 13 + i * 2)) : .28 + .5 * Math.max(0, Math.sin(t * 2.2 + i * 2.6) - .4);
           LC.setMouth(by['m' + i], by['q' + i], P.scare ? 1.1 : tk);
@@ -288,7 +290,7 @@
     },
     tourist: {
       zone: 0, rar: 0, price: 9, kg: [70, 120], pull: .7, bait: ['noodle', 'sale'], size: .56, swim: 'float', tilt: 0, v: .4,
-      look: (r) => { const s = r.pick(['#ee8a70', '#e97b62', '#f09a80']); return mk(r, { skin: s, blushC: '#c2281e', blush: 1, bare: 1, belt: .34, bottom: r.pick(['#2f7f9a', '#d9822b', '#6a9a3a']), bottomC: 0, sleeve: 0, pants: .34, sock: '#f1ece0', shoe: 'sandal', shoeC: '#6a4326', hair: r.pick(['sides', 'comb', 'short']), hat: r.pick(['straw', 'panama', 'straw']), hatC: r.pick(['#d64a35', '#3a78a8', '#4a8a4a']), shades: 1, glasses: 1.05, fat: r.range(1.35, 1.75), smile: r.range(.5, 1), noseR: .85, chin2: 1, acc: [['ring', { duck: r.chance(.65) ? 1 : 0, c: r.pick(['#e2442f', '#2f86b0', '#e58fa8']) }], ['hand', { t: r.pick(['mug', 'phone']), s: -1 }]] }); }
+      look: (r) => { const s = r.pick(['#ee8a70', '#e97b62', '#f09a80']); return mk(r, { skin: s, blushC: '#c2281e', blush: 1, bare: 1, shape: 'pot', belt: .2, bottom: r.pick(['#2f7f9a', '#d9822b', '#6a9a3a']), bottomC: 0, sleeve: 0, pants: .3, sock: '#f1ece0', shoe: 'sandal', shoeC: '#6a4326', hair: r.pick(['sides', 'comb', 'short']), hat: r.pick(['straw', 'panama', 'straw']), hatC: r.pick(['#d64a35', '#3a78a8', '#4a8a4a']), shades: 1, glasses: 1.05, fat: r.range(1.35, 1.75), smile: r.range(.5, 1), noseR: .85, acc: [['tan', {}], ['trunks', {}], ['ring', { duck: r.chance(.5) ? 1 : 0, c: r.pick(['#e2442f', '#2f86b0', '#e58fa8']) }], ['hand', { t: r.pick(['mug', 'phone']), s: -1 }]] }); }
     },
     courier: {
       zone: 0, rar: 0, price: 10, kg: [55, 78], pull: .95, bait: ['noodle', 'phone'], size: .56, swim: 'crawl', tilt: 1, v: 2.1,
@@ -427,8 +429,8 @@
 
   /* особые движения */
   const P = LC.POSE, sin = Math.sin;
-  P.belly = (b, t) => { P.float(b, t); b.armL.rotation.set(-.1, 0, 1.25 + .1 * sin(t)); b.armR.rotation.set(-.1, 0, -1.25 - .1 * sin(t + 1)); b.head.rotation.set(-.15, .1 * sin(t * .5), .1); };
-  P.bend = (b, t) => { b.hips.rotation.set(.95 + .06 * sin(t * 2), 0, 0); b.chest.rotation.set(.3, 0, 0); b.head.rotation.set(-.95, .14 * sin(t), 0); for (const n of ['L', 'R']) { const s = n === 'L' ? 1 : -1; b['leg' + n].rotation.set(-.95, 0, s * .12); b['shin' + n].rotation.set(.1, 0, 0); b['arm' + n].rotation.set(-1.5 + .3 * sin(t * 3 + s), 0, s * .1); b['fore' + n].rotation.set(-.2 - .25 * sin(t * 3 + s), 0, 0); } };
+  P.belly = (b, t) => { P.float(b, t); b.armL.rotation.set(-.25, 0, 1.15 + .1 * sin(t)); b.armR.rotation.set(-.25, 0, -1.15 - .1 * sin(t + 1)); b.head.rotation.set(-.15, .1 * sin(t * .5), .1); };
+  P.bend = (b, t) => { b.hips.rotation.set(.95 + .06 * sin(t * 2), 0, 0); b.chest.rotation.set(.3, 0, 0); b.head.rotation.set(-.95, .14 * sin(t), 0); for (const n of ['L', 'R']) { const s = n === 'L' ? 1 : -1; b['leg' + n].rotation.set(-1.02, 0, s * .06); b['shin' + n].rotation.set(.16, 0, 0); b['arm' + n].rotation.set(-1.5 + .3 * sin(t * 3 + s), 0, s * .1); b['fore' + n].rotation.set(-.2 - .25 * sin(t * 3 + s), 0, 0); } };
   P.sitfloat = (b, t) => { P.sit(b, t); b.armL.rotation.set(-.6 + .1 * sin(t * 1.2), 0, .4); b.armR.rotation.set(-.6 - .1 * sin(t * 1.2), 0, -.4); };
   P.jelly = (b, t) => { b.chest.rotation.set(.05 * sin(t), 0, .05 * sin(t * .7)); b.armL.rotation.set(-1.1 + .1 * sin(t * 1.3), 0, .2); b.foreL.rotation.set(-.8, 0, -.2); b.armR.rotation.set(-.25, 0, -1.0 - .25 * sin(t * 2.6)); b.foreR.rotation.set(-.3, 0, -.3); b.head.rotation.set(.05, .15 * sin(t * .5), .1 * sin(t * .8)); };
 

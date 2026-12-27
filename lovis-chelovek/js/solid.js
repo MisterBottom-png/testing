@@ -114,9 +114,12 @@
     for (const j of P.sol.list) for (let i = 0; i < 4; i++) { deep = 0; for (const [m, L] of j.pts) { const f = T[m]; for (const q of L) { pt.copy(q).applyQuaternion(f.q).add(f.p); if (pt.distanceToSquared(T[j.n].p) < .006) continue; for (const s of j.st) take(inS(s, pt, .01), pt); } } if (deep < .012) break; const a = turn(b[j.n], bp, best, 1, .5); for (const [m] of j.pts) if (m !== j.n) put(b[m]); if (a > .05 && P.fl) for (const q of P.fl.list) if (q.b === b[j.n]) q.v.multiplyScalar(.5); }
   }
 
+  /* built.upright = { s1: .3 } — сколько можно отклониться от прямого, считая вместе со всеми, за кого держишься */
+  function upright(P) { for (const q of P.mesh.skeleton.bones) { const f = put(q), k = P.built.upright[q.name]; if (!k) continue; if (f.q.w < 0) f.q.set(-f.q.x, -f.q.y, -f.q.z, -f.q.w); const a = 2 * Math.acos(Math.min(1, f.q.w)); if (a <= k) continue; f.q.slerp(q0.identity(), 1 - k / a); f.i.copy(f.q).invert(); q.quaternion.copy(T[q.parent.name].i).multiply(f.q); if (P.fl) for (const j of P.fl.list) if (j.b === q) j.v.multiplyScalar(.7); } }
+
   const qW = Qt(), dn = V(), RT = new THREE.Quaternion();
   LC.solid = function (P) {
-    const b = P.b, m = P.m; if (P.built.hit) own(P); if (!m || !m.neck || P.built.anim || !b.hips || !b.chest || !b.head) return; const key = P.mesh.geometry.attributes.position.version + (P.peak ? 1e6 : 0); if (!P.sol || P.solKey !== key) { P.sol = measure(P); P.solKey = key; } const S = P.sol, F = P.fl;
+    const b = P.b, m = P.m; if (P.built.upright) upright(P); if (P.built.hit) own(P); if (!m || !m.neck || P.built.anim || !b.hips || !b.chest || !b.head) return; const key = P.mesh.geometry.attributes.position.version + (P.peak ? 1e6 : 0); if (!P.sol || P.solKey !== key) { P.sol = measure(P); P.solKey = key; } const S = P.sol, F = P.fl;
     for (const q of P.mesh.skeleton.bones) put(q);
     const jt = (n, a) => { if (a > .05 && F) for (const j of F.list) if (j.b.name === n) j.v.multiplyScalar(.55); };
 
@@ -134,13 +137,15 @@
         /* голень о голень, ботинок о ботинок */
         deep = 0; const R = (S.r.shinL || .08) * .95, AL = T.footL, AR = T.footR; for (const t of [.1, .4, .75, 1]) { pt.lerpVectors(T.shinL.p, AL.p, t); take(inC(T.shinR.p, AR.p, R, pt, R), pt); take(inC(T.legR.p, T.shinR.p, S.r.legR || .09, pt, R), pt); pt.lerpVectors(T.shinR.p, AR.p, t); { const d = inC(T.legL.p, T.shinL.p, S.r.legL || .09, pt, R); d0.negate(); take(d, pt); } }
         for (const z of [-.02, .07, .16]) { pt.set(0, -.045, z).applyQuaternion(AL.q).add(AL.p); pq.set(0, -.045, .15).applyQuaternion(AR.q).add(AR.p); take(inC(AR.p, pq, .068, pt, .068), pt); take(inC(T.shinR.p, AR.p, R * .9, pt, .06), pt); pt.set(0, -.045, z).applyQuaternion(AR.q).add(AR.p); if (z > 0) { const d = inC(T.shinL.p, AL.p, R * .9, pt, .06); d0.negate(); take(d, pt); } }
-        if (deep > .008) { any = 1; /* расходятся вбок, а не вперёд-назад */ best.x += Math.max(0, deep * .6); pq.copy(bp); const a = turn(b.legL, pq, best, .55, .35); best.negate(); turn(b.legR, pq, best, .55, .35); for (const n of SIDES) { put(b['shin' + n]); put(b['foot' + n]); } jt('legL', a); jt('legR', a); } if (!any) break;
+        if (deep > .008) { any = 1; /* расходятся вбок, а не вперёд-назад */ best.x += Math.max(0, deep * .6); pq.copy(bp); const a = turn(b.legL, pq, best, .55, .35); best.negate(); turn(b.legR, pq, best, .55, .35); jt('legL', a); jt('legR', a); }
+        /* оттолкнули — но сустав дальше своего предела не идёт */
+        if (any) { LC.legs(b.legL.quaternion, b.legR.quaternion, P.hung ? .08 : .3); for (const n of SIDES) { LC.JOINT.shin(b['shin' + n].quaternion); put(b['leg' + n]); put(b['shin' + n]); put(b['foot' + n]); } } else break;
       }
     }
 
     /* руки */
     if (!b.foreL || !b.handL) return; const bag = {}; for (const n of SIDES) if (S[n].bag) bag[n] = (S[n].bagQ || (S[n].bagQ = Qt())).copy(T['it' + n].q);
-    for (let i = 0; i < 7; i++) { let any = 0; for (const n of SIDES) { if (armHits(P, S, n) < .006) continue; any = 1; if (window.SOLLOG) window.SOLLOG.push(n + ' ' + i + ' глубина ' + deep.toFixed(3) + ' куда ' + [best.x, best.y, best.z].map((q) => q.toFixed(2)) + ' точка ' + [bp.x, bp.y, bp.z].map((q) => q.toFixed(2))); const a = turn(b['arm' + n], bp, best, 1, .5); armTo(b, n); jt('arm' + n, a); jt('fore' + n, a); } if (!any) break; }
+    for (let i = 0; i < 7; i++) { let any = 0; for (const n of SIDES) { if (armHits(P, S, n) < .006) continue; any = 1; const a = turn(b['arm' + n], bp, best, 1, .5); if (!(P.hold && P.hold[n] && P.grip > .3)) LC.JOINT.arm(b['arm' + n].quaternion, n === 'L' ? 1 : -1); armTo(b, n); jt('arm' + n, a); jt('fore' + n, a); } if (!any) break; }
     for (const n of SIDES) if (S[n].item && !S[n].bag) for (let i = 0; i < 3 && ownHits(P, S, n) > .012; i++) { turn(b['hand' + n], bp, best, 1, .3); put(b['hand' + n]); }
     for (const n of SIDES) {
       const Q = S[n]; if (!Q.bag) continue; const it = b['it' + n], f = T['it' + n]; let sum = 0; const hang = () => { const g = T['hand' + n]; f.q.copy(bag[n]); f.i.copy(f.q).invert(); f.p.copy(it.position).applyQuaternion(g.q).add(g.p); };

@@ -217,7 +217,7 @@
       const y = m.brim[1] + jig * sin(T * 9 + s); E.set(s * (m.brim[0] + .012) - rn[0], y - rn[1], .03 - rn[2]).applyMatrix4(b.head.matrix).applyMatrix4(b.neck.matrix); W.copy(E); W.x += s * fat; W.y -= .115;
       A.copy(W).sub(arm.position); const far = sat((A.length() - l1 - l2) / .09); if (far > 0) { arm.position.y += .055 * far * g; arm.position.x -= s * .012 * far * g; A.copy(W).sub(arm.position); } const d = clamp(A.length(), .06, (l1 + l2) * .995); A.normalize(); W.copy(A).multiplyScalar(d).add(arm.position);
       /* локоть в сторону */
-      const c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), h = Math.sqrt(1 - c * c); B.set(s, -.15, .3); B.addScaledVector(A, -B.dot(A)).normalize(); const e = B.multiplyScalar(h * l1).addScaledVector(A, c * l1);
+      const c = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1), h = Math.sqrt(1 - c * c); B.set(s, -.15, .8); B.addScaledVector(A, -B.dot(A)).normalize(); const e = B.multiplyScalar(h * l1).addScaledVector(A, c * l1);
       Q.setFromUnitVectors(v.copy(fore.position).normalize(), e.clone().normalize()); A.multiplyScalar(d).sub(e).normalize(); Q2.setFromUnitVectors(v.copy(hd.position).normalize(), A); Q2.premultiply(Q.clone().invert()); arm.quaternion.slerp(Q, g); fore.quaternion.slerp(Q2, g);
       /* пальцы тянутся к краю, ладонь к голове */
       E.sub(W).normalize(); this.hold[n] = [E.x * s, E.y, E.z, lerp(.55, .12, far)];
@@ -227,15 +227,17 @@
   /* повисшее тело: руки в стороны и вниз, ноги болтаются, носки смотрят в пол */
   const R = (b, x, y, z) => { if (b) b.rotation.set(x, y || 0, z || 0); };
   LC.POSE_HUNG = {
+    /* k — сколько в нём ещё сил: 1 дрыгает ногами, 0 устал и просто висит, дышит и озирается */
     dangle(b, t, k) {
-      k = k === undefined ? .4 : k; const w = t * 6.4; R(b.hips, -.05 + .06 * sin(t * 1.4), .06 * sin(t * .9), .05 * sin(t * 1.1)); R(b.chest, .06, 0, .03 * sin(t * 1.3));
-      R(b.armL, -.2 - .4 * k * sin(w), 0, 1.02 + .25 * k * sin(w * .8)); R(b.armR, -.2 + .4 * k * sin(w), 0, -1.02 - .25 * k * sin(w * .8 + 1)); R(b.foreL, -.3 - .3 * k * sin(w + 1), 0, -.72 + .3 * k * sin(w * .7)); R(b.foreR, -.3 + .3 * k * sin(w + 1), 0, .72 + .3 * k * sin(w * .7 + 2));
-      R(b.legL, -.12 + .75 * k * sin(w * .9), 0, .07); R(b.legR, -.12 - .75 * k * sin(w * .9), 0, -.07); R(b.shinL, .4 + .5 * k * sin(w * .9 + 1), 0, 0); R(b.shinR, .4 - .5 * k * sin(w * .9 + 1), 0, 0); R(b.footL, .5, 0, 0); R(b.footR, .5, 0, 0); R(b.head, .1 + .04 * sin(t * 2), .14 * sin(t * .7), .07 * sin(t * 1.6));
+      k = k === undefined ? .3 : k; const w = t * 5.2, h = sin(t * 1.9); R(b.hips, -.02 + .04 * k * sin(w), .05 * sin(t * .8), .02 * sin(t * 1.1)); R(b.chest, .05 + .015 * h, -.05 * sin(t * .8), 0);
+      for (const [n, s] of [['L', 1], ['R', -1]]) { const p = s > 0 ? 0 : Math.PI; R(b['arm' + n], -.24 - .015 * h - .26 * k * sin(w + p + .4), 0, s * (.46 + .08 * k * sin(w * .7 + p))); R(b['fore' + n], -.52 - .24 * k * sin(w + p + 1.4), 0, -s * .12); LC.kick(b, n, s, w + p, k * (.85 + .15 * sin(t * 1.3 + p))); }
+      R(b.head, .07 + .02 * h, .16 * sin(t * .7) + .06 * sin(t * 1.9), .04 * sin(t * 1.1));
     },
+    /* бьётся на крючке: тянется вверх то одной рукой, то другой, ноги бегут по воздуху */
     struggle(b, t) {
-      const w = t * 14; R(b.hips, .12 * sin(w * .5), .16 * sin(w * .4), .14 * sin(w * .45)); R(b.chest, .06, .16 * sin(w * .5), 0);
-      R(b.armL, -.5 + .9 * sin(w), 0, 1.25 + .4 * sin(w * .7)); R(b.armR, -.5 - .9 * sin(w), 0, -1.25 - .4 * sin(w * .7 + 1)); R(b.foreL, -.5 + .4 * sin(w + 1), 0, -.35); R(b.foreR, -.5 - .4 * sin(w + 1), 0, .35);
-      R(b.legL, -.25 + .85 * sin(w * .9), 0, .12); R(b.legR, -.25 - .85 * sin(w * .9), 0, -.12); R(b.shinL, .75 + .55 * sin(w), 0, 0); R(b.shinR, .75 - .55 * sin(w), 0, 0); R(b.footL, .4, 0, 0); R(b.footR, .4, 0, 0); R(b.head, .02, .28 * sin(w * .6), .1 * sin(w));
+      const w = t * 8.6; R(b.hips, .05 * sin(w * .5), .1 * sin(w * .4), .05 * sin(w * .45)); R(b.chest, .04, .12 * sin(w * .5), 0);
+      for (const [n, s] of [['L', 1], ['R', -1]]) { const p = s > 0 ? 0 : Math.PI; R(b['arm' + n], -1.25 + .7 * sin(w + p), 0, s * (.55 + .18 * sin(w * .7 + p))); R(b['fore' + n], -.8 + .45 * sin(w + p + 1), 0, -s * .1); LC.kick(b, n, s, w * .9 + p, 1.05); }
+      R(b.head, 0, .22 * sin(w * .6), .05 * sin(w));
     }
   };
 })();

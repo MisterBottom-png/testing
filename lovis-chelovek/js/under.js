@@ -198,7 +198,7 @@
     /* подсекли: крючок зацепил за одежду, и тело дёрнулось следом */
     snag() {
       const p = this.p, hk = under.hook, c = p.root.position.clone(), yaw = this.yaw; hk.bare(true); this.go('hooked'); this.mark(null); p.setPose('struggle'); p.mood = 0; p.scare = 1; p.hang(hk.hangW());
-      const g = this.hg = new LC.Hang(p, { line: 0, g: 4.4, air: 2.7, face: this.side * .35 }); hk.hangAt(g.at); g.reset(); g.yaw = yaw; g.m.copy(c).lerp(g.at, .15); g.show();
+      const g = this.hg = new LC.Hang(p, { line: 0, g: 4.4, air: 2.7, lx: 1, lz: .7, face: this.side * .35 }); hk.hangAt(g.at); g.reset(); g.yaw = yaw; g.m.copy(c).lerp(g.at, .15); g.show();
     }
     head(v) { const p = this.p, b = p.b.head || p.b.neck || p.b.hips; if (b) { b.getWorldPosition(v); v.y += this.h * .16; } else v.set(this.x, this.y + this.h * .4, this.z); return v; }
     say(t, kind, force) { if (!t || (this.muteT > 0 && !force)) return; this.muteT = 5 + r01() * 7; this.talkT = Math.min(1.6, .4 + t.length * .045); LC.emit('say', this, t, kind || ''); }
