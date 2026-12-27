@@ -68,6 +68,8 @@
   function layTitle() {
     const c = pier.cam, d = 6.4, fov = pier.baseFov() * Math.PI / 360, vh = Math.tan(fov) * d, vw = vh * c.aspect, p = c.aspect < 1, W = Math.min(vw * (p ? 1.72 : 1.2), 7.6), k0 = W / LC.textWidth('ЧЕЛОВЕК', 1), k = Math.min(k0, vh * (p ? .4 : .27) / 6), h = k * 6; G.titleG.userData.h = h;
     WORDS.forEach((w, row) => { const kk = k * (row ? 1 : .86), total = LC.textWidth(w, kk); let x = -total / 2; for (const q of G.titleG.userData.L.filter((o) => o.userData.row === row)) { const cw = LC.textWidth(q.userData.ch, kk); q.scale.setScalar(kk * 6); q.position.set(x + cw / 2, pier.EYE + vh * (p ? .82 : .95) - row * h * 1.24, -5.9); q.userData.y0 = q.position.y; q.userData.x0 = q.position.x; x += cw + 1.7 * kk; } });
+    /* где кончаются буквы: на низком экране под ними встаёт записка, чтобы не закрывать человечка */
+    if (ui.root) ui.root.style.setProperty('--tb', Math.round((.5 - Math.tan(Math.atan((vh * (p ? .82 : .95) - h * 1.8) / 6.4) - pier.look.tp) / Math.tan(fov) * .5) * G.h) + 'px');
   }
   /* буквы: маятник на длинной леске, сама буква болтается на колечке, соседи стукаются */
   const LINE = 1.7;
@@ -251,12 +253,16 @@
   };
   /* сказать, пока висит: пузырь сбоку от крючка, чтобы не закрывал ни шапку, ни лицо */
   G.cry = function (t) { const r = G.r; if (!r || !r.hg) return; ui.say(() => (G.r === r && r.hg ? r.p.lips(V3()) : null), t, { key: 'r', who: r.p }); r.p.talk = 1; LC.after((snd.person(r.rec, t) || .8) + .1, () => { r.p.talk = 0; }); r.talkT = Math.max(r.talkT, 3.5); };
-  /* качнулся об удочку: стукнулся и отлетел, удочка дрогнула. Насквозь не проходит */
-  const cE = V3(), cQ = V3(), cN = V3(), cB = V3();
+  /* качнулся об удочку: стукнулся и отлетел, удочка дрогнула. Насквозь не проходит ни живот, ни рука с гантелей: он либо за удочкой, либо слева от неё */
+  const cN = V3(), cR = V3(), cB = V3(), RP = [];
   function bumpRod(hg) {
-    const rod = pier.rod, p = hg.p, h = hg.h, m = hg.m, R = p.round() + .06; if (!rod.f) return; cE.subVectors(m, h); const l2 = cE.lengthSq(), l = Math.sqrt(l2), lo = Math.min(.9, (p.peakH + .1 * p.height * p.k) / l), hi = 1 + p.height * p.k * .45 / l; let deep = 0, at = 1;
-    for (let i = 4; i <= 24; i++) { const f = rod.f(i / 24); cQ.set(f[0], f[1], f[2]).sub(h); const t = clamp(cQ.dot(cE) / l2, lo, hi); cQ.multiplyScalar(-1).addScaledVector(cE, t); const d = R - cQ.length(); if (d > deep) { deep = d; at = t; cB.copy(cQ); } }
-    if (deep <= 0) return; cN.copy(cB); if (cN.z > 0) cN.z *= -.5; cN.normalize(); m.addScaledVector(cN, Math.min(deep, .06) / Math.max(.6, at)); const v = hg.vm.dot(cN); if (v >= 0) return; hg.vm.addScaledVector(cN, -v * 1.45); hg.w += v * (cN.x > 0 ? 1.6 : -1.6);
+    const rod = pier.rod, p = hg.p, m = hg.m; if (!rod.f) return; for (let i = 0; i <= 20; i++) RP[i] = rod.f(.16 + .042 * i); p.root.updateMatrixWorld(true); let deep = 0;
+    for (const s of LC.blobs(p, true)) {
+      let d = .6, x = 0, y = 0, z = 0, ux = -1, uy = 0; for (let i = 1; i <= 20; i++) { const a = RP[i - 1], b = RP[i], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], t = clamp(((s.x - a[0]) * dx + (s.y - a[1]) * dy + (s.z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz), 0, 1), ex = s.x - a[0] - dx * t, ey = s.y - a[1] - dy * t, ez = s.z - a[2] - dz * t, l = Math.sqrt(ex * ex + ey * ey + ez * ez); if (l < d) { d = l; x = ex; y = ey; z = ez; const w = Math.hypot(dx, dy) || 1; ux = -dy / w; uy = dx / w; } }
+      if (d >= .6) continue; const R = s.r + .03; let q = R - d; if (z > 0) { /* ближе к глазам, чем удочка */ const l = R - x * ux - y * uy, b = R + z; q = Math.min(l, b); if (q <= deep) continue; if (l < b) cB.set(ux, uy * .4, -.2); else cB.set(0, 0, -1); } else { if (q <= deep) continue; cB.set(x, y, z); }
+      deep = q; cN.copy(cB).normalize(); cR.set(s.x - m.x, s.y - m.y, s.z - m.z);
+    }
+    if (!deep) return; m.addScaledVector(cN, Math.min(deep, .1)); const v = hg.vm.dot(cN); if (v >= 0) return; hg.vm.addScaledVector(cN, -v * 1.4); hg.w = clamp(hg.w - v * 5 * (cR.z * cN.x - cR.x * cN.z), -9, 9);
     if (v < -.5 && (G.bumpT || 0) < LC.time.t) { G.bumpT = LC.time.t + .25; rod.twang(-v * 1.6); snd.play('bonk', sat(-v / 3)); snd.play('tok', .6); p.scare = 1; LC.after(.4, () => { if (!G.grab) p.scare = 0; }); }
   }
   /* висит перед лицом: качается от ветра, иногда брыкается */
@@ -350,7 +356,7 @@
   LC.on('hatch', (on) => {
     if (!on) { ui.act(null); under.knock = false; return; } if (G.mode !== 'under') return; const st = S(); under.knock = true; snd.play('knock'); if (!st.flags.knock) { st.flags.knock = 1; ui.big(T.bottom, '', 3); LC.save(); LC.after(3.2, () => { if (G.mode === 'under') ui.toast('Заперто. Кто-то под пирсом торгует ключами.', 'key', 'plum'); }); } else if (st.flags.key) ui.act([['Открыть ключом', 'yellow', G.openHatch]]); else ui.toast('Заперто. Ключ у того, кто под пирсом.', 'key', 'plum');
   });
-  G.openHatch = async function () { if (G.mode !== 'under') return; const st = S(); G.mode = 'fall'; ui.act(null); ui.hint(null); under.open = false; under.point(null); under.lock = 1; st.flags.passed = 1; under.passed = true; LC.save(true); snd.play('thud'); ui.big(T.hatch.open, '', 3); under.view = { x: 1.7, y: under.BOT + .7, d: 3.4 }; await wait(2.4); under.view = null; G.fall(); };
+  G.openHatch = async function () { if (G.mode !== 'under') return; const st = S(); G.mode = 'fall'; ui.act(null); ui.hint(null); under.open = false; under.point(null); under.lock = 1; st.flags.passed = 1; under.passed = true; LC.save(true); snd.play('thud'); ui.big(T.hatch.open[0], T.hatch.open[1], 3.4); under.view = { x: 1.7, y: under.BOT + .7, d: 3.4 }; await wait(2.4); under.view = null; G.fall(); };
   LC.on('pass', () => { if (G.mode === 'under') G.fall(); });
   LC.on('floor', () => { if (G.mode === 'under') ui.toast('Дальше через люк. Он справа.', 'key', 'plum'); });
   G.fall = async function () { G.mode = 'fall'; under.open = false; under.lock = 1; under.point(null); const h = under.hook.position, a = h.clone(); snd.play('dive'); LC.tween(.7, (t) => { h.lerpVectors(a, V3(1.7, under.BOT - .1, -.5), t); }, null, LC.ease.in); await wait(.3); await black(1, .4); under.through(); under.lock = null; under.minY = -1e9; under.open = true; G.mode = 'under'; G.waved = 0; G.himT = 1.2; drops(); snd.zone = 5; snd.play('zone', 5); ui.big(LC.zones[5].name, pick(T.hatch.sky), 2.4); await black(0, .6); };

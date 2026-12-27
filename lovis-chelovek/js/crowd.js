@@ -3,19 +3,19 @@
 (function () {
   'use strict';
   const LC = window.LC, v = new THREE.Vector3();
-  const SKIP = /^(arm|fore|f1|f2|it|lip|mouth|eye|lid|brow)/;
+  const SKIP = /^(arm|fore|f1|f2|it|lip|mouth|eye|lid|brow)/, TINY = /^(f1|f2|lip|mouth|eye|lid|brow)/;
 
   /* один раз на человека: меряем, что наросло на каждой кости */
-  function fit(p) {
+  function fit(p, skip) {
     const m = p.mesh, g = m.geometry.attributes, P = g.position, J = g.skinIndex, W = g.skinWeight, B = m.skeleton.bones, I = m.skeleton.boneInverses, X = B.map(() => [9, 9, 9, -9, -9, -9, 0]), out = [], st = P.count > 6000 ? 3 : 2;
     for (let i = 0; i < P.count; i += st) { let k = 0, w = -1; for (let q = 0; q < 4; q++) { const c = W.getComponent(i, q); if (c > w) { w = c; k = J.getComponent(i, q); } } const b = X[k]; v.fromBufferAttribute(P, i).applyMatrix4(I[k]); for (let a = 0; a < 3; a++) { const c = v.getComponent(a); if (c < b[a]) b[a] = c; if (c > b[a + 3]) b[a + 3] = c; } b[6]++; }
-    B.forEach((bone, i) => { const b = X[i]; if (b[6] < 14 || SKIP.test(bone.name || '')) return; const d = [0, 1, 2].map((a) => [b[a + 3] - b[a], a]).sort((x, y) => y[0] - x[0]), r = .47 * Math.sqrt(d[1][0] * d[2][0]); if (r < .035) return; const n = Math.max(1, Math.min(4, Math.round(d[0][0] / r * .52))), ax = d[0][1], lo = b[ax] + r, hi = b[ax + 3] - r;
+    B.forEach((bone, i) => { const b = X[i]; if (b[6] < 14 || skip.test(bone.name || '')) return; const d = [0, 1, 2].map((a) => [b[a + 3] - b[a], a]).sort((x, y) => y[0] - x[0]), r = .47 * Math.sqrt(d[1][0] * d[2][0]); if (r < .035) return; const n = Math.max(1, Math.min(4, Math.round(d[0][0] / r * .52))), ax = d[0][1], lo = b[ax] + r, hi = b[ax + 3] - r;
       for (let q = 0; q < n; q++) { const c = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2]; if (n > 1) c[ax] = lo + (hi - lo) * q / (n - 1); out.push({ bone, c, l: r, name: bone.name || '', x: 0, y: 0, z: 0, r: 0 }); } });
     return out;
   }
-  /* шары в мире, по свежим костям */
-  LC.blobs = function (p) {
-    const L = p.balls || (p.balls = fit(p)); for (const s of L) { const e = s.bone.matrixWorld.elements, c = s.c; s.x = e[0] * c[0] + e[4] * c[1] + e[8] * c[2] + e[12]; s.y = e[1] * c[0] + e[5] * c[1] + e[9] * c[2] + e[13]; s.z = e[2] * c[0] + e[6] * c[1] + e[10] * c[2] + e[14]; s.r = s.l * Math.hypot(e[0], e[1], e[2]); } return L;
+  /* шары в мире, по свежим костям. all — вместе с руками и тем, что в руках */
+  LC.blobs = function (p, all) {
+    const L = all ? p.ballsAll || (p.ballsAll = fit(p, TINY)) : p.balls || (p.balls = fit(p, SKIP)); for (const s of L) { const e = s.bone.matrixWorld.elements, c = s.c; s.x = e[0] * c[0] + e[4] * c[1] + e[8] * c[2] + e[12]; s.y = e[1] * c[0] + e[5] * c[1] + e[9] * c[2] + e[13]; s.z = e[2] * c[0] + e[6] * c[1] + e[10] * c[2] + e[14]; s.r = s.l * Math.hypot(e[0], e[1], e[2]); } return L;
   };
   LC.shove = function (L, x, y, z) { for (const s of L) { s.x += x; s.y += y; s.z += z; } };
   /* насколько двое зашли друг в друга; n — куда двигать второго */

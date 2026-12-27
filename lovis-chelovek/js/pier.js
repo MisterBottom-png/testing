@@ -465,7 +465,7 @@ float bigMan(vec2 p, float t){
     /* человек висит перед лицом: катушку вниз, чтобы не закрывала его */
     rod.low = damp(rod.low, rod.show ? 1 : 0, 6, dt || 1 / 60);
     const k = rod.hold = damp(rod.hold || 0, rod.both ? 1 : 0, 10, dt || 1 / 60), nar = pier.cam.aspect < 1;
-    const g = pier.rig, sw = rod.swing, wl = nar ? .35 + .64 * clamp(pier.cam.aspect - .46, 0, .5) : 0, w = nar ? lerp(.15 + .02 * k, wl, rod.low) : .26, B = vA.set(w + rod.lean * .05, 1.26 + rod.lift * .16 + pier.bob - rod.down * .7 - rod.low * (nar ? .3 : .06) - k * (nar ? .23 : .1), -.26 + sw * -.05);
+    const g = pier.rig, sw = rod.swing, wl = nar ? .35 + .95 * clamp(pier.cam.aspect - .46, 0, .5) : 0, w = nar ? lerp(.15 + .02 * k, wl, rod.low) : .26, B = vA.set(w + rod.lean * .05, 1.26 + rod.lift * .16 + pier.bob - rod.down * .7 - rod.low * (nar ? .3 : .06) - k * (nar ? .23 : .1), -.26 + sw * -.05);
     const pit = .42 + rod.lift * .55 - sw * .85, yaw = (nar ? lerp(.18, Math.asin(clamp((wl + .05) / 1.27, 0, .6)), rod.low) : .07) - rod.lean * .55, L = 2.25, aw = smooth(.42, .7, -look.pitch) * (1 - smooth(0, .35, look.yaw)), D = vB.set(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit));
     /* смотрим под ноги — удочку отводим в сторону, чтобы рукав не лежал поперёк экрана */
     if (aw > 0) { B.x -= 1.5 * aw; B.z -= 1.1 * aw; B.y -= .35 * aw; }

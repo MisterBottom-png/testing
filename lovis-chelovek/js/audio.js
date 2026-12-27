@@ -53,7 +53,7 @@
     bubble: (t) => bub(t, .05),
     notice: (t) => { tone(420, 520, t, .07, .09, 'triangle', { lp: 1400 }); tone(560, 690, t + .09, .09, .09, 'triangle', { lp: 1500 }); },
     love: (t) => { [76, 80, 83].forEach((n, i) => box(n, t + i * .07, .1, 0, dry)); },
-    sniff: (t) => { for (let i = 0; i < 2; i++) noise(t + i * .17, .11, .09, 900, 2300, { q: 2.2, a: .05 }); },
+    sniff: (t) => { for (let i = 0; i < 2; i++) noise(t + i * .17, .11, .2, 900, 2300, { q: 2.2, a: .05 }); },
     scare: (t) => { tone(760, 1350, t, .08, .14, 'square', { lp: 1700 }); tone(1300, 420, t + .08, .24, .13, 'square', { lp: 1700 }); },
     nope: (t) => { tone(230, 210, t, .1, .15, 'sawtooth', { lp: 700 }); tone(185, 165, t + .14, .15, .15, 'sawtooth', { lp: 650 }); },
     lunge: (t) => { tone(160, 520, t, .16, .16, 'triangle'); },
@@ -86,8 +86,8 @@
     thud: (t) => { tone(95, 45, t, .2, .5, 'sine'); noise(t, .08, .15, 400, 150, { type: 'lowpass' }); },
     /* резинка, буквы, лбом об дверцу, скрип ткани. k — насколько сильно */
     boing: (t, k) => { k = k === undefined ? .6 : k; const f = rr(150, 190) * (1 + k * .4), v = .1 + .16 * k; for (let i = 0; i < 4; i++) tone(f * (i % 2 ? 1.5 : .9), f * (i % 2 ? .9 : 1.5), t + i * .075, .085, v * Math.pow(.62, i), 'triangle', { lp: 1500 }); tone(f * 2.1, f * 1.2, t, .34, .05 + .06 * k, 'sawtooth', { lp: 900 }); },
-    tok: (t, k) => { k = k === undefined ? .6 : k; tone(rr(300, 420), 150, t, .05, .1 + .2 * k, 'sine'); noise(t, .025, .05 + .1 * k, 900, 400, { type: 'lowpass' }); },
-    bonk: (t, k) => { k = k === undefined ? .6 : k; tone(rr(190, 230), 85, t, .12, .2 + .25 * k, 'sine'); noise(t, .04, .16, 700, 250, { type: 'lowpass' }); },
+    tok: (t, k) => { k = k === undefined ? .6 : Math.min(1, k); tone(rr(300, 420), 150, t, .05, .1 + .2 * k, 'sine'); noise(t, .025, .05 + .1 * k, 900, 400, { type: 'lowpass' }); },
+    bonk: (t, k) => { k = k === undefined ? .6 : Math.min(1, k); tone(rr(190, 230), 85, t, .12, .2 + .25 * k, 'sine'); noise(t, .04, .16, 700, 250, { type: 'lowpass' }); },
     creak: (t) => { const f = rr(210, 330); tone(f, f * 1.28, t, .1, .05, 'sawtooth', { lp: 760 }); noise(t, .09, .05, 900, 1500, { q: 4 }); },
     static: (t) => { for (let i = 0; i < 5; i++) noise(t + i * .05, .04, .1, rr(1200, 3600), rr(900, 3000), { q: 1.5 }); tone(rr(700, 1400), rr(500, 1900), t, .22, .025, 'sine'); }
   };

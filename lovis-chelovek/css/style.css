@@ -62,7 +62,8 @@ img { display: block; -webkit-user-drag: none; }
 #dock:not(.away) ~ #hint { bottom: calc(172px + var(--b)); }
 #hint.high { bottom: auto !important; top: calc(150px + var(--t)); }
 #hint.top { top: calc(70px + var(--t)) !important; }
-#toasts { left: calc(var(--free, 100%) / 2); translate: -50% 0; top: calc(66px + var(--t)); display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(94vw, 520px); max-width: calc(var(--free, 100%) - 12px); }
+#toasts { transition: top .3s steps(4); left: calc(var(--free, 100%) / 2); translate: -50% 0; top: calc(66px + var(--t)); display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(94vw, 520px); max-width: calc(var(--free, 100%) - 12px); }
+#ui:has(#deep) #toasts { top: calc(86px + var(--t)); } #ui:has(#deep):has(#big) #toasts { top: calc(17vh + var(--t) + 104px); }
 .toast { display: flex; align-items: center; gap: 9px; color: var(--k, var(--ink)); padding: 8px 18px 11px 12px; font-size: 16px; font-weight: 600; max-width: 100%; animation: in .3s steps(5); }
 .toast img { width: 44px; height: 44px; flex: none; margin: -3px 0; }
 .toast span:only-child { flex: 1; padding-left: 6px; text-align: center; }
@@ -90,6 +91,7 @@ img { display: block; -webkit-user-drag: none; }
 #deep .head { white-space: nowrap; font-size: 38px; font-variant-numeric: tabular-nums; }
 #deep span { display: block; font-size: 14px; font-weight: 600; margin-top: 2px; }
 #up { left: 50%; translate: -50% 0; width: max-content; max-width: 96vw; bottom: calc(16px + var(--b)); display: flex; gap: 10px; }
+#up.low { bottom: calc(34px + var(--b)); } #up.mid { bottom: calc(200px + var(--b)); }
 /* жать можно куда угодно, а кружок стоит сбоку, чтобы было видно, кто клюнул */
 #tap { inset: 0; display: grid; place-items: end center; padding-bottom: calc(5vh + var(--b)); pointer-events: auto; width: 100%; }
 @media (min-aspect-ratio: 1/1) { #tap { place-items: center end; padding: 0 calc(9vw + var(--r)) 0 0; } }
@@ -183,6 +185,7 @@ img { display: block; -webkit-user-drag: none; }
 #title .links { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 6px; } #title .links.lone { min-height: 10px; }
 #title .go { min-height: 74px; padding: 10px min(44px, 6.4vw) 15px; } #title .go .head { font-size: min(29px, 7.2vw); white-space: nowrap; }
 /* на широком экране человек висит посередине, поэтому надпись и кнопка стоят слева */
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) { #title { gap: 6px; padding-bottom: calc(8px + var(--b)); } #title .go { min-height: 66px; } #title p { position: absolute; top: calc(var(--tb, 200px) + 21px); left: 50%; translate: -50% 0; width: max-content; font-size: 16px; } }
 @media (min-aspect-ratio: 1/1) { #title { align-items: flex-start; text-align: left; padding-left: max(5vw, calc(16px + env(safe-area-inset-left, 0px))); } #title p { max-width: 17em; } }
 .link { pointer-events: auto; min-height: 44px; padding: 8px 16px; color: #fff4d8; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 2px 0 rgba(43, 26, 30, .8); }
 #load { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: radial-gradient(120% 90% at 50% 20%, #6d3f5c, var(--plum2) 75%); color: #ffeecb; transition: opacity .5s; }
@@ -207,6 +210,7 @@ img { display: block; -webkit-user-drag: none; }
   #hint, #dock:not(.away) ~ #hint { bottom: calc(118px + var(--b)); } #hint.high { top: 130px; } .say { font-size: 17px; max-width: 320px; } .say.dim { font-size: 15px; } #title { padding-bottom: 5vh; } .cards { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 }
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) { @keyframes slide { from { transform: translateX(105%); } } }
-@media (max-height: 480px) { #hint.top { top: calc(9px + var(--t)) !important; } #hint, #dock:not(.away) ~ #hint { bottom: 92px; font-size: 16px; padding: 6px 16px 9px; } .go { min-height: 58px; } .nav { min-height: 60px; } .nav img { width: 36px; height: 36px; } .bait { width: 84px; height: 60px; } .bait img { width: 36px; height: 36px; } #big { padding-top: 76px; } #big .head { font-size: 40px; } .tabs .btn { padding: 6px 4px 9px; font-size: 14px; } #card { max-height: calc(100% - 44px); display: flex; flex-direction: column; } #card .about { flex: 0 1 auto; min-height: 2.5em; overflow: auto; } #tip { position: static; margin: 0 0 8px; font-size: 15px; } }
+@media (max-height: 480px) and (min-width: 600px) { #ui:not(.split) #toasts { top: calc(9px + var(--t)); left: calc(50% + 66px); width: calc(100% - 330px); } #ui:has(#deep) #toasts, #ui:has(#deep):has(#big) #toasts { top: calc(12px + var(--t)); left: calc(12px + var(--l)); translate: none; align-items: flex-start; width: calc(50% - 110px); } }
+@media (max-height: 480px) { #up.mid { bottom: calc(100px + var(--b)); } #hint.top { top: calc(9px + var(--t)) !important; } #hint, #dock:not(.away) ~ #hint { bottom: 92px; font-size: 16px; padding: 6px 16px 9px; } .go { min-height: 58px; } .nav { min-height: 60px; } .nav img { width: 36px; height: 36px; } .bait { width: 84px; height: 60px; } .bait img { width: 36px; height: 36px; } #big { padding-top: 76px; } #big .head { font-size: 40px; } .tabs .btn { padding: 6px 4px 9px; font-size: 14px; } #card { max-height: calc(100% - 44px); display: flex; flex-direction: column; } #card .about { flex: 0 1 auto; min-height: 2.5em; overflow: auto; } #tip { position: static; margin: 0 0 8px; font-size: 15px; } }
 @media (max-width: 350px) { .chip { font-size: 16px; padding-right: 10px; } .chip img { width: 30px; height: 30px; } .nav { letter-spacing: -.03em; min-width: 52px; } .row > img, .row .pic { width: 58px; height: 58px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
