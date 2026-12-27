@@ -61,7 +61,7 @@ img { display: block; -webkit-user-drag: none; }
 #hint { left: 50%; bottom: calc(108px + var(--b)); transform: translateX(-50%); width: max-content; max-width: min(88vw, 460px); padding: 10px 20px 13px; text-align: center; font-size: 18px; font-weight: 600; }
 #dock:not(.away) ~ #hint { bottom: calc(172px + var(--b)); }
 #hint.high { bottom: auto !important; top: calc(150px + var(--t)); }
-#toasts { left: 50%; transform: translateX(-50%); top: calc(66px + var(--t)); display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(94vw, 520px); }
+#toasts { left: calc(var(--free, 100%) / 2); transform: translateX(-50%); top: calc(66px + var(--t)); display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(94vw, 520px); max-width: calc(var(--free, 100%) - 12px); }
 .toast { display: flex; align-items: center; gap: 9px; color: var(--k, var(--ink)); padding: 8px 18px 11px 12px; font-size: 16px; font-weight: 600; max-width: 100%; animation: in .3s steps(5); }
 .toast img { width: 44px; height: 44px; flex: none; margin: -3px 0; }
 .toast span:only-child { flex: 1; padding-left: 6px; text-align: center; }
@@ -77,6 +77,7 @@ img { display: block; -webkit-user-drag: none; }
 #talk { inset: 0; }
 .say { position: absolute; left: 0; top: 0; width: max-content; max-width: min(62vw, 270px); padding: 8px 14px 10px; background: var(--paper); border-radius: 20px 24px 19px 26px / 22px 19px 25px 20px; font-size: 15px; font-weight: 600; line-height: 1.22; text-align: center; box-shadow: inset 0 -4px 3px rgba(120, 70, 30, .16), 0 3px 0 rgba(43, 26, 30, .35); will-change: transform; }
 .say i { position: absolute; left: 50%; bottom: -9px; width: 18px; height: 18px; margin-left: -9px; background: inherit; border-radius: 2px 8px 5px 8px; transform: rotate(45deg) skew(12deg, 12deg); }
+.say.flip i { top: -9px; bottom: auto; }
 .say b { position: relative; display: block; font-weight: inherit; animation: in .22s steps(4); }
 .say.dim { background: #e9dcc0; font-size: 13px; font-weight: 500; opacity: .93; padding: 5px 11px 7px; }
 .say.big { font-size: 18px; max-width: min(76vw, 330px); }
@@ -84,7 +85,7 @@ img { display: block; -webkit-user-drag: none; }
 
 /* ----------------------------- под водой ----------------------------- */
 #deep { left: 50%; transform: translateX(-50%); top: calc(10px + var(--t)); text-align: center; color: #fff6dc; text-shadow: 0 2px 0 rgba(20, 20, 30, .6), 0 0 14px rgba(10, 20, 30, .6); }
-#deep .head { font-size: 38px; font-variant-numeric: tabular-nums; }
+#deep .head { white-space: nowrap; font-size: 38px; font-variant-numeric: tabular-nums; }
 #deep span { display: block; font-size: 14px; font-weight: 600; margin-top: 2px; }
 #up { left: 50%; transform: translateX(-50%); width: max-content; max-width: 96vw; bottom: calc(16px + var(--b)); display: flex; gap: 10px; }
 /* жать можно куда угодно, а кружок стоит сбоку, чтобы было видно, кто клюнул */
@@ -146,7 +147,8 @@ img { display: block; -webkit-user-drag: none; }
 #card .about { font-size: 15px; line-height: 1.28; margin-bottom: 10px; }
 #card .acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 #card .acts .btn { padding: 8px 5px 11px; min-height: 62px; font-size: 16px; }
-#card .stamp { position: absolute; right: 12px; top: -25px; background: var(--dough); font-size: 17px; }
+#card .stamp { position: absolute; right: 12px; top: -25px; background: var(--dough); font-size: 17px; display: flex; align-items: center; gap: 8px; }
+#tip { position: absolute; left: 6px; right: 6px; bottom: calc(100% + 32px); padding: 9px 16px 12px; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.25; animation: rise .3s steps(5); }
 
 /* записка и вопросы */
 .veil { inset: 0; display: grid; place-items: center; padding: calc(16px + var(--t)) 16px calc(16px + var(--b)); pointer-events: auto; background: rgba(30, 12, 24, .45); overflow: auto; }
@@ -176,7 +178,7 @@ img { display: block; -webkit-user-drag: none; }
 /* заставка и загрузка */
 #title { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 16px calc(26px + var(--b)); gap: 12px; text-align: center; }
 #title p { padding: 6px 16px 9px; background: var(--paper); border-radius: 5px 9px 4px 11px / 9px 5px 11px 4px; transform: rotate(-1.6deg); box-shadow: 0 3px 0 rgba(43, 26, 30, .35); font-size: 18px; font-weight: 700; max-width: 21em; }
-#title .go { min-height: 74px; padding: 10px 44px 15px; }
+#title .go { min-height: 74px; padding: 10px min(44px, 6.4vw) 15px; } #title .go .head { font-size: min(29px, 7.2vw); white-space: nowrap; }
 /* на широком экране человек висит посередине, поэтому надпись и кнопка стоят слева */
 @media (min-aspect-ratio: 1/1) { #title { align-items: flex-start; text-align: left; padding-left: max(5vw, calc(16px + env(safe-area-inset-left, 0px))); } #title p { max-width: 17em; } }
 .link { pointer-events: auto; min-height: 44px; padding: 8px 16px; color: #fff4d8; font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-shadow: 0 2px 0 rgba(43, 26, 30, .8); }
@@ -202,6 +204,6 @@ img { display: block; -webkit-user-drag: none; }
   #hint, #dock:not(.away) ~ #hint { bottom: calc(118px + var(--b)); } #hint.high { top: 130px; } .say { font-size: 17px; max-width: 320px; } .say.dim { font-size: 15px; } #title { padding-bottom: 5vh; } .cards { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 }
 @media (min-width: 760px) and (min-aspect-ratio: 1/1) { @keyframes slide { from { transform: translateX(105%); } } }
-@media (max-height: 480px) { #hint, #dock:not(.away) ~ #hint { bottom: 92px; font-size: 16px; padding: 6px 16px 9px; } .go { min-height: 58px; } .nav { min-height: 60px; } .nav img { width: 36px; height: 36px; } #big { padding-top: 64px; } #card { max-height: calc(100% - 16px); overflow: auto; } #card .stamp { top: 6px; } }
+@media (max-height: 480px) { #hint, #dock:not(.away) ~ #hint { bottom: 92px; font-size: 16px; padding: 6px 16px 9px; } .go { min-height: 58px; } .nav { min-height: 60px; } .nav img { width: 36px; height: 36px; } #big { padding-top: 76px; } #big .head { font-size: 40px; } .tabs .btn { padding: 6px 4px 9px; font-size: 14px; } #card { max-height: calc(100% - 16px); overflow: auto; } #card .stamp { top: 6px; } #tip { position: static; margin: 0 0 8px; font-size: 15px; } }
 @media (max-width: 350px) { .chip { font-size: 16px; padding-right: 10px; } .chip img { width: 30px; height: 30px; } .nav { letter-spacing: -.03em; min-width: 52px; } .row > img, .row .pic { width: 58px; height: 58px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }

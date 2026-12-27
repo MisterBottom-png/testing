@@ -170,7 +170,7 @@
   room.update = function (dt) {
     const c = room.cam, T = LC.time.t, L = room.L; room.idle += dt; room.quiet -= dt; if (room.queue.length && (room.qt = (room.qt || 0) - dt) < 0) { room.qt = LC.lowEnd ? .22 : .13; room.one(); }
     room.x = damp(room.x, room.tx, 7, dt); let x = room.x, y = room.cy, D = room.D; const g = room.pick; room.zoom = damp(room.zoom, g ? 1 : 0, 4.5, dt);
-    if (g) { room.zx = g.x; room.zy = g.y; room.zz = g.z; room.zh = g.h; } if (room.zoom > .01 && room.zh) { const p = c.aspect < 1, d = (room.zh * (p ? 1.25 : 1.05)) / Math.tan(c.fov * Math.PI / 360) + room.zz; x = lerp(x, room.zx + (p ? 0 : room.zh * .75), room.zoom); y = lerp(y, room.zy - room.zh * (p ? .5 : .05), room.zoom); D = lerp(D, Math.max(.7, d), room.zoom); }
+    if (g) { room.zx = g.x; room.zy = g.y; room.zz = g.z; room.zh = g.h; } if (room.zoom > .01 && room.zh) { const p = c.aspect < 1, low = !p && LC.game.h < 480, d = (room.zh * (p ? 1.35 : low ? 1.2 : 1.05)) / Math.tan(c.fov * Math.PI / 360) + room.zz; x = lerp(x, room.zx + (p ? 0 : room.zh * .75), room.zoom); y = lerp(y, room.zy + room.zh * (p ? -.36 : low ? .1 : -.05), room.zoom); D = lerp(D, Math.max(.7, d), room.zoom); }
     c.position.set(x + Math.sin(T * .5) * .02, y + Math.sin(T * .8) * .02, D); c.rotation.set(.004 * Math.sin(T * .7), .006 * Math.sin(T * .4), .004 * Math.sin(T * .43));
     /* отражение едет вместе с тобой, но чуть отстаёт */
     const k = room.me.userData.k || 1; room.me.position.set(damp(room.me.position.x, x * .5 + (c.aspect < 1 ? 0 : -room.vw * .28), 3, dt), y - k * (c.aspect < 1 ? .5 : .8), .06); room.glassMat.opacity = (room.night ? .22 : .13) * (1 - room.zoom); room.me.visible = room.glassMat.opacity > .01;

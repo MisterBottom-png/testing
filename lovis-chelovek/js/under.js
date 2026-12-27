@@ -9,7 +9,7 @@
   /* ------------------------------------------------------------------ */
   /* Глубина в метрах и высота в сцене                                    */
   /* ------------------------------------------------------------------ */
-  const ZH = 18, DEP = [0, 20, 60, 150, 400, 666], BOT = -90, SKYH = 108;
+  const ZH = 18, DEP = [0, 20, 60, 150, 400, 666], BOT = -90, SKYH = 108, HOLE = BOT - 1.93; /* HOLE — низ «неба» под люком */
   under.BOT = BOT; under.ZH = ZH;
   under.depthOf = (y) => { const q = Math.max(0, -y); if (q >= 90) return 666 + (q - 90) * 6000 / SKYH; const i = Math.floor(q / ZH); return lerp(DEP[i], DEP[i + 1], q / ZH - i); };
   under.yOf = (d) => { if (d >= 666) return BOT - (d - 666) * SKYH / 6000; for (let i = 0; i < 5; i++) if (d <= DEP[i + 1]) return -(i + (d - DEP[i]) / (DEP[i + 1] - DEP[i])) * ZH; return BOT; };
@@ -101,9 +101,11 @@
   function otherPier(sc, r, g) {
     const y = BOT - 7.2, z = -1.9, wood = LC.marble('#8a5f42', '#6d4630', 3); sc.add(S.box(40, .6, 14, .2, 10), { at: [0, BOT - 1.6, -4], color: LC.marble('#9fd8dc', '#6fb8c4', .5), lump: .16, freq: .5 });
     for (let i = 0; i < 9; i++) sc.add(S.plank(2.6, .08, .22, .03, 5), { at: [2.6, y, z - 1.0 + i * .235], color: wood }); for (const x of [1.5, 3.7]) sc.add(S.tube([[x, y - .1, z + .7], [x, y + 3, z + .7], [x, BOT, z + .7]], .11, { radial: 9, segs: 9 }), { color: wood });
+    for (const x of [1.5, 3.7]) sc.add(S.torus(.19, .055, 22, 8), { at: [x, HOLE, z + .7], color: '#eefaf4', lump: .03, freq: 5 });
     const bx = [3.2, y - .16, z + .3]; sc.add(S.box(.4, .3, .34, .03, 2), { at: bx, color: '#7a4a34' });
     const q = LC.Q; LC.Q = .8; const p = under.him = new LC.Person({ sp: 'you', seed: 3, v: '' }); LC.Q = q; p.k *= 1.45; p.mesh.scale.setScalar(p.k); p.feet(); p.setPose('sit'); p.root.position.set(2.35, y - .04, z + .72); p.root.rotation.set(0, -.55, Math.PI); g.add(p.root); p.step(0);
     const rod = new LC.Sculpt(1311, { lump: .003 }); rod.add(S.tube([[0, 0, 0], [-.5, -.42, .35], [-1.35, -.66, .85]], [.03, .02, .008], { radial: 7, segs: 10 }), { color: wood }); const m = rod.mesh(LC.mat.still, { ao: 0 }); m.position.set(2.2, y - .42, z + 1.0); g.add(m); under.himTip = V3(.85, y - 1.08, z + 1.85);
+    const ho = new LC.Sculpt(1312, { lump: .02, freq: 7 }); ho.add(S.torus(.13, .045, 20, 8), { color: '#eefaf4' }); const hm = under.hole = ho.mesh(LC.mat.still, { ao: 0 }); hm.castShadow = false; hm.position.y = HOLE; g.add(hm);
     void r;
   }
 
@@ -188,7 +190,7 @@
       const p = this.p, sp = this.sp, v = Math.hypot(this.vx, this.vy), close = this.st === 'sniff' || this.st === 'notice' || this.st === 'lunge' || this.st === 'gift' || (this.st === 'come' && Math.abs(under.hook.position.x - this.x) < .9);
       let yw = this.yaw, tx = this.tilt0();
       if (close) { const d = under.hook.position.x - this.x; yw = (d > 0 ? 1 : -1) * .85; if (tx > 0) tx = .3; else if (tx < 0) tx = -.25; } else if (this.sp.stare) { yw = .12 * this.side; } else if (v > .04) { yw = Math.atan2(this.vx, .28) * (sp.tilt < 0 ? -1 : 1); if (tx > 0) tx -= Math.asin(clamp(this.vy / Math.max(v, .15), -1, 1)) * .8; } else yw = this.yaw * .96;
-      this.yaw += LC.angDiff(this.yaw, yw) * a; this.tx += (tx - this.tx) * a; const flip = (sp.tilt === 2) !== (under.zoneAt(this.y) === 5);
+      this.yaw += LC.angDiff(this.yaw, yw) * a; this.tx += (tx - this.tx) * a; const flip = this.down = (sp.tilt === 2) !== (under.zoneAt(this.y) === 5); /* вверх ногами */
       p.root.position.set(this.x, this.y + .02 * Math.sin(LC.time.sm * 1.9 + this.id), this.z); p.root.rotation.set(0, this.yaw, 0); p.tilt.rotation.set(this.tx, 0, flip ? Math.PI : .05 * Math.sin(LC.time.sm * .9 + this.id));
     }
     head(v) { const p = this.p, b = p.b.head || p.b.neck || p.b.hips; if (b) { b.getWorldPosition(v); v.y += this.h * .16; } else v.set(this.x, this.y + this.h * .4, this.z); return v; }
@@ -325,7 +327,8 @@
     if (p.y < under.minY) { p.y = under.minY; if (under.vy < -.3 && under.endT <= 0) { under.endT = 6; LC.emit('lineEnd', under.depthOf(under.minY - .1)); } under.vy = Math.max(0, under.vy); } under.endT -= dt;
     under.hv = Math.hypot(under.vx, under.vy); const jerk = Math.hypot(under.vx - ox, under.vy - oy) / Math.max(dt, 1e-3); under.shock = damp(under.shock, under.hv + Math.min(2, jerk * .035), 9, dt); under.calm = under.hv < .9;
     under.swing = damp(under.swing, clamp(-under.vx * .16, -.6, .6), 4, dt); h.rotation.set(.06 * Math.sin(T.t * 1.3), .35 * Math.sin(T.t * .55), under.swing + .05 * Math.sin(T.t * 1.7));
-    const tx = p.x + under.vx * .28, sx = -under.vx * .22; void tx; under.line.set((t) => { const q = 1 - t; return [p.x - under.swing * .36 * (1 - q) + sx * q * q * 3 + .05 * Math.sin(q * 4 + T.t * 1.4) * q, p.y + .36 + q * 9, -.002 - q * .4]; }, () => .0085);
+    const tx = p.x + under.vx * .28, sx = -under.vx * .22; void tx; const lineAt = (t) => { const q = 1 - t; return [p.x - under.swing * .36 * (1 - q) + sx * q * q * 3 + .05 * Math.sin(q * 4 + T.t * 1.4) * q, p.y + .36 + q * 9, -.002 - q * .4]; }; under.line.set(lineAt, () => .0085);
+    if (under.hole) { const q = (HOLE - p.y - .36) / 9, a = lineAt(1 - clamp(q, 0, 1)); under.hole.visible = q > 0 && q < 1; under.hole.position.set(a[0], HOLE, a[2]); }
     /* камера */
     const z = under.zoom, b = under.biter; let cx = p.x * .92, cy = p.y - .3 + clamp(under.vy * .16, -.9, .5), D = under.D; if (b && z > 0) { cx = lerp(cx, b.x, z); cy = lerp(cy, b.y + b.h * .18, z); D = lerp(D, 2.0 + b.h * 1.15, z); } if (under.view) { cx = under.view.x; cy = under.view.y; D = under.view.d; }
     const k = z > 0 || under.view ? 5 : 4.2; c.position.x = damp(c.position.x, cx, k, dt); c.position.y = damp(c.position.y, cy, k, dt); c.position.z = damp(c.position.z, D, k, dt); under.cz = c.position.z;

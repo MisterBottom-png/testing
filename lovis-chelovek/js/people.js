@@ -431,6 +431,7 @@
       const built = sp.build ? sp.build(rec, info.seed) : buildHuman(rec, info.seed);
       void g;
       this.built = built; this.rig = built.rig; this.b = built.rig.by; this.m = built.m; this.height = built.height; this.hook = built.hook;
+      { const b = this.b.head || this.b.neck || this.b.hips; let y = 0; for (let o = b; o && o.isBone; o = o.parent) y += o.position.y; this.up = built.height - y; } /* от шеи до макушки, пока он стоит ровно */
       const V = info.v ? LC.variants[info.v] : null;
       this.mesh = LC.skinnedMesh(built.geo, built.rig, V && V.tint ? LC.mat.gold : V && V.ghost ? LC.mat.ghost : LC.mat.live);
       this.root = new THREE.Group();        /* место и поворот */
@@ -447,6 +448,10 @@
     pivot(p) { this.mesh.position.set(-p[0] * this.k, -p[1] * this.k, -p[2] * this.k); return this; }
     center() { return this.pivot([0, this.height * .5, 0]); }
     feet() { return this.pivot([0, 0, 0]); }
+    /* где сейчас макушка, даже если он кувыркается */
+    crown(v) { const b = this.b.head || this.b.neck || this.b.hips; if (!b) return this.root.getWorldPosition(v); b.updateWorldMatrix(true, false); return v.set(0, this.up, 0).applyMatrix4(b.matrixWorld); }
+    /* куда вешать пузырь с речью: над головой, а у перевёрнутого — под ней */
+    over(v, down) { const b = this.b.head || this.b.neck || this.b.hips, r = this.height * this.k * .16; this.crown(v); if (b) { const e = b.matrixWorld.elements; v.x = (v.x + e[12]) / 2; v.y = down ? Math.min(v.y, e[13] - r) : Math.max(v.y, e[13] + r); } return v; }
     setPose(n, power) { this.pose = n; this.power = power; return this; }
     look(x, y) { this.gazeX = clamp(x, -1, 1); this.gazeY = clamp(y, -1, 1); }
     /* один кукольный кадр */
