@@ -278,7 +278,7 @@
     if (q.sp.school && !q.boss) under.follow = { b: q, n: 1 + Math.floor(r01() * 3) }; L.push(q);
   }
   under.fits = (info, z) => { const s = LC.species[info.sp]; return s.zone === z || (z === 5 && s.zone >= 2); };
-  under.mate = (info) => ({ sp: info.sp, seed: LC.newSeed(), v: '', kg: 3 });
+  under.mate = (info) => LC.mkRec(info.sp, LC.newSeed(), ''); /* попутчик: такой же настоящий, с весом и ценой */
 
   /* пузыри с чешуёй и бутылки с записками */
   class Drop {

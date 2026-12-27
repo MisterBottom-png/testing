@@ -70,7 +70,7 @@
   /* ------------------------------------------------------------------ */
   /* Деньги и совесть                                                     */
   /* ------------------------------------------------------------------ */
-  LC.money = (n, why) => { st.money = Math.max(0, Math.round(st.money + n)); LC.emit('money', n, why); LC.save(); };
+  LC.money = (n, why) => { if (!isFinite(n)) n = 0; st.money = Math.max(0, Math.round(st.money + n)); LC.emit('money', n, why); LC.save(); };
   LC.soul = (n) => { st.soul = Math.max(0, Math.round((st.soul + n) * 10) / 10); LC.emit('soul', n); LC.save(); };
 
   /* запись в альбом; возвращает, что в ней нового */
@@ -159,6 +159,6 @@
     LC.save(); return out;
   };
   LC.toTank = function (r) { if (st.tank.length >= LC.val('tank')) return false; const i = st.bucket.indexOf(r); if (i >= 0) st.bucket.splice(i, 1); LC.nameOf(r); st.tank.push(r); LC.save(); return true; };
-  LC.fromTank = (r) => { const i = st.tank.indexOf(r); if (i >= 0) st.tank.splice(i, 1); LC.save(); };
+  LC.fromTank = (r) => { const i = st.tank.indexOf(r); if (i >= 0) st.tank.splice(i, 1); delete r.in; LC.save(); };
   LC.toBucket = function (r) { if (st.bucket.length >= LC.val('bucket')) return false; LC.nameOf(r); st.bucket.push(r); LC.save(); return true; };
 })();

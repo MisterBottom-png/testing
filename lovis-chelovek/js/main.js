@@ -30,11 +30,13 @@
   function build(i) { if (i >= steps.length) return start(); txt.textContent = say[Math.floor(i / steps.length * say.length)] + '…'; bar.style.width = Math.round((i + 1) / steps.length * 100) + '%'; setTimeout(() => { try { steps[i](); } catch (e) { if (window.console) console.error(e); return fail('Пластилин треснул: ' + e.message + '. Обнови страницу.'); } build(i + 1); }, 16); }
 
   /* ------------------------------ кадры ------------------------------ */
-  let last = 0, slow = 0, fast = 0, n = 0, on = false;
+  let last = 0, slow = 0, fast = 0, n = 0, on = false, oops = 0;
   const frame = LC.frame = function (dt) { LC.timeStep(dt); LC.tweenStep(dt); if (calm.matches) { LC.pier.shake = 0; LC.under.shake = 0; } G.update(dt); if (LC.needShadow) { r.shadowMap.needsUpdate = true; LC.needShadow = false; } G.render(); };
   const busy = () => G.mode === 'under' || G.mode === 'bite' || G.mode === 'reel' || G.mode === 'cast' || G.mode === 'land';
   function loop(now) {
-    requestAnimationFrame(loop); if (!on) return; const ms = now - last; last = now; if (ms <= 0) return; frame(Math.min(.05, ms / 1000)); if (!busy() || LC.studio.queue.length > 40) LC.studio.pump();
+    requestAnimationFrame(loop); if (!on) return; const ms = now - last; last = now; if (ms <= 0) return;
+    try { frame(Math.min(.05, ms / 1000)); oops = 0; } catch (e) { if (!oops && window.console) console.error(e); if (++oops === 40) { LC.save(true); LC.ui.toast('Пластилин заело. Обнови страницу, улов цел.', null, 'plum', 30); } return; }
+    if (!busy() || LC.studio.queue.length > 40) LC.studio.pump();
     /* медленно рисует — рисуем мельче; быстро — обратно крупнее */
     if (ms < 250 && !LC.studio.queue.length && ++n > 40) { const P = LC.post; if (ms > 30) slow++; else if (ms < 19) fast++; if (n > 130) { if (slow > 55 && P.scale > .55) { P.scale = Math.max(.55, P.scale - .13); P.resize(P.w, P.h); } else if (fast > 85 && P.scale < 1) { P.scale = Math.min(1, P.scale + .07); P.resize(P.w, P.h); } n = 41; slow = fast = 0; } }
   }
@@ -44,7 +46,7 @@
 
   /* ------------------------------ управление ------------------------------ */
   let pid = null; const xy = (e) => [e.clientX / W * 2 - 1, 1 - e.clientY / H * 2];
-  cv.addEventListener('pointerdown', (e) => { if (!on || pid !== null) return; pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) { /* бывает */ } if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); if (e.pointerType === 'mouse' && e.button) return; const p = xy(e); G.nx = p[0]; G.ny = p[1]; G.pointer('down', p[0], p[1]); });
+  cv.addEventListener('pointerdown', (e) => { if (!on || pid !== null) return; if (e.pointerType === 'mouse' && e.button) return; pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) { /* бывает */ } if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); const p = xy(e); G.nx = p[0]; G.ny = p[1]; G.pointer('down', p[0], p[1]); });
   cv.addEventListener('pointermove', (e) => { if (e.pointerId === pid) { const p = xy(e); G.pointer('move', p[0], p[1]); } });
   const up = (e) => { if (e.pointerId !== pid) return; pid = null; const p = xy(e); G.pointer('up', p[0], p[1]); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', (e) => e.preventDefault());
   const KEY = { ArrowLeft: 'a', ArrowRight: 'd', ArrowUp: 'w', ArrowDown: 's', KeyA: 'a', KeyD: 'd', KeyW: 'w', KeyS: 's', Space: ' ', Escape: 'Escape' };
