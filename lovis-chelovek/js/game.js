@@ -118,7 +118,7 @@
   G.open = function (what, tab) {
     if (G.mode !== 'pier' && G.mode !== 'panel') return; G.mode = 'panel'; ui.dock(false); ui.hint(null); ui.act(null); ui.hush(); const wide = G.w > G.h, bye = () => { G.mode = 'pier'; pier.lookAt('sea', 4.5); ui.dock(true); ui.sync(); G.afterPanel(); };
     if (what === 'shop') { const s = pier.SPOT.kiosk; pier.lookAt(wide ? { yaw: s.yaw - .34, pitch: s.pitch, x: s.x, z: s.z, fov: .95 } : { yaw: s.yaw, pitch: s.pitch - .3, x: s.x, z: s.z, fov: 1.02 }, 5); ui.shop(tab, bye); if (!G.hiZ || LC.time.t - G.hiZ > 25) { G.hiZ = LC.time.t; LC.after(.55, () => { if (ui.panel && ui.panel.id === 'shop') G.zina(tab === 'sell' && !S().bucket.length ? pick(T.zina.none) : pick(T.zina.hi)); }); } }
-    if (what === 'bucket') { const s = pier.SPOT.bucket; pier.lookAt(wide ? { yaw: s.yaw - .3, pitch: s.pitch, x: s.x, z: s.z, fov: .9 } : { yaw: s.yaw, pitch: s.pitch - .24, x: s.x, z: s.z, fov: .9 }, 5); ui.bucket(bye); }
+    if (what === 'bucket') { const s = pier.bucketSpot(wide ? 1 - Math.min(560, G.w * .54) / G.w : 1); pier.lookAt(wide ? { yaw: s.yaw, pitch: s.pitch, x: s.x, y: s.y, z: s.z, fov: s.fov } : { yaw: s.yaw, pitch: s.pitch - .24, x: s.x, y: s.y, z: s.z, fov: s.fov }, 5); ui.bucket(bye); }
     if (what === 'album') { pier.lookAt({ yaw: -.3, pitch: -.35 }, 4); ui.album(bye, tab); }
     if (what === 'below') { pier.lookAt(wide ? { yaw: -.62, pitch: -.92, fov: .9 } : { yaw: -.32, pitch: -1.2, fov: .95 }, 5); snd.play('gone'); ui.below(bye); LC.after(.7, () => { if (ui.panel && ui.panel.id === 'below') G.belowSay(pick(T.below.hi)); }); }
   };

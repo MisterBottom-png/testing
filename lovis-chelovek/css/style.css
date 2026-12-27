@@ -76,7 +76,7 @@ img { display: block; -webkit-user-drag: none; }
 
 /* ----------------------------- пузыри с речью ----------------------------- */
 #talk { inset: 0; }
-.say { position: absolute; left: 0; top: 0; width: max-content; max-width: min(62vw, 270px); padding: 8px 14px 10px; background: var(--paper); border-radius: 20px 24px 19px 26px / 22px 19px 25px 20px; font-size: 15px; font-weight: 600; line-height: 1.22; text-align: center; box-shadow: inset 0 -4px 3px rgba(120, 70, 30, .16), 0 3px 0 rgba(43, 26, 30, .35); will-change: transform; }
+.say { position: absolute; left: 0; top: 0; width: max-content; min-width: min-content; max-width: min(62vw, 270px); padding: 8px 14px 10px; background: var(--paper); border-radius: 20px 24px 19px 26px / 22px 19px 25px 20px; font-size: 15px; font-weight: 600; line-height: 1.22; text-align: center; box-shadow: inset 0 -4px 3px rgba(120, 70, 30, .16), 0 3px 0 rgba(43, 26, 30, .35); will-change: transform; }
 .say i { position: absolute; left: 50%; bottom: -9px; width: 18px; height: 18px; margin-left: -9px; background: inherit; border-radius: 2px 8px 5px 8px; transform: rotate(45deg) skew(12deg, 12deg); }
 .say.flip i { top: -9px; bottom: auto; }
 .say b { position: relative; display: block; font-weight: inherit; animation: in .22s steps(4); }
@@ -113,7 +113,7 @@ img { display: block; -webkit-user-drag: none; }
 .x { width: 48px; height: 48px; min-height: 48px; padding: 0 0 4px; font-size: 25px; font-weight: 800; }
 .tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px 6px 10px; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-.tabs .btn { flex: 1 0 auto; min-height: 47px; padding: 6px 3px 9px; font-size: clamp(13px, 3.8vw, 15px); --c: #7a4a68; --k: #ffe9c6; position: relative; }
+.tabs .btn { flex: 1 0 auto; min-width: 45px; min-height: 47px; padding: 6px 3px 9px; font-size: clamp(13px, 3.8vw, 15px); --c: #7a4a68; --k: #ffe9c6; position: relative; }
 .tabs .btn.on { --c: var(--mustard); --k: var(--ink); }
 .tabs .dot { top: -7px; right: -3px; min-width: 20px; height: 20px; padding: 0 5px 1px; font-size: 13px; }
 .body { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 6px 6px calc(20px + var(--b)); scrollbar-width: thin; scrollbar-color: #a3789a transparent; }

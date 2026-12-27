@@ -307,7 +307,13 @@ float bigMan(vec2 p, float t){
   function bucketRock(dt) { const b = pier.bucket; b.rotation.x = clamp(rock.x.step(dt), -.3, .3); b.rotation.z = clamp(rock.z.step(dt), -.3, .3); for (const p of b.userData.folk) if (p.jump) p.jump.step(dt); }
   /* В ведре видно только головы. Тело под водой маленькое, а всё, что ниже воды — косы, фата, ящики шкафа, — поджато внутрь: сквозь стенку ничего не торчит */
   const SMALL = .1, soak = (p) => {
-    const m = p.m, hum = m && m.neck, hs = (m && m.hs) || 1, F = p.built.face, cut = hum ? m.headY - .2 * hs : F ? F[1] - F[3] * .28 : p.height * .55, g = p.mesh.geometry, q = g.attributes.position, J = g.attributes.skinIndex, N = p.mesh.skeleton.bones.map((b) => !hum || /^(head|neck|eye|lid|brow|mouth|lips)/.test(b.name)); let R = 0;
+    const m = p.m, many = !!p.b.s0, hum = !many && m && m.neck, hs = (m && m.hs) || 1, F = p.built.face, cut = hum || many ? m.headY - .2 * hs : F ? F[1] - F[3] * .28 : p.height * .55, g = p.mesh.geometry, q = g.attributes.position, J = g.attributes.skinIndex, L = p.mesh.skeleton.bones, N = L.map((b) => !hum || /^(head|neck|eye|lid|brow|mouth|lips)/.test(b.name)); let R = 0;
+    /* очередь: трое сбились в кучку, остальные ждут под водой */
+    if (many) {
+      const at = [[0, .1], [-.39, -.2], [.39, -.24]], id = L.map((b) => +b.name.slice(1) || 0), low = [9, 9, 9, 9, 9]; for (let i = 0; i < q.count; i++) { const b = J.getX(i); if (L[b].name[0] === 'q') low[id[b]] = Math.min(low[id[b]], q.getY(i)); }
+      for (let i = 0; i < q.count; i++) { const n = id[J.getX(i)]; if (n > 2) continue; const y = q.getY(i), c = low[n] - .1, d = c - .03 - y, k = Math.max(.3, 1 / (1 + d * 5)), o = .43 * n, x = q.getX(i), z = q.getZ(i) + o; if (d > 0) q.setXYZ(i, x * k, c - .03 - d * .25, z * k - o); else if (y < c + .5) R = Math.max(R, Math.hypot(x + at[n][0], z + at[n][1])); }
+      for (let n = 1; n < 4; n++) { const a = at[n] || at[2], b = at[n - 1]; p.b['s' + n].userData.rest.set(a[0] - b[0], n < 3 ? low[n - 1] - low[n] : 0, a[1] - b[1]); } q.needsUpdate = true; g.computeVertexNormals(); p.dip = low[0] - .1; p.wideR = R; p.side = []; p.many = 1; return;
+    }
     for (let i = 0; i < q.count; i++) { if (!N[J.getX(i)]) continue; const x = q.getX(i), y = q.getY(i), z = q.getZ(i), d = cut - .03 - y; if (d > 0) { const k = 1 / (1 + d * 5); q.setXYZ(i, x * Math.max(.3, k), cut - .03 - d * .25, z * Math.max(.3, k)); } else if (y < cut + .5) R = Math.max(R, Math.hypot(x, z)); } q.needsUpdate = true; g.computeVertexNormals();
     p.dip = hum ? m.hip + SMALL * (m.neck - .02 - m.hip) + cut - m.neck + .02 : cut; p.wideR = R; p.side = hum ? ['head1', 'head2'].filter((n) => p.b[n]) : [];
   };
@@ -317,7 +323,7 @@ float bigMan(vec2 p, float t){
   pier.bucketStep = (T) => {
     const u = pier.bucket.userData; if (u.todo && u.todo.length && LC.time.frame % 5 === 0) pier.bucketAdd();
     if (Math.abs(look.pitch) < .3 && look.spot !== 'bucket') return;
-    u.folk.forEach((p, i) => { p.root.position.y = BUCK[u.lv].y + .016 + .01 * Math.sin(T * 1.7 + i * 2) + (p.jump ? Math.max(-.05, p.jump.x) : 0); if (p.jump && Math.random() < .008) p.jump.kick(.5); p.look(.5 * Math.sin(T * .3 + i), .5); p.step(T); const b = p.b; if (b.hips && b.neck) { b.hips.scale.setScalar(SMALL); b.neck.scale.setScalar(1 / SMALL); for (const n of p.side) { const h = b[n], a = h.userData.rest, c = b.neck.userData.rest, e = b.head.userData.rest; h.scale.setScalar(1 / SMALL); h.position.set(c.x + (a.x - c.x) / SMALL, c.y + (a.y - c.y) / SMALL, c.z + (a.z - c.z) / SMALL); void e; } } });
+    u.folk.forEach((p, i) => { p.root.position.y = BUCK[u.lv].y + .016 + .01 * Math.sin(T * 1.7 + i * 2) + (p.jump ? Math.max(-.05, p.jump.x) : 0); if (p.jump && Math.random() < .008) p.jump.kick(.5); p.look(.5 * Math.sin(T * .3 + i), .5); p.step(T); const b = p.b; if (p.many) { for (let n = 0; n < 4; n++) b['s' + n].rotation.set(0, 0, 0); b.s3.scale.setScalar(.001); } if (b.hips && b.neck) { b.hips.scale.setScalar(SMALL); b.neck.scale.setScalar(1 / SMALL); for (const n of p.side) { const h = b[n], a = h.userData.rest, c = b.neck.userData.rest, e = b.head.userData.rest; h.scale.setScalar(1 / SMALL); h.position.set(c.x + (a.x - c.x) / SMALL, c.y + (a.y - c.y) / SMALL, c.z + (a.z - c.z) / SMALL); void e; } } });
   };
 
   /* Альбом на ящике, радио у соседа */
@@ -436,7 +442,10 @@ float bigMan(vec2 p, float t){
   };
   /* на узком экране эти двое иначе не влезают */
   const NARROW = { gena: { yaw: -.93, pitch: -.13, x: -.34, z: .3, fov: 1.04 }, album: { yaw: -.95, pitch: -.82, x: .1, z: .4, fov: 1 }, phone: { yaw: 1.5, pitch: -.1, x: .1, z: .28, fov: 1.0 }, isle: { yaw: .25, pitch: .035, fov: .36 } };
-  pier.lookAt = (name, k) => { const s = typeof name === 'string' ? (pier.cam.aspect < 1 && NARROW[name]) || pier.SPOT[name] : name; look.ty = s.yaw; look.tp = s.pitch; look.tx = s.x || 0; look.tz = s.z === undefined ? pier.EYEZ : s.z; look.ty2 = s.y || pier.EYE; look.tfov = s.fov || 1; look.k = k || 4.2; look.spot = typeof name === 'string' ? name : ''; };
+  /* чем больше ведро, тем дальше отходим: влезть должно целиком */
+  const SIZE = [[.3, .4], [.41, .34], [.5, .36], [.62, .54], [.56, .6]];
+  pier.bucketSpot = (v) => { v = v || 1; /* v — сколько ширины экрана видно слева от окна */ const lv = Math.max(0, pier.bucket.userData.lv), a = pier.cam.aspect, nar = a < 1, S = SIZE[lv], b = pier.bucket.position, c = V3(b.x, b.y + S[1] * .55, b.z), d = V3(-.1, pier.EYE, .12).sub(c), k = lv > 1 ? .96 : .86, t = Math.tan(pier.baseFov() * k * Math.PI / 360), l = Math.max(d.length(), S[0] * (v < 1 ? 1.1 : 1.26) / (t * a * v), S[1] * .95 / (t * .7)); d.normalize(); return { yaw: Math.atan2(d.x, d.z) - Math.atan((1 - v) * t * a), pitch: -Math.asin(d.y) - (nar ? .09 : .12), x: c.x + d.x * l, y: c.y + d.y * l, z: c.z + d.z * l, fov: k }; };
+  pier.lookAt = (name, k) => { const s = name === 'bucket' ? pier.bucketSpot() : typeof name === 'string' ? (pier.cam.aspect < 1 && NARROW[name]) || pier.SPOT[name] : name; look.ty = s.yaw; look.tp = s.pitch; look.tx = s.x || 0; look.tz = s.z === undefined ? pier.EYEZ : s.z; look.ty2 = s.y || pier.EYE; look.tfov = s.fov || 1; look.k = k || 4.2; look.spot = typeof name === 'string' ? name : ''; };
   pier.pan = (dx, dy) => { if (!look.free) return; look.ty = clamp(look.ty + dx, -3.1, 3.1); look.tp = clamp(look.tp + dy, -1.0, .75); look.k = 12; look.spot = ''; };
 
   pier.baseFov = () => { const a = pier.cam.aspect; return a < 1 ? lerp(73, 60, sat((a - .45) / .55)) : lerp(56, 50, sat(a - 1)); };
