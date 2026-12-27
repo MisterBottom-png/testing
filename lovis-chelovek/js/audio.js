@@ -3,7 +3,7 @@
   'use strict';
   const LC = window.LC, { clamp, lerp, sat } = LC;
   const A = LC.snd = { ctx: null, muted: false, place: 'pier', depth: 0, tension: 0, crank: 0, ready: false };
-  let C, out, wet, dry, nz, water, amb = {}, creak, musG;
+  let C, out, wet, dry, nz, water, background, amb = {}, creak, musG;
   const R = Math.random, rr = (a, b) => a + (b - a) * R();
 
   /* Включить можно только по нажатию — так требует браузер */
@@ -12,13 +12,14 @@
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { C = A.ctx = new AC(); } catch (e) { return; }
     out = C.createGain(); out.gain.value = A.muted ? 0 : .9; const cp = C.createDynamicsCompressor(); cp.threshold.value = -16; cp.ratio.value = 5; cp.release.value = .18; out.connect(cp); cp.connect(C.destination);
-    water = C.createBiquadFilter(); water.type = 'lowpass'; water.frequency.value = 18000; water.Q.value = .3; water.connect(out); dry = C.createGain(); dry.connect(water);
+    background = C.createGain(); background.connect(out);
+    water = C.createBiquadFilter(); water.type = 'lowpass'; water.frequency.value = 18000; water.Q.value = .3; water.connect(background); dry = C.createGain(); dry.connect(water);
     const len = Math.floor(C.sampleRate * 1.7), ir = C.createBuffer(2, len, C.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / len, 2.6) * (i < 400 ? i / 400 : 1); } const cv = C.createConvolver(); cv.buffer = ir; wet = C.createGain(); wet.gain.value = .5; wet.connect(cv); cv.connect(water);
     nz = C.createBuffer(1, C.sampleRate * 2, C.sampleRate); { const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; }
     musG = C.createGain(); musG.gain.value = .3; musG.connect(dry); musG.connect(wet);
     ambient(); A.ready = true; A.warm(); nextNote = C.currentTime + .3; A.setPlace(A.place); if (C.state === 'suspended') C.resume().catch(() => {});
   };
-  A.mute = (m) => { A.muted = !!m; if (m) { A.hush(); A.rain(false); } if (C) out.gain.setTargetAtTime(m ? 0 : .9, C.currentTime, .05); };
+  A.mute = (m) => { A.muted = !!m; if (m) A.hush(); A.rain(); if (C) out.gain.setTargetAtTime(m ? 0 : .9, C.currentTime, .05); };
   A.sleep = (s) => { if (C) (s ? C.suspend() : C.resume()).catch(() => {}); };
 
   /* ------------------------------ кирпичики ------------------------------ */
@@ -109,6 +110,9 @@
   A.step = function (dt) {
     if (!C || C.state !== 'running') return; const t = C.currentTime, p = A.place, z = A.zone || 0, set = (x, v, k) => x.g.setTargetAtTime(v, t, k || .4); ct += dt;
     if ((cT -= dt) < 0) {
+      /* Голоса идут прямо в out. Приглушаем дождь, волны и шарманку на время фразы. */
+      const talking = A.speaking();
+      background.gain.setTargetAtTime(talking ? .64 : 1, t, talking ? .055 : .28);
       cT = .1; const w = .5 + .5 * Math.sin(ct * .62), w2 = .5 + .5 * Math.sin(ct * .37 + 2), pier = p === 'pier' || p === 'title';
       set(amb.sea, pier ? .1 + .13 * w * w2 : p === 'reel' ? .2 : 0); set(amb.hiss, pier ? .012 + .02 * Math.pow(w, 4) : p === 'reel' ? .035 : 0); set(amb.deep, p === 'under' ? .5 : p === 'room' ? .18 : 0); set(amb.drone, p === 'under' ? [0, .03, .08, .14, .2, 0][z] : 0); set(amb.wind, p === 'under' && z === 5 ? .1 + .08 * w : 0);
       const br = p === 'under' && z === 3 ? sat(.5 + .5 * Math.sin(ct * .9)) : 0; set(amb.breath, br * br * .13, .2); amb.breath.f.setTargetAtTime(330 + br * 420, t, .2);
