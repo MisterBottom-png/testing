@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const LC = window.LC, S = LC.S, TAU = LC.TAU;
-  const { lerp, smooth, Rng } = LC;
+  const { lerp, smooth, clamp, Rng } = LC;
   const { addHead, addBody, addEye, measure, humanRig } = LC.parts, { hand, frame, place } = LC.hands;
 
   const SKIN = ['#f6cfb2', '#f1c09c', '#e8b08a', '#d99a74', '#c08160', '#935f45', '#f7d9c3', '#efb997'];
@@ -61,9 +61,10 @@
       if (!i) { top = m.top; m0 = m; q0 = q; }
     }
     sc.off = [0, 0, 0];
-    const by = rig.by;
+    /* хвост и головы болтаются сами */
+    const by = rig.by, flop = {}; for (let i = 0; i < N; i++) { if (i) flop['s' + i] = { dir: [0, -.14, -D], len: .3, k: 10, c: 1.9, max: .75 }; flop['h' + i] = { dir: [0, .2, 0], len: .16, k: 80, c: 4, max: .5 }; }
     return {
-      geo: sc.geometry({ cell: .06, ao: .7 }), rig, m: m0, height: top, hook: [0, m0.neck + .02, -.12], scruff: { rec: q0, bone: 's0', head: 'h0', w: .24, wide: .2, lim: -.34 },
+      flop, geo: sc.geometry({ cell: .06, ao: .7 }), rig, m: m0, height: top, hook: [0, m0.neck + .02, -.12], scruff: { rec: q0, bone: 's0', head: 'h0', w: .24, wide: .2, lim: -.34 },
       anim(b, t, pose, k, P) {
         const w = t * (pose === 'struggle' ? 9 : 3), a = pose === 'struggle' ? .42 : pose === 'dangle' ? .1 : .2;
         for (let i = 0; i < N; i++) {
@@ -99,6 +100,7 @@
     sc.add(S.tube([[0, .15, .57], [0, .02, .6], [0, -.12, .6]], [.035, .06, .08], { radial: 8, segs: 5, flat: .32, up: [0, 0, 1] }), { color: '#7c1f2b', bone: B('head') });
     void G;
     return {
+      face: [0, 1.02, 0, .82], hit: { armL: ['head'], armR: ['head'] }, flop: { legL: { dir: [0, -.3, .05], len: .2, k: 6, c: 1.6, max: 1.2 }, legR: { dir: [0, -.3, .05], len: .2, k: 6, c: 1.6, max: 1.2 }, armL: { dir: [.14, -.34, .25], len: .22, k: 24, c: 2.6, max: 1.1 }, armR: { dir: [-.14, -.34, .25], len: .22, k: 24, c: 2.6, max: 1.1 } },
       geo: sc.geometry({ cell: .06, ao: .65 }), rig, m: { hs: K }, height: 1.95, hook: [0, 1.9, -.1],
       /* держат за чуб */
       scruff: { bone: 'head', look: { color: rec.hairC }, path: (T) => [[1.72, -.2, .2, .1], [1.86, -.2, .27, .13], [1.97, -.17, .2, .1], [2.08, -.13, .1 + T * .3, .06 + T * .2]], tip: [0, 2.28, -.1] },
@@ -136,6 +138,7 @@
     sc.add(S.tube([[-.31, .86, 0], [-.42, .72, .1], [-.42, .8, .22]], [.078, .07, .06], { radial: 9, segs: 7 }), { color: c, bone: B('pinky') });
     sc.add(S.puff(S.oval(.1, .045, 14), .05), { at: [.01, .87, .16], color: '#3d0f14', gloss: .4, bone: B('mouth'), lump: 0 }); sc.add(S.box(.12, .022, .03, .008, 1), { at: [.01, .892, .178], color: '#efe6c9', bone: B('mouth'), lump: 0 });
     return {
+      face: [0, 1, 0, .46], flop: { legL: { to: 'shinL', len: .22, k: 5, c: 1.5, max: 1.4 }, legR: { to: 'shinR', len: .22, k: 5, c: 1.5, max: 1.4 }, shinL: { dir: [0, -.34, 0], len: .2, k: 6, c: 1.8, max: 1.4, bend: 1 }, shinR: { dir: [0, -.34, 0], len: .2, k: 6, c: 1.8, max: 1.4, bend: 1 }, thumb: { dir: [.18, -.24, .06], len: .16, k: 60, c: 3.4, max: .6 }, ring: { dir: [0, -.1, .2], len: .14, k: 70, c: 3.4, max: .5 }, pinky: { dir: [-.1, -.08, .2], len: .14, k: 60, c: 3.2, max: .6 } },
       geo: sc.geometry({ cell: .06, ao: .65 }), rig, m: { hs: 1 }, height: 1.97, hook: [0, 1.95, -.2],
       /* держат за рукав: он собрался в пучок */
       scruff: { bone: 'palm', look: { color: '#2b2f3d' }, path: (T) => [[1.8, 0, .33, .33], [1.95, 0, .375, .375], [2.04, 0, .31, .31], [2.15, -.01, .17, .17], [2.27, -.01, .07 + T * .4, .07 + T * .4]], tip: [0, 2.45, 0], n: 13, fold: .2 },
@@ -177,6 +180,7 @@
     for (let i = 0; i < 4; i++) sc.add(S.warp(S.torus(1, .1, 16, 5), (x, y, z) => [x * (.15 - i * .008), y * .17, z * .1]), { at: [0, 1.1 - i * .085, 0], color: bn, bone: B('box'), lump: .003 });
     sc.add(S.ball(10, 7), { at: [0, .66, -.02], scale: [.13, .07, .08], color: bn, bone: B('box') });
     return {
+      face: [0, 1.32, 0, .54], flop: { doorL: { dir: [-.41, 0, 0], len: .26, k: 5, c: .8, axis: 1, lo: .02, hi: 2.3, max: 9 }, doorR: { dir: [.41, 0, 0], len: .26, k: 5, c: .8, axis: 1, lo: -2.3, hi: -.02, max: 9 }, legL: { dir: [0, -.28, .03], len: .2, k: 6, c: 1.6, max: 1.3 }, legR: { dir: [0, -.28, .03], len: .2, k: 6, c: 1.6, max: 1.3 }, skull: { dir: [0, .2, 0], len: .15, k: 90, c: 3, max: .5 }, armL: { dir: [.12, -.12, .2], len: .2, k: 14, c: 2, max: 1 }, armR: { dir: [-.12, -.12, .2], len: .2, k: 14, c: 2, max: 1 } },
       geo: sc.geometry({ cell: .055, ao: .75 }), rig, m: { hs: .6 }, height: 1.86, hook: [0, 1.82, 0],
       /* шкаф держат за петлю на крышке */
       scruff: { bone: 'box', make(sc, r) { const w = .024, R = .05 + r * 1.5, y = 1.83 + w + R; sc.add(S.box(.2, .03, .13, .01, 2), { at: [0, 1.83, 0], color: '#8f9499', gloss: .6, lump: .002 }); for (const x of [-.075, .075]) sc.add(S.ball(8, 5), { at: [x, 1.847, 0], scale: [.018, .01, .018], color: '#5d6266', gloss: .6, lump: 0 }); sc.add(S.torus(R, w, 22, 8), { at: [0, y, 0], rot: [Math.PI / 2, 0, 0], color: '#a8aeb4', gloss: .7, lump: .001 }); return { sc, tip: [0, y + R - w - r, 0], base: [0, 1.83, 0], bone: 'box', hard: 1 }; } },
@@ -193,7 +197,7 @@
 
   /* Совещание: три головы на одном теле */
   function buildMeeting(rec, seed) {
-    rec.acc = [['hand', { t: 'papers', s: 1 }], ['hand', { t: 'mug', s: -1 }]];
+    rec.acc = [['hand', { t: 'papers', s: 1 }], ['hand', { t: 'mug', s: -1 }]]; rec.low = .5;
     const r = new Rng(seed + 3), m = measure(Object.assign(rec, { wide: 1.75, fat: 1.35 })), d = {}, hx = [0, .47, -.47], hy = [m.headY + .06, m.headY - .05, m.headY - .05];
     const rig0 = humanRig(m), names = Object.keys(rig0.index), abs = {};
     names.forEach((n) => { const b = rig0.by[n]; let p = b, q = [0, 0, 0]; while (p && p.isBone) { q = [q[0] + p.position.x, q[1] + p.position.y, q[2] + p.position.z]; p = p.parent; } abs[n] = q; });
@@ -212,15 +216,16 @@
       sc.note(['tie', 'badge', 'tag'][i], () => sc.add(S.tube([0, 1, 2, 3, 4].map((k) => { const y = lerp(m.neck - .1, m.hip + .05, k / 4); return [X * (1 + .05 * Math.min(1, k)), y, z(y) + .006]; }), [.022, .038, .05], { radial: 8, segs: 7, flat: .32, up: [0, 0, 1] }), { color: c, bone: (x, y) => [B('hips'), b, smooth(m.hip, m.chest, y)] }));
     }
     return {
-      geo: sc.geometry({ cell: .06, ao: .7 }), rig, m, height: m.top, hook: [0, m.neck + .02, m.back(m.neck - .1) * .75],
+      face: [0, m.headY, 0, .8], geo: sc.geometry({ cell: .06, ao: .7 }), rig, m, height: m.top, hook: [0, m.neck + .02, m.back(m.neck - .1) * .75],
       after(b, t, P) {
+        const F = P.fl, w = F && P.hung && (F.head.x.lengthSq() > F.neck.x.lengthSq() ? F.head.x : F.neck.x), who = P.turn3 = Math.floor(t * 1.1) % 3; /* говорят по очереди: хвостик пузыря прыгает от головы к голове */
         for (let i = 1; i < 3; i++) {
-          const n = (x) => b[x + i], on = P.talk > 0 && Math.floor(t * 1.4) % 3 === i;
-          n('head').rotation.set(.06 * Math.sin(t * 1.2 + i), (i === 1 ? -.45 : .45) + .3 * Math.sin(t * .7 + i * 2), (i === 1 ? -.14 : .14) + .06 * Math.sin(t + i));
+          const n = (x) => b[x + i], on = P.talk > 0 && who === i;
+          n('head').rotation.set(.06 * Math.sin(t * 1.2 + i), (i === 1 ? -.45 : .45) + .3 * Math.sin(t * .7 + i * 2), (i === 1 ? -.14 : .14) + .06 * Math.sin(t + i)); if (w) { n('head').rotation.x += clamp(w.x * 1.8, -.5, .5); n('head').rotation.z += clamp(w.z * (i === 1 ? 2.2 : 1.6), -.5, .5); }
           n('eyeL').rotation.y = n('eyeR').rotation.y = .5 * Math.sin(t * .6 + i * 3); n('lidL').rotation.x = n('lidR').rotation.x = P.scare ? -.75 : (Math.sin(t * 1.1 + i * 2.2) > .97 ? 1.4 : -.1);
           LC.setMouth(n('mouth'), n('lips'), P.scare ? 1.1 : (on || Math.sin(t * .9 + i * 2) > .55) ? .3 + .7 * Math.abs(Math.sin(t * 15 + i)) : i === 2 ? .6 : .28);
         }
-        if (P.talk > 0 && Math.floor(t * 1.4) % 3) LC.setMouth(b.mouth, b.lips, .28);
+        if (P.talk > 0 && who) LC.setMouth(b.mouth, b.lips, .28);
       }
     };
   }

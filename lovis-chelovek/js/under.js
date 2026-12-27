@@ -220,9 +220,9 @@
         if (!this.goal || (this.gt -= dt) < 0) { const L = under.lead(this); this.goal = L || [clamp(under.cam.position.x + (r01() * 2 - 1) * under.rx, -6.4, 6.4), clamp(this.y + (r01() * 2.4 - 1.2), under.cam.position.y - under.vh * .95, under.cam.position.y + under.vh * .9), -1.7 + r01() * 1.7]; this.gt = 2.5 + r01() * 4; this.rest = !L && r01() < .22; }
         if (sp.stare) { this.vx = this.vy = 0; this.z += (-1.3 - this.z) * .1; } else if (this.rest) { this.vx *= .8; this.vy *= .8; this.x += this.vx * dt; this.y += this.vy * dt; } else if (this.swim(this.goal[0], this.goal[1], this.goal[2], v * .62 + .1, dt) < .3) this.goal = null;
         p.setPose(this.rest && sp.tilt > 0 ? 'float' : sp.swim); p.look(this.gazeX || 0, 0);
-        if (this.muteT < 0 && under.near(this, 3.2)) { const t = LC.TXT.sp[this.info.sp]; this.say(t.under[Math.floor(r01() * t.under.length)], 'mumble'); }
+        if (this.muteT < 0 && under.near(this, 3.2)) this.say(pick(LC.TXT.own(this.info, 'under')), 'mumble');
         const R = (this.love() ? 3.4 : 2.5) + under.up.lamp * .16 + (this.friend ? 3 : 0);
-        if (open && this.cool < 0 && d < R && under.suitors() < 3 && hv < 3.2) { this.go(this.friend ? 'gift' : 'notice'); this.mark(this.friend === 'bad' ? '!' : this.friend ? 'love' : '?'); LC.emit('sfx', 'notice'); if (r01() < .55 && !this.friend) this.say(pick(this.love() ? LC.TXT.love : LC.TXT.notice), '', true); }
+        if (open && this.cool < 0 && d < R && under.suitors() < 3 && hv < 3.2) { this.go(this.friend ? 'gift' : 'notice'); this.mark(this.friend === 'bad' ? '!' : this.friend ? 'love' : '?'); LC.emit('sfx', 'notice'); if (r01() < .55 && !this.friend) this.say(LC.TXT.by(this.love() ? 'love' : 'notice', this.info), '', true); }
       } else if (this.st === 'notice') {
         this.vx *= .6; this.vy *= .6; p.look(sign(dx) * .5, clamp(dy, -1, 1)); if (!sp.stare) p.setPose('float'); if (this.t > .55) this.go('come');
       } else if (this.st === 'come') {
@@ -237,7 +237,7 @@
         const R = .2 + this.h * .3, tx = H.x - this.side * R * (sp.tilt > 0 ? 1.0 : .9), ty = H.y - .3 - this.h * .16; if (!sp.stare) this.swim(tx, ty, -.05, 1.6, dt); else { this.x += (tx - this.x) * .5; this.y += (ty - this.y) * .5; this.z += (-.1 - this.z) * .5; } if (d > 1.7) return this.go('come');
         const love = this.love(), nd = (love ? 1.25 : 2.7) / under.up.hook; p.setPose(sp.stare ? 'stand' : 'float'); p.look(sign(dx) * .8, -.15); this.int = clamp(this.int + (hv < 1.0 ? dt / nd : -dt * .55), 0, 1); if (!this.near) { this.near = 1; LC.emit('sfx', 'sniff'); }
         if (love && this.gk !== 'love' && this.int > .25) this.mark('love');
-        if (!love && !this.asked && this.int > .42) { this.asked = true; if (r01() < .36) { this.say(pick(LC.TXT.no[under.bait] || LC.TXT.no.cookie), '', true); LC.emit('sfx', 'nope'); this.mark(null); this.leave(); return; } }
+        if (!love && !this.asked && this.int > .42) { this.asked = true; if (r01() < .36) { this.say(LC.TXT.by('no', this.info, under.bait), '', true); LC.emit('sfx', 'nope'); this.mark(null); this.leave(); return; } }
         if (this.int >= 1 && open) { this.go('lunge'); this.mark('!'); LC.emit('sfx', 'lunge'); } else this.fear(d, calm);
       } else if (this.st === 'lunge') {
         this.x += (H.x - this.side * (.1 + this.h * .12) - this.x) * .5; this.y += (H.y - .3 - this.h * .22 - this.y) * .5; this.z += (.02 - this.z) * .5; p.scare = 1; if (this.t > .17 && under.open && !under.biter) { this.go('bite'); under.biter = this; this.mark(null); p.scare = 1; LC.emit('bite', this); }
@@ -264,7 +264,7 @@
     }
     glyphs(T) { const g = this.glyph, on = under.up.charm === 'eye' && this.st !== 'bite' && this.st !== 'hooked'; if (g.visible || on) { this.head(vh); if (g.visible) { this.gs = Math.min(1, (this.gs || 0) + .34); const k = this.gs * (this.st === 'sniff' ? .8 + this.int * .55 : .85); g.scale.setScalar(k); g.position.set(vh.x, vh.y + .24 + .015 * Math.sin(T * 7), vh.z + .12); g.rotation.set(0, .25 * Math.sin(T * 3), .12 * Math.sin(T * 5)); } } this.dot.visible = on; if (on) { this.dot.position.set(vh.x + (g.visible ? .2 : 0), vh.y + .2, vh.z + .1); this.dot.scale.setScalar(.8 + this.sp.rar * .18); } }
     fear(d, calm) { if (d < 1.9 && !calm && under.shock > under.nerve) this.flee(true); }
-    flee(fast) { if (this.st === 'flee') return; this.fast = !!fast; this.go('flee'); this.near = 0; this.side = this.x > under.hook.position.x ? 1 : -1; if (fast) { this.mark('!'); this.say(pick(LC.TXT.scared), '', true); LC.emit('sfx', 'scare'); LC.emit('scared', this); } else this.mark(null); }
+    flee(fast) { if (this.st === 'flee') return; this.fast = !!fast; this.go('flee'); this.near = 0; this.side = this.x > under.hook.position.x ? 1 : -1; if (fast) { this.mark('!'); this.say(LC.TXT.by('scared', this.info), '', true); LC.emit('sfx', 'scare'); LC.emit('scared', this); } else this.mark(null); }
     leave() { this.fast = false; this.near = 0; this.go('flee'); }
   }
   const sign = Math.sign, pick = (a) => a[Math.floor(r01() * a.length) % a.length];

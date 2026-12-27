@@ -81,7 +81,7 @@ img { display: block; -webkit-user-drag: none; }
 .say.flip i { top: -9px; bottom: auto; }
 .say b { position: relative; display: block; font-weight: inherit; animation: in .22s steps(4); }
 .say.dim { background: #e9dcc0; font-size: 13px; font-weight: 500; opacity: .93; padding: 5px 11px 7px; }
-.say.side { max-width: min(42vw, 250px); }
+.say.who i { all: unset; position: absolute; left: 0; top: 0; } .say.who svg { position: absolute; left: 0; top: 0; overflow: visible; } .say.who path { fill: var(--paper); } .say.who .sh { fill: rgba(43, 26, 30, .32); transform: translateY(3px); }
 .say.big { font-size: 18px; max-width: min(76vw, 330px); }
 .say.dark { background: var(--plum2); color: #ffe9bd; }
 
@@ -149,8 +149,8 @@ img { display: block; -webkit-user-drag: none; }
 #card .about { font-size: 15px; line-height: 1.28; margin-bottom: 10px; }
 #card .acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 #card .acts .btn { padding: 8px 5px 11px; min-height: 62px; font-size: 16px; }
-#card .stamp { position: absolute; right: 12px; top: -25px; background: var(--dough); font-size: 17px; display: flex; align-items: center; gap: 8px; }
-#tip { position: absolute; left: 6px; right: 6px; bottom: calc(100% + 32px); padding: 9px 16px 12px; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.25; animation: rise .3s steps(5); }
+#card .stamp { position: absolute; right: 12px; top: -36px; background: var(--dough); font-size: 17px; display: flex; align-items: center; gap: 8px; }
+#tip { position: absolute; left: 6px; right: 6px; bottom: calc(100% + 44px); padding: 9px 16px 12px; text-align: center; font-size: 17px; font-weight: 600; line-height: 1.25; animation: rise .3s steps(5); }
 
 /* записка и вопросы */
 .veil { inset: 0; display: grid; place-items: center; padding: calc(16px + var(--t)) 16px calc(16px + var(--b)); pointer-events: auto; background: rgba(30, 12, 24, .45); overflow: auto; }

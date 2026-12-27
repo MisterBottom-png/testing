@@ -5,7 +5,7 @@
   const q = new URLSearchParams(location.search), debug = q.has('test');
   const fail = (t) => { const l = $('#load'); l.classList.remove('bye'); l.innerHTML = ''; const p = document.createElement('p'); p.className = 'fail'; p.textContent = t; l.append(p); };
 
-  let r = null; const cv = $('#gl');
+  let r = null; const cv = LC.cv = $('#gl');
   try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: debug }); } catch (e) { r = null; }
   if (!r) return fail('Не получилось включить 3D. Открой игру в другом браузере или на другом телефоне.');
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); LC.save(true); fail('Картинка пропала. Обнови страницу: улов сохранён.'); });
@@ -47,7 +47,7 @@
   /* ------------------------------ управление ------------------------------ */
   let pid = null; const xy = (e) => [e.clientX / W * 2 - 1, 1 - e.clientY / H * 2];
   cv.addEventListener('pointerdown', (e) => { if (!on || pid !== null) return; if (e.pointerType === 'mouse' && e.button) return; pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) { /* бывает */ } if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); const p = xy(e); G.nx = p[0]; G.ny = p[1]; G.pointer('down', p[0], p[1]); });
-  cv.addEventListener('pointermove', (e) => { if (e.pointerId === pid) { const p = xy(e); G.pointer('move', p[0], p[1]); } });
+  cv.addEventListener('pointermove', (e) => { const p = xy(e); if (e.pointerId === pid) G.pointer('move', p[0], p[1]); else if (pid === null && on && e.pointerType === 'mouse') G.hover(p[0], p[1]); });
   const up = (e) => { if (e.pointerId !== pid) return; pid = null; const p = xy(e); G.pointer('up', p[0], p[1]); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', (e) => e.preventDefault());
   const KEY = { ArrowLeft: 'a', ArrowRight: 'd', ArrowUp: 'w', ArrowDown: 's', KeyA: 'a', KeyD: 'd', KeyW: 'w', KeyS: 's', Space: ' ', Escape: 'Escape' };
   addEventListener('keydown', (e) => { const k = KEY[e.code]; if (!k || !on || e.ctrlKey || e.metaKey) return; if (/^(a|d|w|s| )$/.test(k) && busy()) e.preventDefault(); G.key(k, true, e.repeat); }); addEventListener('keyup', (e) => { const k = KEY[e.code]; if (k) G.key(k, false); });

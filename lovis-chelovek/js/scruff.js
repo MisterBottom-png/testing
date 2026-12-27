@@ -68,12 +68,12 @@
   /* ------------------------------------------------------------------ */
   /* точка на туловище: a — угол от живота (0) к спине (PI), v — высота от 0 до 1, off — на сколько отступить от тела */
   const onBody = (m, a, v, off) => { const R = m.rx(v) + off, z = cos(a) * R; return [sin(a) * R, m.y(v), z * .82 + (z > 0 ? m.push(v) * Math.min(1, z / (R * .5)) : 0)]; };
-  /* толстого подвесили — пузо вытянулось в бочонок, штаны сползли под него. Возвращает новые мерки */
+  /* толстого подвесили — пузо вытянулось в бочонок и лежит на поясе штанов. Возвращает новые мерки */
   function sag(P) {
-    const m = P.m, k = smooth(1.35, 1.8, m.f); if (k < .02) return m;
-    const top = m.rx(.28) * .93, rx = (v) => lerp(m.rx(v), v < .1 ? m.rx(v) * .76 : Math.max(top * .74, top * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v - .34) / .34, 2.6)), .4)), k * smooth(.72, .56, v)), push = (v) => lerp(m.push(v), v < .06 ? m.push(v) * .6 : m.belly * .8 * Math.pow(Math.max(.02, 1 - Math.pow(Math.abs(v - .33) / .4, 2.4)), .5), k * smooth(.75, .5, v)), g = P.mesh.geometry, pos = g.attributes.position, parts = g.userData.parts;
-    const fit = (n, dy) => { const c = parts[n]; if (c) for (let i = c[0]; i < c[1]; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), v = m.v(y), v2 = m.v(y - dy), q = (rx(v2) + .004) / (m.rx(v) + .004), f = z > 0 ? Math.min(1, z / (m.rx(v) * .5)) : 0; pos.setXYZ(i, x * q, y - dy, z > 0 ? (z - m.push(v) * f) * q + push(v2) * f : z * q); } };
-    fit('torso', 0); fit('belt', (.17 * k) * .67 * m.tor); return Object.assign({}, m, { rx, push, rz: (v) => rx(v) * .82, front: (y, x) => { const v = m.v(y), a = rx(v); return a * .82 * Math.sqrt(Math.max(.05, 1 - Math.pow((x || 0) / a, 2))) + push(v); }, slip: .11 * k });
+    const m = P.m, k = smooth(1.35, 1.8, m.f); if (k < .02) return m; const w0 = m.belt === undefined ? .2 : m.belt;
+    const top = m.rx(.28) * .84, keg = (v, c, h, p, q) => Math.pow(Math.max(.02, 1 - Math.pow(Math.abs(v - c) / h, p)), q), rx = (v) => lerp(m.rx(v), v < w0 ? top * lerp(.86, .97, smooth(0, w0, v)) : top * Math.max(.74, keg(v, .36, .36, 2.6, .4)), k * smooth(.72, .56, v)), push = (v) => lerp(m.push(v), lerp(m.push(v) * .35, m.belly * .8 * keg(v, .36, .42, 2.4, .5), smooth(.02, w0 + .06, v)), k * smooth(.75, .5, v)), g = P.mesh.geometry, pos = g.attributes.position, parts = g.userData.parts;
+    const fit = (n) => { const c = parts[n]; if (c) for (let i = c[0]; i < c[1]; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), v = m.v(y), q = (rx(v) + .004) / (m.rx(v) + .004), f = z > 0 ? Math.min(1, z / (m.rx(v) * .5)) : 0; pos.setXYZ(i, x * q, y, z > 0 ? (z - m.push(v) * f) * q + push(v) * f : z * q); } };
+    fit('torso'); fit('belt'); return Object.assign({}, m, { rx, push, rz: (v) => rx(v) * .82, front: (y, x) => { const v = m.v(y), a = rx(v); return a * .82 * Math.sqrt(Math.max(.05, 1 - Math.pow((x || 0) / a, 2))) + push(v); }, keg: k });
   }
   /* где теперь край: спереди под грудью, сзади под лопатками */
   const hemAt = (a) => lerp(.53, .8, smooth(1, 3, Math.abs(a)));
@@ -89,13 +89,20 @@
     }
     const b = parts.buttons; if (b) { const y0 = m.y(m.belt), y1 = m.neck, e = m.y(.53) + .05, N = Math.round((b[1] - b[0]) / (acc(r, 'buttons').n || 4)); for (let s = b[0]; s < b[1]; s += N) { let y = 0; for (let i = s; i < s + N; i++) y += pos.getY(i) / N; const y2 = y1 - (y1 - y) * (y1 - e) / (y1 - y0), dz = m.front(y2) - m.front(y); for (let i = s; i < s + N; i++) { pos.setY(i, pos.getY(i) + y2 - y); pos.setZ(i, pos.getZ(i) + dz); } } }
     /* галстук и пропуск лежат поверх голого живота */
-    for (const n of ['tie', 'badge', 'tag']) { const t = parts[n]; if (!t) continue; let lo = .02; for (let i = t[0]; i < t[1]; i++) { const y = pos.getY(i); if (m.v(y) < .58) lo = Math.min(lo, pos.getZ(i) - P.m.front(y, pos.getX(i))); } const up = .017 + (m.slip ? 0 : clamp((m.f - 1.15) * .1, 0, .03)) - Math.min(0, lo); for (let i = t[0]; i < t[1]; i++) { const x = pos.getX(i), y = pos.getY(i), v = m.v(y); pos.setZ(i, pos.getZ(i) + (m.front(y, x) - P.m.front(y, x)) + smooth(.62, .53, v) * up); } }
+    { const t = parts.tie; if (t) {
+      let a = 9, b = -9; for (let i = t[0]; i < t[1]; i++) { const y = pos.getY(i); a = Math.min(a, y); b = Math.max(b, y); }
+      const K = 30, pt = [], lo = new Array(K + 1).fill(9), hi = new Array(K + 1).fill(-9), at = (y) => clamp((y - a) / (b - a) * K, 0, K); for (let i = t[0]; i < t[1]; i++) { const k = at(pos.getY(i)), z = pos.getZ(i); for (let e = Math.max(0, Math.floor(k) - 1); e <= Math.min(K, Math.ceil(k) + 1); e++) { lo[e] = Math.min(lo[e], z); hi[e] = Math.max(hi[e], z); } }
+      for (let i = 0; i <= K; i++) { const y = lerp(a, b, i / K); pt.push([y, -m.front(y, 0) - lerp(.042, .02, smooth(.5, .66, m.v(y)))]); } const F = taut(pt), mid = (y) => { const k = at(y), e = Math.min(K - 1, Math.floor(k)), c = (q) => (lo[q] > hi[q] ? 0 : (lo[q] + hi[q]) / 2); return lerp(c(e), c(e + 1), k - e); };
+      for (let i = t[0]; i < t[1]; i++) { const y = pos.getY(i), x = pos.getX(i); pos.setZ(i, (pos.getZ(i) - mid(y)) - F(y) + (m.front(y, x) - m.front(y, 0)) * .6); }
+    } }
+    for (const n of ['badge', 'tag']) { const t = parts[n]; if (!t) continue; let lo = .02; for (let i = t[0]; i < t[1]; i++) { const y = pos.getY(i); if (m.v(y) < .58) lo = Math.min(lo, pos.getZ(i) - P.m.front(y, pos.getX(i))); } const up = .017 + (m.keg ? 0 : clamp((m.f - 1.15) * .1, 0, .03)) - Math.min(0, lo); for (let i = t[0]; i < t[1]; i++) { const x = pos.getX(i), y = pos.getY(i), v = m.v(y); pos.setZ(i, pos.getZ(i) + (m.front(y, x) - P.m.front(y, x)) + smooth(.62, .53, v) * up); } }
+    { const ix = P.rig.index, J = g.attributes.skinIndex, W = g.attributes.skinWeight; for (const n of ['coat', 'vest', 'dots', 'buttons', 'tie']) { const t = parts[n]; if (t) for (let i = t[0]; i < t[1]; i++) { const w = smooth(m.hip + .06, m.chest + .06, pos.getY(i)); J.setXYZW(i, ix.hips, ix.chest, 0, 0); W.setXYZW(i, 1 - w, w, 0, 0); } } J.needsUpdate = W.needsUpdate = true; }
     pos.needsUpdate = true; g.computeVertexNormals();
   }
 
   /* голая спина и живот, резинка трусов и скатанный край рубашки спереди. E — где начинается ткань на спине */
   function bare(P, r, E, m) {
-    const ix = P.rig.index, sc = new LC.Sculpt(5 + P.info.seed % 60, { skinned: true, lump: .003 }), rng = sc.rng, belt = m.belt - (m.slip || 0), U = 32, V = 10, rings = [], ts = [], bone = (x, y) => [ix.hips, ix.chest, smooth(m.hip + .06, m.chest + .06, y)], ang = (x) => PI - Math.asin(clamp(x / m.rx(.6), -1, 1)), fat = m.slip ? 0 : clamp((m.f - 1.15) * .1, 0, .03);
+    const ix = P.rig.index, sc = new LC.Sculpt(5 + P.info.seed % 60, { skinned: true, lump: .003 }), rng = sc.rng, belt = m.belt, U = 32, V = 10, rings = [], ts = [], bone = (x, y) => [ix.hips, ix.chest, smooth(m.hip + .06, m.chest + .06, y)], ang = (x) => PI - Math.asin(clamp(x / m.rx(.6), -1, 1)), fat = m.keg ? 0 : clamp((m.f - 1.15) * .1, 0, .03);
     for (let j = 0; j <= V; j++) { const t = j / V, ring = []; for (let i = 0; i < U; i++) { const a = TAU * i / U, q = a > PI ? a - TAU : a, v = lerp(belt - .02, hemAt(q) + .015, t), b = PI - Math.abs(q), x = b * m.rx(v); ring.push(onBody(m, a, v, .016 + fat * Math.exp(-Math.pow((v - .37) / .13, 2)) - .013 * Math.exp(-x * x / .0011) + (b < 1.2 ? .013 * Math.exp(-Math.pow((x - .1) / .05, 2) - Math.pow((v - .63) / .07, 2)) : 0))); } rings.push(ring); ts.push(t); }
     const skin = r.skin, dark = LC.mix(skin, '#7a2f22', .62), under = LC.rgb(skin), g = P.mesh.geometry, tr = g.userData.parts.torso, at0 = g.attributes; if (tr) { for (let i = tr[0]; i < tr[1]; i++) { const x = at0.position.getX(i), z = at0.position.getZ(i), h = m.v(at0.position.getY(i)); if (h > belt - .01 && h < hemAt(Math.atan2(x, z)) + .02) at0.color.setXYZ(i, under[0], under[1], under[2]); } at0.color.needsUpdate = true; }
     sc.add(S.loft(rings, null, null, ts), { bone, color: (x, y, z, t) => LC.mix(skin, dark, sat((z < 0 ? .9 : .5) * smooth(.84, 1, t) + .5 * smooth(.16, .04, t) + (z < -.05 ? .3 * Math.exp(-x * x / .0009) * smooth(1, .8, t) : 0))) });
@@ -106,7 +113,7 @@
       const n = Math.round(TAU * R / .125); for (let i = 0; i < n; i++) { const p = onBody(m, TAU * (i + .5) / n + rng.range(-.05, .05), v, .036); sc.add(S.ball(7, 5), { at: [p[0], p[1] + rng.range(-.008, .008), p[2]], scale: .0165, color: pc[1], lump: 0, bone }); }
     }
     /* край спереди: у рубашки до самой спины, под пиджаком только в вырезе */
-    const c = acc(r, 'coat') || acc(r, 'vest'), A = c ? (c.gap || .4) / 2 + .3 : ang(E) + .06, ln = []; for (let i = 0; i <= 18; i++) { const a = lerp(-A, A, i / 18); ln.push(onBody(m, a, hemAt(a), .012)); }
+    const c = acc(r, 'coat') || acc(r, 'vest'), A = c ? (c.gap || .4) / 2 + .3 : ang(E) + .06, ln = []; for (let i = 0; i <= 18; i++) { const a = lerp(-A, A, i / 18); ln.push(onBody(m, a, hemAt(a), .012 - (c ? .055 * smooth(A - .34, A - .06, Math.abs(a)) : 0))); }
     sc.add(S.tube(ln, .02, { radial: 7, segs: 34 }), { color: cloth(Object.assign({}, r, { acc: [] })).color, bone, lump: .004 }); return sc;
   }
 
@@ -179,13 +186,13 @@
   const restOf = (b) => { const q = [0, 0, 0]; for (let o = b; o && o.isBone; o = o.parent) { q[0] += o.userData.rest.x; q[1] += o.userData.rest.y; q[2] += o.userData.rest.z; } return q; };
   /* подвесить на крючок толщиной w (в мире сцены) или снять: hang(0). Снятый выглядит как раньше: одежда опустилась */
   Per.hang = function (w) {
-    const q = this.peak, geo = this.mesh.geometry, at = geo.attributes; if (q) { for (const o of q.all) { this.mesh.remove(o); o.geometry.dispose(); } q.skel.dispose(); q.top.removeFromParent(); at.position.array.set(q.bak[0]); at.normal.array.set(q.bak[1]); at.color.array.set(q.bak[2]); at.position.needsUpdate = at.normal.needsUpdate = at.color.needsUpdate = true; this.peak = null; }
-    this.hung = ''; if (!w) return this;
-    const bak = [at.position.array.slice(), at.normal.array.slice(), at.color.array.slice()], g = build(this, w / this.k), sk = this.mesh.skeleton, ix = this.rig.index, bones = g.bones.map((n) => this.b[n]), all = [], e = restOf(bones[0]), rel = [g.tip[0] - e[0], g.tip[1] - e[1], g.tip[2] - e[2]], top = new THREE.Bone(); top.position.set(rel[0], rel[1], rel[2]); bones[0].add(top); at.normal.needsUpdate = true;
+    const q = this.peak, geo = this.mesh.geometry, at = geo.attributes; if (q) { for (const o of q.all) { this.mesh.remove(o); o.geometry.dispose(); } q.skel.dispose(); q.top.removeFromParent(); at.position.array.set(q.bak[0]); at.normal.array.set(q.bak[1]); at.color.array.set(q.bak[2]); at.skinIndex.array.set(q.bak[3]); at.skinWeight.array.set(q.bak[4]); at.skinIndex.needsUpdate = at.skinWeight.needsUpdate = true; at.position.needsUpdate = at.normal.needsUpdate = at.color.needsUpdate = true; this.peak = null; }
+    this.hung = ''; this.stretch = 0; if (!w) return this;
+    const bak = [at.position.array.slice(), at.normal.array.slice(), at.color.array.slice(), at.skinIndex.array.slice(), at.skinWeight.array.slice()], g = build(this, w / this.k), sk = this.mesh.skeleton, ix = this.rig.index, bones = g.bones.map((n) => this.b[n]), all = [], e = restOf(bones[0]), rel = [g.tip[0] - e[0], g.tip[1] - e[1], g.tip[2] - e[2]], top = new THREE.Bone(); top.position.set(rel[0], rel[1], rel[2]); bones[0].add(top); at.normal.needsUpdate = true;
     const skel = new THREE.Skeleton(bones.concat([top]), bones.map((b) => sk.boneInverses[ix[b.name]].clone()).concat([new THREE.Matrix4().makeTranslation(-g.tip[0], -g.tip[1], -g.tip[2])]));
     const wear = (sc, s) => { const o = new THREE.SkinnedMesh(sc.geometry({ cell: .05, ao: .4 }), this.mesh.material); o.bind(s, this.mesh.bindMatrix); o.boundingSphere = this.mesh.boundingSphere; o.frustumCulled = false; o.castShadow = this.mesh.castShadow; o.receiveShadow = this.mesh.receiveShadow; this.mesh.add(o); all.push(o); };
     wear(g.sc, skel); for (const sc of g.more || []) wear(sc, sk);
-    this.hung = g.kind; this.peak = { all, bak, skel, top, rel, bone: bones[0], tip: g.tip, base: g.base, T: g.tip[1] - g.base[1], hard: g.hard, s: 1 }; this.peakH = (g.tip[1] - this.height) * this.k; return this.cling();
+    this.hung = g.kind; if (g.kind === 'cloth' && !this.built.anim) this.stretch = .03 + .2 * smooth(1.2, 1.75, this.m.f); this.peak = { all, bak, skel, top, rel, bone: bones[0], tip: g.tip, base: g.base, T: g.tip[1] - g.base[1], hard: g.hard, s: 1 }; this.peakH = (g.tip[1] - this.height) * this.k; return this.cling();
   };
   /* сорвался или отпустили: тело остаётся где было, а держать его больше не за что */
   Per.drop = function () { return this.peak ? this.keep(() => this.hang(0).pivot(this.hook)) : this; };

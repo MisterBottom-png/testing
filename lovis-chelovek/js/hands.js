@@ -234,7 +234,7 @@
     const C = GRIP[it.grip](h, it), bone = it.hang && h.it !== undefined ? h.it : h.bone, at = (q) => [C.n + q[0], C.u + q[1], C.w + q[2]];
     const A = (sh, q, p) => { if (p.scale) { const m = p.scale; sh = S.warp(sh, (x, y, z) => [x * m, y * m, z * m]); } const P = Object.assign({ bone, lump: .004 }, p); delete P.scale; sc.add(place(F, sh, at(q)), P); };
     const T = (pts, r, p, q) => sc.add(place(F, S.tube(pts, r, p), at([0, 0, 0])), Object.assign({ bone, lump: .0025 }, q));
-    it.make({ A, T, C, o: held, k, sc }); return C;
+    sc.note('item' + (F.s > 0 ? 'L' : 'R'), () => it.make({ A, T, C, o: held, k, sc })); return C;
   }
 
   /* ------------------------------------------------------------------ */
@@ -277,8 +277,8 @@
       const h = H[n] && HOLD[H[n].t]; if (!h) continue; const s = n === 'L' ? 1 : -1; let w = CALM[P.pose] || 0; if (s < 0 && BUSY[P.pose]) w = 0; if (P.pose === 'belly' && h.up) w = 0;
       const a = b['arm' + n].rotation, f = b['fore' + n].rotation;
       if (w === 2) { if (h.swim) { a.set(-2.72 + .07 * sin(t * 2.2), 0, s * .2); f.set(-.32, 0, 0); } continue; }
-      if (!w) continue; w *= h.k || 1; const inn = h.arm[1] * (1 - sat((P.m.out || 0) * 1.7));
-      a.set(lerp(a.x, h.arm[0] + .035 * sin(t * 1.6 + s), w), lerp(a.y, -s * inn, w), lerp(a.z, s * h.arm[2], w)); f.set(lerp(f.x, h.fore + (h.curl ? h.curl * sin(t * 2.4) : 0), w), lerp(f.y, 0, w), lerp(f.z, 0, w));
+      if (!w) continue; w *= h.k || 1; const inn = h.arm[1] * (1 - sat((P.m.out || 0) * 1.7)), low = P.rec.low || 0; /* low — над руками ещё головы, вещь держат ниже */
+      a.set(lerp(a.x, h.arm[0] + .035 * sin(t * 1.6 + s), w), lerp(a.y, -s * inn, w), lerp(a.z, s * h.arm[2], w)); f.set(lerp(f.x, h.fore * (1 - low) + (h.curl ? h.curl * sin(t * 2.4) : 0), w), lerp(f.y, 0, w), lerp(f.z, 0, w));
     }
   }
 

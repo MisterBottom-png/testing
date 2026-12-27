@@ -51,10 +51,11 @@
   LC.Pend = Pend;
 
   /* Человек на крючке. a — верх лески, h — крючок, m — середина тела. Шапка или одежда между крючком и телом тянется, как резинка.
-     line — сколько лески над крючком (0 — крючок ведут силой), g — тяга вниз, f — куда ещё тянет (течение), air — трение, face — куда лицом, w — как быстро крутится */
+     line — сколько лески над крючком (0 — крючок ведут силой), g — тяга вниз, f — куда ещё тянет (течение), air — трение, face — куда лицом, w — как быстро крутится,
+     front — ближе к глазам не качнётся: там удочка, side — дальше вбок мягко не пускает, чтобы не улетал с экрана, turnMax — дальше не повернётся (у очереди длинный хвост), tk и tc — как сильно и как спокойно поворачивается к нам лицом */
   const ha = V(), dA = V(), ph = V(), pm = V(), e = V(), qy = Qt(), qs = Qt(), HOOK = 7;
   class Hang {
-    constructor(p, o) { Object.assign(this, { p, line: .6, g: G, air: .45, face: 0, w: 0, wind: 0, grab: null, turn: false, on: false, pull: 1 }, o || {}); this.yaw = this.face; this.at = V(); this.a = V(); this.h = V(); this.m = V(); this.vh = V(); this.vm = V(); this.f = V(); this.size(); p.hg = this; }
+    constructor(p, o) { Object.assign(this, { p, line: .6, g: G, air: .45, face: 0, w: 0, wind: 0, grab: null, turn: false, on: false, pull: 1, front: 9, side: 9, turnMax: 0, tk: 2.2, tc: .7 }, o || {}); this.yaw = this.face; this.at = V(); this.a = V(); this.h = V(); this.m = V(); this.vh = V(); this.vm = V(); this.f = V(); this.size(); p.hg = this; }
     /* L — от крючка до середины тела, T — сколько из этого тянется */
     size() { const q = this.p.peak, k = this.p.k; this.L = Math.max(.1, (q.tip[1] - this.p.height * .45) * k); this.T = Math.max(.035, (q.tip[1] - q.base[1]) * k); this.lean = q.hard ? 0 : clamp(Math.atan2(-q.tip[2] * k, this.L), -.1, .2); return this; }
     reset(at) { if (at) this.at.copy(at); const t = this.at; this.a.set(t.x, t.y + this.line, t.z); this.h.copy(t); this.m.set(t.x, t.y - this.L * 1.06, t.z); this.vh.set(0, 0, 0); this.vm.set(0, 0, 0); this.on = true; this.show(); return this; }
@@ -66,7 +67,7 @@
       for (let i = 0; i < n; i++) {
         a.add(dA); if (carry) { h.addScaledVector(dA, carry); m.addScaledVector(dA, carry); }
         vh.y -= this.g * H; vm.y -= this.g * H; vm.x += this.wind * H; vm.addScaledVector(this.f, H); vm.x *= c; vm.y *= c; vm.z *= cz; vh.multiplyScalar(ch); ph.copy(h); pm.copy(m); h.addScaledVector(vh, H); m.addScaledVector(vm, H);
-        if (this.grab) m.lerp(this.grab, 1 - Math.exp(-34 * H));
+        if (this.grab) m.lerp(this.grab, 1 - Math.exp(-34 * H)); if (m.z > at.z + this.front) m.z = at.z + this.front; else if (!this.grab) { const q = m.x - at.x, s = Math.abs(q) - this.side; if (s > 0) m.x -= Math.sign(q) * s * Math.min(1, 16 * H); }
         let lam = 0; for (let k = 0; k < 6; k++) {
           if (stiff) h.copy(a); else { e.subVectors(h, a); const l = e.length(); if (l > this.line) h.copy(a).addScaledVector(e, this.line / l); }
           e.subVectors(m, h); const l = Math.max(1e-4, e.length()), d = (L - l - al * lam) / (W + 1 + al); lam += d; e.multiplyScalar(d / l); m.add(e); if (!stiff) h.addScaledVector(e, -W);
@@ -76,7 +77,7 @@
         /* резинка дрожит и успокаивается */
         e.normalize(); const r = vm.dot(e) - vh.dot(e); vm.addScaledVector(e, -r * (1 - Math.exp(-6 * H))); cap(vh, 9); cap(vm, stiff ? 14 : 4.5);
       }
-      if (!this.turn) { const rest = this.face + TAU * Math.round((this.yaw - this.face) / TAU); this.w += (-2.2 * (this.yaw - rest) + this.wind * .5) * dt; } this.w = clamp(this.w * Math.exp(-(.7 + (this.turn ? 5 : 0)) * dt), -16, 16); this.yaw += this.w * dt; this.show(); return this;
+      if (!this.turn) { const rest = this.face + TAU * Math.round((this.yaw - this.face) / TAU); this.w += (-this.tk * (this.yaw - rest) + this.wind * .5) * dt; } this.w = clamp(this.w * Math.exp(-(this.tc + (this.turn ? 5 : 0)) * dt), -16, 16); this.yaw += this.w * dt; const T = this.turnMax; if (T && Math.abs(this.yaw - this.face) > T) { this.yaw = this.face + T * Math.sign(this.yaw - this.face); this.w *= -.35; } this.show(); return this;
     }
     show() {
       const p = this.p, r = p.root; e.subVectors(this.m, this.h); const l = Math.max(1e-4, e.length()); e.multiplyScalar(1 / l); r.position.copy(this.h); r.quaternion.copy(qs.setFromUnitVectors(DOWN, e)).multiply(qy.setFromAxisAngle(UP, this.yaw)); p.tilt.rotation.set(this.lean, 0, 0);
@@ -106,11 +107,11 @@
   const Z3 = V(), qb = Qt(), qi = Qt(), qq = Qt(), qe = Qt(), qB = Qt(), v1 = V(), dv = V(), w1 = V(), dw = V(), gr = V(), g0 = V(), im = V(), vb = V(), om = V(), dm = V(), D = V(), D0 = V(), f = V(), t0 = V(), rr = V(), r0 = V();
   const restOf = (b) => { const q = V(); for (let o = b; o && o.isBone; o = o.parent) q.add(o.userData.rest); return q; };
   const exp = (q, w) => { const l = w.length(); return l < 1e-6 ? q.set(0, 0, 0, 1) : q.setFromAxisAngle(t0.copy(w).multiplyScalar(1 / l), l); };
-  const joint = (b, dir, o, k) => { const l = dir.length() || .1; return Object.assign({ b, dir: dir.clone().multiplyScalar(1 / l), len: Math.max(.04, l * k * .75), pos: restOf(b), x: V(), v: V() }, o); };
+  const joint = (b, dir, o, k) => { const l = dir.length() || .1; return Object.assign({ len: Math.max(.04, l * k * .75) }, o, { b, dir: dir.clone().multiplyScalar(1 / l), pos: restOf(b), x: V(), v: V() }); };
   function setup(P) {
     const b = P.b, k = P.k, F = { list: [], o: {}, n: 0, id: { O: Qt(), Z: Qt() }, p: V(), q: Qt(), v: V(), w: V(), hot: 0, on: false, bag: {} }, L = P.built.flop || (P.built.anim ? null : LIMBS);
     if (L) for (const n in L) { const o = L[n], q = b[n]; if (!q) continue; const dir = o.dir ? V(o.dir[0], o.dir[1], o.dir[2]) : b[o.to] ? b[o.to].userData.rest : null; if (dir) F.list.push(joint(q, dir, o, k)); }
-    if (!P.built.anim && P.m && P.m.neck && b.hips && b.chest && b.neck && b.head) { const m = P.m, dn = (y) => V(0, -y, 0); F.waist = joint(b.chest, dn(m.chest - m.hip * .35), { k: 30, c: 3.4, max: .55 }, k); F.neck = joint(b.neck, dn(m.neck - m.hip), { k: 44, c: 4.4, max: .4 }, k); F.head = joint(b.neck, V(0, .3 * m.hs, 0), { k: 50, c: 4, max: .55 }, k); }
+    if (!P.built.anim && P.m && P.m.neck && b.hips && b.chest && b.neck && b.head) { const m = P.m, dn = (y) => V(0, -y, 0), fat = LC.smooth(1.2, 1.7, m.f); F.waist = joint(b.chest, dn(m.chest - m.hip * .35), { k: 30 + 30 * fat, c: 3.4 + fat, max: .55 - .33 * fat }, k); F.neck = joint(b.neck, dn(m.neck - m.hip), { k: 44, c: 4.4, max: .4 }, k); F.head = joint(b.neck, V(0, .3 * m.hs, 0), { k: 70, c: 5, max: .42 }, k); }
     F.clear = F.list.map((j) => j.b); if (b.neck && F.waist) F.clear.push(b.neck); return F;
   }
   /* куда смотрит кость: O — на самом деле, Z — по позе */

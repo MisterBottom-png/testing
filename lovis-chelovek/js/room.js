@@ -108,9 +108,17 @@
   class Guest {
     constructor(rec) {
       const Q = LC.Q; LC.Q = LC.lowEnd ? .4 : .5; const p = this.p = new LC.Person(rec); LC.Q = Q; this.rec = rec; this.sp = LC.species[rec.sp]; p.k *= 1.85; p.mesh.scale.setScalar(p.k); p.center(); this.h = p.height * p.k; p.mesh.castShadow = true; p.mesh.receiveShadow = true;
-      const b = p.b.hips; this.hip = b && b.userData.rest && !p.built.anim ? b.userData.rest.y * p.k : this.h * .5; this.x = rr(-1, 1) * (room.L.W / 2 - .7) * (room.L.jar ? .6 : 1); this.y = room.wl + .6; this.z = -room.L.D * rr(.3, .7); this.vx = 0; this.vy = -2.4; this.st = 'drop'; this.t = 0; this.tilt = 0; this.yaw = rr(-1, 1); this.ph = rr(0, 6); this.say = rr(3, 16); this.talk = 0; this.scare = 0; this.spot = null; p.setPose('struggle'); room.scene.add(p.root);
+      const b = p.b.hips; this.hip = b && b.userData.rest && !p.built.anim ? b.userData.rest.y * p.k : this.h * .5; this.x = rr(-1, 1) * (room.L.W / 2 - .7) * (room.L.jar ? .6 : 1); this.y = room.wl + .6; this.z = -room.L.D * rr(.3, .7); this.vx = 0; this.vy = -2.4; this.st = 'drop'; this.t = 0; this.tilt = 0; this.yaw = rr(-1, 1); this.ph = rr(0, 6); this.say = rr(3, 16); this.talk = 0; this.scare = 0; this.spot = null; p.setPose('struggle'); room.scene.add(p.root); this.o = V3(); this.ov = V3(); this.rl = new LC.Spring(9, 1.2); this.tw = new LC.Spring(6, 1.1); this.fright = 0;
       /* новенький падает сверху, а кто давно живёт — уже на месте */
       if (rec.in) { this.go(); this.x = this.gx; this.y = this.gy; this.z = this.gz; this.st = 'do'; this.vy = 0; this.t = rr(0, 5); } else rec.in = 1;
+    }
+    get X() { return this.x + this.o.x; }
+    get Y() { return this.y + this.o.y; }
+    /* толкнули: отлетает, крутится в воде и медленно плывёт обратно. Кто сидит — только качнётся */
+    push(x, y, w) { const v = this.ov; v.x += x; v.y += y; const l = Math.hypot(v.x, v.y); if (l > 3.4) v.multiplyScalar(3.4 / l); this.rl.kick(w || 0); this.tw.kick((w || 0) * .8); if (l > .9) this.fright = Math.max(this.fright, .5); return this; }
+    drift(dt) {
+      const o = this.o, v = this.ov, k = this.st === 'do' && this.to && this.to.y !== null && !this.to.glass ? 30 : 2.4, n = 3, h = dt / n; this.fright -= dt; for (let i = 0; i < n; i++) { v.x += (-k * o.x - 1.7 * v.x) * h; v.y += (-k * o.y - 1.7 * v.y) * h; o.addScaledVector(v, h); }
+      const X = room.L.jar ? 1.25 : room.L.W / 2 - .35, a = this.h * .3, lim = (q, lo, hi) => { if (this[q] + o[q] < lo) { o[q] = lo - this[q]; v[q] = Math.abs(v[q]) * .5; } else if (this[q] + o[q] > hi) { o[q] = hi - this[q]; v[q] = -Math.abs(v[q]) * .5; } }; if (this.st !== 'drop') { lim('x', -X, X); lim('y', a, room.wl - a); } this.rl.step(dt); this.tw.step(dt);
     }
     free() { if (this.spot) { this.spot.who = null; this.spot = null; } }
     go() {
@@ -134,10 +142,10 @@
       else if (this.st === 'eat') { const q = room.food, dx = q.x + Math.sin(this.ph * 9) * Math.min(1.1 + room.folk.length * .05, room.L.jar ? .8 : 2.4) - this.x, dy = q.y + Math.cos(this.ph * 7) * .8 - this.y; this.x += clamp(dx, -2.2, 2.2) * dt * 1.6; this.y += clamp(dy, -2, 2) * dt * 1.6; this.z += (-room.L.D * .45 - this.z) * .1; tw = dx > 0 ? .8 : -.8; p.setPose(Math.abs(dx) > .5 ? 'crawl' : 'float'); want = Math.abs(dx) > .5 && sp.tilt > 0 ? .7 : 0; this.talk = .2; if (this.t > 5 + this.ph * .3) this.go(); }
       else if (this.st === 'stare') { this.x += (this.gx - this.x) * .16; this.y += (this.gy - this.y) * .16; this.z += (this.gz - this.z) * .16; tw = Math.atan2(room.cam.position.x - this.x, room.cam.position.z - this.z); p.setPose('stand'); a = .2; }
       if (room.pick === this) { tw = Math.atan2(room.cam.position.x - this.x, room.cam.position.z - this.z); if (!this.spot) want = 0; }
-      this.y = clamp(this.y, this.h * .3, this.st === 'drop' ? 99 : room.wl - this.h * .3); this.yaw += LC.angDiff(this.yaw, tw) * a; this.tilt += (want - this.tilt) * .25; p.talk = this.talk > 0 ? 1 : 0; p.scare = this.scare > 0 || this.st === 'drop' ? 1 : 0;
+      if (this.fright > 0 && this.st !== 'stare') p.setPose('struggle'); this.y = clamp(this.y, this.h * .3, this.st === 'drop' ? 99 : room.wl - this.h * .3); this.drift(dt); this.yaw += LC.angDiff(this.yaw, tw) * a; this.tilt += (want - this.tilt) * .25; p.talk = this.talk > 0 ? 1 : 0; p.scare = this.scare > 0 || this.fright > 0 || this.st === 'drop' ? 1 : 0;
       const see = room.pick === this || this.st === 'stare' || this.to && this.to.glass; p.look(see ? 0 : .7 * Math.sin(T * .37 + this.ph), 0);
-      const fl = this.st === 'do' && this.to.y !== null ? 0 : .04 * Math.sin(T * 1.4 + this.ph); p.root.position.set(this.x, this.y + fl, this.z); p.root.rotation.set(0, this.yaw, 0); p.tilt.rotation.set(this.tilt, 0, sp.tilt === 2 && this.st === 'swim' ? Math.PI : .03 * Math.sin(T + this.ph)); p.step(T);
-      if (this.say < 0 && !room.stare && !room.pick) { this.say = rr(9, 26); if (Math.abs(this.x - room.x) < room.vw * .85 && room.quiet <= 0) { room.quiet = 2.6; const L = LC.TXT.sp[this.rec.sp].live; if (L && L.length) this.speak(pick(L)); } }
+      const fl = this.st === 'do' && this.to.y !== null ? 0 : .04 * Math.sin(T * 1.4 + this.ph); p.root.position.set(this.X, this.Y + fl, this.z); p.root.rotation.set(0, this.yaw + this.tw.x, 0); p.tilt.rotation.set(this.tilt, 0, (sp.tilt === 2 && this.st === 'swim' ? Math.PI : .03 * Math.sin(T + this.ph)) + this.rl.x); p.step(T);
+      if (this.say < 0 && !room.stare && !room.pick) { this.say = rr(9, 26); if (Math.abs(this.x - room.x) < room.vw * .85 && room.quiet <= 0) { room.quiet = 2.6; const L = LC.TXT.own(this.rec, 'live'); if (L && L.length) this.speak(pick(L)); } }
     }
     speak(t) { this.talk = Math.min(1.8, .4 + t.length * .045); LC.emit('live', this, t); }
     head(v) { const b = this.p.b.head || this.p.b.neck || this.p.b.hips; if (b) { b.getWorldPosition(v); v.y += this.h * .17; } else v.set(this.x, this.y + this.h * .4, this.z); return v; }
@@ -158,27 +166,40 @@
   room.wake = function () { if (!room.stare) return; room.stare = false; room.folk.forEach((g) => { g.scare = .6; g.go(); }); LC.emit('stare', false); };
   room.feed = function () { const c = room.cam.position, y = room.wl; room.food = { x: room.x, y: y - 1.2 }; for (let i = 0; i < 4; i++) LC.after(i * .16, () => room.crumb.burst(room.x + rr(-.6, .6), y - .1, -room.L.D * .45, 9, 1.1, .055)); void c; room.wake(); room.folk.forEach((g) => { g.free(); g.st = 'eat'; g.t = 0; }); };
 
+  /* провёл пальцем — закрутил воду, а с ней и жильцов */
+  room.stir = function (nx, ny, dx, dy) {
+    if (room.stare) return; const c = room.cam, f = Math.tan(c.fov * Math.PI / 360); let hit = 0;
+    for (const g of room.folk) { v3.set(g.X, g.Y, g.z).project(c); const T = 1 / ((c.position.z - g.z) * f), qx = (v3.x - nx) * c.aspect, qy = v3.y - ny, d = Math.hypot(qx, qy) / Math.max(.1, g.h * .7 * T); if (d > 1.3) continue; const k = (1.3 - d) * 3.4 / T; g.push(dx * c.aspect * k, dy * k, (dx * c.aspect * qy - dy * qx) * T * k * 5); hit = Math.max(hit, Math.hypot(dx * c.aspect, dy) * k); if (rnd() < .12) room.bub.puff(g.X, g.Y, g.z, 2, .3, .04, 1); }
+    if (hit > .35 && (room.st = room.st || 0) < LC.time.t) { room.st = LC.time.t + .35; LC.emit('sfx', 'splish'); }
+  };
+  /* стукаются друг о друга */
+  function bumps() {
+    const F = room.folk; if (room.stare) return; for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
+      const a = F[i], b = F[j]; if (a.sp.long || b.sp.long || a.st === 'drop' || b.st === 'drop' || Math.abs(a.z - b.z) > .5) continue; const dx = b.X - a.X, dy = b.Y - a.Y, R = (a.p.wide() + b.p.wide()) * .9, d = Math.hypot(dx, dy * .55) || .01; if (d >= R) continue; const x = dx / d, y = dy * .55 / d, s = (R - d) / R * .5, v = Math.max(0, (a.ov.x - b.ov.x) * x + (a.ov.y - b.ov.y) * y) * .7; a.ov.x -= x * (s + v); a.ov.y -= y * (s + v); b.ov.x += x * (s + v); b.ov.y += y * (s + v); if (v > .5) { a.rl.kick(-v * 2); b.rl.kick(v * 2); a.fright = b.fright = .4; if ((room.bt || 0) < LC.time.t) { room.bt = LC.time.t + .2; LC.emit('sfx', 'bonk'); } }
+    }
+  }
+
   /* палец на экране (−1..1): кого тронули */
   room.tap = function (nx, ny) {
     room.idle = 0; if (room.stare) { room.wake(); return null; } let best = null, bd = 1; const a = room.cam.aspect;
-    for (const g of room.folk) { v3.set(g.x, g.y, g.z).project(room.cam); const T = 1 / ((room.cam.position.z - g.z) * Math.tan(room.cam.fov * Math.PI / 360)), dx = (v3.x - nx) / Math.max(.09, g.h * .34 * T / a * (g.sp.long ? 2.4 : 1)), dy = (v3.y - ny) / Math.max(.08, g.h * .6 * T), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = g; } }
-    if (best) { room.pick = best; best.t = 0; return best; }
+    for (const g of room.folk) { v3.set(g.X, g.Y, g.z).project(room.cam); const T = 1 / ((room.cam.position.z - g.z) * Math.tan(room.cam.fov * Math.PI / 360)), dx = (v3.x - nx) / Math.max(.09, g.h * .34 * T / a * (g.sp.long ? 2.4 : 1)), dy = (v3.y - ny) / Math.max(.08, g.h * .6 * T), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = g; } }
+    if (best) { room.pick = best; best.t = 0; best.push(rr(-.25, .25), .35, rr(-1.4, 1.4)); return best; }
     /* постучал по стеклу */
-    const x = room.cam.position.x + nx * room.vw; for (const g of room.folk) if (Math.abs(g.x - x) < 2.2) { g.scare = 1; if (rnd() < .6) g.go(); } return null;
+    const x = room.cam.position.x + nx * room.vw; for (const g of room.folk) if (Math.abs(g.X - x) < 2.2) { g.scare = 1; g.push(clamp((g.X - x) * 1.2, -1.1, 1.1), rr(-.2, .5), rr(-1.6, 1.6)); if (rnd() < .6) g.go(); } return null;
   };
 
   /* ------------------------------------------------------------------ */
   room.update = function (dt) {
     const c = room.cam, T = LC.time.t, L = room.L; room.idle += dt; room.quiet -= dt; if (room.queue.length && (room.qt = (room.qt || 0) - dt) < 0) { room.qt = LC.lowEnd ? .22 : .13; room.one(); }
     room.x = damp(room.x, room.tx, 7, dt); let x = room.x, y = room.cy, D = room.D; const g = room.pick; room.zoom = damp(room.zoom, g ? 1 : 0, 4.5, dt);
-    if (g) { room.zx = g.x; room.zy = g.y; room.zz = g.z; room.zh = g.h; } if (room.zoom > .01 && room.zh) { const p = c.aspect < 1, low = !p && LC.game.h < 480, d = (room.zh * (p ? 1.35 : low ? 1.2 : 1.05)) / Math.tan(c.fov * Math.PI / 360) + room.zz; x = lerp(x, room.zx + (p ? 0 : room.zh * .75), room.zoom); y = lerp(y, room.zy + room.zh * (p ? -.36 : low ? .1 : -.05), room.zoom); D = lerp(D, Math.max(.7, d), room.zoom); }
+    if (g) { room.zx = g.X; room.zy = g.Y; room.zz = g.z; room.zh = g.h; } if (room.zoom > .01 && room.zh) { const p = c.aspect < 1, low = !p && LC.game.h < 480, d = (room.zh * (p ? 1.35 : low ? 1.2 : 1.05)) / Math.tan(c.fov * Math.PI / 360) + room.zz; x = lerp(x, room.zx + (p ? 0 : room.zh * .75), room.zoom); y = lerp(y, room.zy + room.zh * (p ? -.36 : low ? .1 : -.05), room.zoom); D = lerp(D, Math.max(.7, d), room.zoom); }
     c.position.set(x + Math.sin(T * .5) * .02, y + Math.sin(T * .8) * .02, D); c.rotation.set(.004 * Math.sin(T * .7), .006 * Math.sin(T * .4), .004 * Math.sin(T * .43));
     /* отражение едет вместе с тобой, но чуть отстаёт */
     const k = room.me.userData.k || 1; room.me.position.set(damp(room.me.position.x, x * .5 + (c.aspect < 1 ? 0 : -room.vw * .28), 3, dt), y - k * (c.aspect < 1 ? .5 : .8), .06); room.glassMat.opacity = (room.night ? .22 : .13) * (1 - room.zoom); room.me.visible = room.glassMat.opacity > .01;
     if (!room.stare && room.night && room.idle > 9 && !g && room.folk.length > 1 && !room.queue.length) room.look(); void L;
   };
   room.step = function () {
-    const T = LC.time.sm, dt = 1 / LC.time.fps, U = LC.U; U.uSm.value = T; U.uBoil.value = Math.floor(T * 6) * .37; for (const g of room.folk) g.step(T, dt);
+    const T = LC.time.sm, dt = 1 / LC.time.fps, U = LC.U; U.uSm.value = T; U.uBoil.value = Math.floor(T * 6) * .37; bumps(); for (const g of room.folk) g.step(T, dt);
     /* улыбается, если долго стоять */
     const sm = room.idle > 14 && Math.sin(T * .35) > -.2; if (sm !== room.sm) { room.sm = sm; room.faces[0].root.visible = !sm; room.faces[1].root.visible = sm; } const f = room.faces[sm ? 1 : 0]; f.gx = sm ? [0, 0] : [.3 * Math.sin(T * .5), .3 * Math.sin(T * .5 + .4)]; f.gy = [0, 0]; f.step(T);
     if (rnd() < .3) { const x = pick([-.3, .34]) * room.L.W * (room.L.jar ? .4 : 1); room.bub.puff(x, .3, -room.L.D * .8, 2, .3, .04, 3); } room.bub.step(dt); room.crumb.step(dt); LC.needShadow = true;
