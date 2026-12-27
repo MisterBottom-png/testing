@@ -9,7 +9,7 @@
     v: 1, money: 0, soul: 0, day: 1, hour: 0, casts: 0, caught: 0, released: 0, sold: 0, snaps: 0,
     bait: 'cookie', baits: { cookie: 1 }, up: { rod: 0, reel: 0, line: 0, hook: 0, sink: 0, lamp: 0, bucket: 0, tank: 0 },
     decor: {}, charm: '', charms: {}, bucket: [], tank: [], album: {}, friends: [], notes: [], calls: [], orders: [], orderN: 0,
-    flags: {}, stars: 0, best: { depth: 0, kg: 0, kgN: '', price: 0 }, seen: Date.now(), purse: 0, mute: 0, tut: 0, id: 1
+    flags: {}, recent: [], tales: [], stars: 0, best: { depth: 0, kg: 0, kgN: '', price: 0 }, seen: Date.now(), purse: 0, mute: 0, tut: 0, id: 1
   });
   LC.fresh = fresh;
   let st = LC.st = fresh();
@@ -17,7 +17,7 @@
   /* ------------------------------------------------------------------ */
   /* Сохранение                                                           */
   /* ------------------------------------------------------------------ */
-  const mend = (o) => { const f = fresh(); if (!o || typeof o !== 'object' || o.v !== 1) return null; for (const k in f) { if (o[k] === undefined || typeof o[k] !== typeof f[k] || Array.isArray(o[k]) !== Array.isArray(f[k])) o[k] = f[k]; } for (const k in f.up) { let n = Math.max(0, Math.floor(+o.up[k] || 0)); while (n > 0 && !LC.gearStep(k, n)) n = n > 99 ? 99 : n - 1; o.up[k] = n; } const ok = (r) => r && LC.species[r.sp] && isFinite(r.seed); o.bucket = o.bucket.filter(ok); o.tank = o.tank.filter(ok); o.friends = o.friends.filter((f2) => f2 && ok(f2.rec)); for (const k in o.album) if (!LC.species[k]) delete o.album[k]; o.money = Math.max(0, +o.money || 0); o.soul = Math.max(0, +o.soul || 0); if (!LC.BAITS[o.bait]) o.bait = 'cookie'; if (!LC.CHARMS[o.charm]) o.charm = ''; return o; };
+  const mend = (o) => { const f = fresh(); if (!o || typeof o !== 'object' || o.v !== 1) return null; for (const k in f) { if (o[k] == null || typeof o[k] !== typeof f[k] || Array.isArray(o[k]) !== Array.isArray(f[k])) o[k] = f[k]; } for (const k in f.up) { let n = Math.max(0, Math.floor(+o.up[k] || 0)); while (n > 0 && !LC.gearStep(k, n)) n = n > 99 ? 99 : n - 1; o.up[k] = n; } const ok = (r) => r && LC.species[r.sp] && isFinite(r.seed); o.bucket = o.bucket.filter(ok); o.tank = o.tank.filter(ok); o.friends = o.friends.filter((f2) => f2 && ok(f2.rec)); for (const k in o.album) if (!LC.species[k]) delete o.album[k]; o.money = Math.max(0, +o.money || 0); o.soul = Math.max(0, +o.soul || 0); if (!LC.BAITS[o.bait]) o.bait = 'cookie'; if (!LC.CHARMS[o.charm]) o.charm = ''; return o; };
   let timer = 0, blocked = false;
   LC.save = function (now) { if (LC.cloud) LC.cloud.touch(); if (blocked) return; const go = () => { timer = 0; st.seen = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { blocked = true; } }; if (now) { clearTimeout(timer); go(); } else if (!timer) timer = setTimeout(go, 400); };
   LC.load = function () { let o = null; try { o = mend(JSON.parse(localStorage.getItem(KEY))); } catch (e) { o = null; } if (o) st = LC.st = o; return !!o; };
@@ -56,14 +56,35 @@
   LC.kindOf = (r) => { const t = T.sp[r.sp], v = r.v && LC.variants[r.v]; return (v ? (r.v === 'neck' ? 'Длинношеий вид: ' : (t.g === 'f' || t.g === 'q' || t.g === 'h' ? v.f : t.g === 'w' ? v.name.replace(/ый$|ий$/, 'ое') : v.name) + ' ') : '') + (v ? t.n.charAt(0).toLowerCase() + t.n.slice(1) : t.n); };
 
   const RW = [10, 4.6, 3.3, 1.25, .22];
-  LC.roll = function (z) {
+  LC.roll = function (z, visible = [], weather = '') {
     const R = LC.rnd, dep = z === 5 ? LC.under.depthOf(LC.under.hook.position.y) : 0, night = LC.hourName() === 'night', gar = LC.has('garland') ? 1.6 : 1;
     if (st.casts <= 1 && !st.caught) return LC.mkRec(R.pick(['babushka', 'plankton', 'dachnik', 'babushka']), LC.newSeed(), '', 0);
     let zone = z; if (z > 0 && z < 5 && R.chance(.09)) zone = z - 1;
     const L = [];
-    for (const id of LC.speciesIds) { const s = LC.species[id]; if (id === 'gold') { L.push([id, .05 * gar * (z === 0 && st.caught < 8 ? 0 : 1)]); continue; } if (z === 5 ? s.zone < 1 : s.zone !== zone) continue; let w = RW[s.rar]; if (s.rar > 1) w *= gar; if (s.night) w *= night ? 3 : .12; if (z === 5) w = 1 + s.zone * .5; if (!st.album[id]) w *= 1.35; L.push([id, w]); }
-    const sp = R.weighted(L); let v = ''; const p = .055 * (LC.has('beacon') ? 1.9 : 1) * (LC.charmOn('palm') ? 1.7 : 1) * (z === 5 ? 2.2 + Math.min(4, dep / 15000) : 1) * (st.caught < 4 ? 0 : 1);
-    if (R.chance(p)) { const V = []; for (const k in LC.variants) { const q = LC.variants[k]; if (q.human && ODD[sp]) continue; if (sp === 'gold' && k === 'gold') continue; if (sp === 'plankton' && k === 'blank') continue; V.push([k, q.w]); } v = R.weighted(V); }
+    for (const id of LC.speciesIds) {
+      const s = LC.species[id];
+      if (s.legend) continue;
+      if (id === 'gold') {
+        if (st.caught >= 8 && !visible.includes(id)) L.push([id, .05 * gar]);
+        continue;
+      }
+      if (z === 5 ? s.zone < 1 : s.zone !== zone) continue;
+      let w = z === 5 ? 1 + s.zone * .5 : RW[s.rar];
+      if (s.rar > 1) w *= gar;
+      if (s.night) w *= night ? 3 : .12;
+      if (!st.album[id]) w *= 1.65;
+      if (s.bait.includes(st.bait)) w *= 2.45;
+      if (st.orders.some((o) => o.sp === id && !LC.orderMatch(o))) w *= 2;
+      if (weather === 'mail' && (id === 'post' || id === 'courier')) w *= 3;
+      if (weather === 'shoal' && s.school) w *= 2.3;
+      if (visible.includes(id)) w *= .08;
+      // Последние четыре улова остаются возможными, но уступают новичкам.
+      const last = st.recent.indexOf(id);
+      if (last >= 0) w *= [.08, .27, .49, .72][last] || 1;
+      L.push([id, w]);
+    }
+    const sp = R.weighted(L); let v = ''; const p = (weather === 'odd' ? .19 : .055) * (LC.has('beacon') ? 1.9 : 1) * (LC.charmOn('palm') ? 1.7 : 1) * (z === 5 ? 2.2 + Math.min(4, dep / 15000) : 1) * (st.caught < 4 ? 0 : 1);
+    if (R.chance(p)) { const V = []; for (const k in LC.variants) { const q = LC.variants[k]; if (q.human && (ODD[sp] || LC.species[sp].odd)) continue; if (sp === 'gold' && k === 'gold') continue; if (sp === 'plankton' && k === 'blank') continue; V.push([k, q.w]); } v = R.weighted(V); }
     const r = LC.mkRec(sp, LC.newSeed(), v, z === 5 ? 5 : LC.species[sp].zone === 0 && sp === 'gold' ? Math.min(4, z) : LC.species[sp].zone); if (z === 5) r.dep = Math.round(dep); return r;
   };
 
@@ -76,6 +97,7 @@
   /* запись в альбом; возвращает, что в ней нового */
   LC.toAlbum = function (r) {
     const a = st.album[r.sp], out = { isNew: !a, rec: false, bonus: 0, variant: '' }, p = LC.price(r); st.caught++;
+    st.recent = [r.sp, ...st.recent].slice(0, 4);
     const q = a || (st.album[r.sp] = { n: 0, kg: 0, v: {}, rel: 0, sold: 0, seed: r.seed, day: st.day }); q.n++; if (r.kg > q.kg) { if (a) out.rec = true; q.kg = r.kg; q.kgSeed = r.seed; } if (r.v && !q.v[r.v]) { q.v[r.v] = r.seed || 1; out.variant = r.v; }
     if (r.kg > st.best.kg) { st.best.kg = r.kg; st.best.kgN = LC.kindOf(r); } if (p > st.best.price) st.best.price = p;
     if (out.isNew) out.bonus = Math.round(LC.species[r.sp].price * 1.2 + 3); if (out.variant) out.bonus += Math.round(LC.species[r.sp].price * .8); LC.save(); return out;
@@ -126,7 +148,7 @@
   /* Заказы: без конца                                                    */
   /* ------------------------------------------------------------------ */
   LC.newOrder = function () {
-    const R = LC.rnd, mz = Math.min(4, LC.maxZone()), z = mz ? R.weighted([[mz, 5], [mz - 1, 3], [Math.max(0, mz - 2), 1]]) : 0, busy = st.orders.map((o) => o.sp), L = LC.speciesIds.filter((i) => LC.species[i].zone === z && i !== 'gold' && i !== 'you' && !busy.includes(i)); const o = { id: ++st.orderN, who: R.pick(T.orderWho), till: st.day + 3 + R.int(0, 2) }, q = R.next();
+    const R = LC.rnd, mz = Math.min(4, LC.maxZone()), z = mz ? R.weighted([[mz, 5], [mz - 1, 3], [Math.max(0, mz - 2), 1]]) : 0, busy = st.orders.map((o) => o.sp), L = LC.speciesIds.filter((i) => LC.species[i].zone === z && !LC.species[i].legend && i !== 'gold' && i !== 'you' && !busy.includes(i)); const o = { id: ++st.orderN, who: R.pick(T.orderWho), till: st.day + 3 + R.int(0, 2) }, q = R.next();
     if (q < .12 && st.caught > 12) { o.v = R.pick(Object.keys(LC.variants)); o.pay = Math.round(R.range(3.4, 4.6) * avgPrice(z) * LC.variants[o.v].mul * .7); o.text = T.orderVar[o.v]; o.z = z; } else if (q < .28) { const kg = [90, 120, 200, 110, 100][z]; o.kg = kg; o.pay = Math.round(avgPrice(z) * R.range(2.2, 3)); o.text = T.fmt(T.orderKg, { n: kg }); o.z = z; } else { const sp = R.pick(L.length ? L : LC.speciesIds.slice(0, 6)); o.sp = sp; o.pay = Math.round(LC.species[sp].price * R.range(2.1, 3.1)); o.text = T.order[sp]; }
     return o;
   };
@@ -144,6 +166,8 @@
   LC.hourTitle = () => ({ morning: 'утро', day: 'день', evening: 'вечер', night: 'ночь', fog: 'туман' }[LC.hourName()]);
   LC.tuesday = () => st.flags.tue === st.day;
   LC.dayName = () => (LC.tuesday() ? T.tue : T.days[(st.day - 1) % T.days.length]);
+  /* Три заброса на прогноз. Первая смена погоды после знакомства с пирсом. */
+  LC.forecast = (casts = st.casts) => casts < 2 ? '' : ['rain', 'mail', 'shoal', 'odd'][Math.floor((casts - 2) / 3) % 4];
   LC.nextHour = function () { const a = LC.hourName(); st.hour++; let nd = false; if (st.hour >= 10) { st.hour = 0; st.day++; nd = true; if (st.stars > 0) st.stars--; LC.fillOrders(); } LC.save(); return { from: a, to: LC.hourName(), newDay: nd }; };
 
   /* ------------------------------------------------------------------ */

@@ -186,7 +186,7 @@
       const Q = LC.Q; LC.Q = LC.lowEnd ? .5 : .62; const p = this.p = new LC.Person(info); LC.Q = Q; p.k *= K; p.mesh.scale.setScalar(p.k); p.center(); this.info = info; this.sp = LC.species[info.sp]; this.id = ++gid; p.mesh.castShadow = true; p.mesh.receiveShadow = true;
       this.h = p.height * p.k; this.roll = new LC.Spring(16, 2.1); this.glyph = new THREE.Mesh(glyphGeo['?'], LC.mat.still); this.glyph.visible = false; this.dot = new THREE.Mesh(glyphGeo.dot, under.dotMat[this.sp.rar]); this.dot.visible = false; this.reset(x, y, z);
     }
-    reset(x, y, z) { this.x = x; this.y = y; this.z = z; this.vx = this.vy = 0; this.yaw = r01() * 3 - 1.5; this.tx = this.tilt0(); this.st = 'roam'; this.t = 0; this.int = 0; this.cool = .6 + r01(); this.goal = null; this.gt = 0; this.talkT = 0; this.muteT = 2 + r01() * 5; this.asked = false; this.side = r01() < .5 ? 1 : -1; this.seen = 0; this.dead = false; this.friend = null; this.hg = null; this.roll.x = this.roll.v = 0; this.hitT = 0; const s = under.scene; s.add(this.p.root, this.glyph, this.dot); this.p.scare = 0; this.p.mood = 0; this.p.setPose(this.sp.swim); this.put(1); }
+    reset(x, y, z) { this.x = x; this.y = y; this.z = z; this.vx = this.vy = 0; this.yaw = r01() * 3 - 1.5; this.tx = this.tilt0(); this.st = 'roam'; this.t = 0; this.int = 0; this.cool = .6 + r01(); this.goal = null; this.gt = 0; this.talkT = 0; this.muteT = 2 + r01() * 5; this.asked = false; this.near = 0; this.boss = this.prey = this.wasFriend = null; this.mark(null); this.side = r01() < .5 ? 1 : -1; this.seen = 0; this.dead = false; this.friend = null; this.hg = null; this.roll.x = this.roll.v = 0; this.hitT = 0; const s = under.scene; s.add(this.p.root, this.glyph, this.dot); this.p.scare = 0; this.p.mood = 0; this.p.setPose(this.sp.swim); this.put(1); }
     tilt0() { const t = this.sp.tilt; return t === 2 ? 0 : t < 0 ? -1.3 : t * 1.22; }
     /* расположить тело: a — насколько быстро повернуть */
     put(a) {
@@ -224,7 +224,7 @@
         if (sp.stare) { this.vx = this.vy = 0; this.z += (-1.3 - this.z) * .1; } else if (this.rest) { this.vx *= .8; this.vy *= .8; this.x += this.vx * dt; this.y += this.vy * dt; } else if (this.swim(this.goal[0], this.goal[1], this.goal[2], v * .62 + .1, dt) < .3) this.goal = null;
         p.setPose(this.rest && sp.tilt > 0 ? 'float' : sp.swim); p.look(this.gazeX || 0, 0);
         if (this.muteT < 0 && under.near(this, 3.2)) this.say(fresh(LC.TXT.own(this.info, 'under')), 'mumble');
-        const R = (this.love() ? 3.4 : 2.5) + under.up.lamp * .16 + (this.friend ? 3 : 0);
+        const R = (this.love() ? 3.65 : 2.4) + under.up.lamp * .16 + (this.friend ? 3 : 0);
         if (open && this.cool < 0 && d < R && under.suitors() < 3 && hv < 3.2) { this.go(this.friend ? 'gift' : 'notice'); this.mark(this.friend === 'bad' ? '!' : this.friend ? 'love' : '?'); LC.emit('sfx', 'notice'); if (r01() < .55 && !this.friend) this.say(LC.TXT.by(this.love() ? 'love' : 'notice', this.info), '', true); }
       } else if (this.st === 'notice') {
         this.vx *= .6; this.vy *= .6; p.look(sign(dx) * .5, clamp(dy, -1, 1)); if (!sp.stare) p.setPose('float'); if (this.t > .55) this.go('come');
@@ -238,9 +238,9 @@
       } else if (this.st === 'sniff') {
         if (busy) return this.flee(false);
         const R = .2 + this.h * .3, tx = H.x - this.side * R * (sp.tilt > 0 ? 1.0 : .9), ty = H.y - .3 - this.h * .16; if (!sp.stare) this.swim(tx, ty, -.05, 1.6, dt); else { this.x += (tx - this.x) * .5; this.y += (ty - this.y) * .5; this.z += (-.1 - this.z) * .5; } if (d > 1.7) return this.go('come');
-        const love = this.love(), nd = (love ? 1.25 : 2.7) / under.up.hook; p.setPose(sp.stare ? 'stand' : 'float'); p.look(sign(dx) * .8, -.15); this.int = clamp(this.int + (hv < 1.0 ? dt / nd : -dt * .55), 0, 1); if (!this.near) { this.near = 1; LC.emit('sfx', 'sniff'); }
+        const love = this.love(), nd = (love ? 1.1 : 2.35) / under.up.hook * (under.o.weather === 'rain' ? .64 : 1); p.setPose(sp.stare ? 'stand' : 'float'); p.look(sign(dx) * .8, -.15); this.int = clamp(this.int + (hv < 1.0 ? dt / nd : -dt * .55), 0, 1); if (!this.near) { this.near = 1; LC.emit('sfx', 'sniff'); }
         if (love && this.gk !== 'love' && this.int > .25) this.mark('love');
-        if (!love && !this.asked && this.int > .42) { this.asked = true; if (r01() < .36) { this.say(LC.TXT.by('no', this.info, under.bait), '', true); LC.emit('sfx', 'nope'); this.mark(null); this.leave(); return; } }
+        if (!love && !this.asked && this.int > .42) { this.asked = true; if (r01() < (LC.st.tut ? .25 : 0)) { this.say(LC.TXT.by('no', this.info, under.bait), '', true); LC.emit('sfx', 'nope'); this.mark(null); this.leave(); return; } }
         if (this.int >= 1 && open) { this.go('lunge'); this.mark('!'); LC.emit('sfx', 'lunge'); } else this.fear(d, calm);
       } else if (this.st === 'lunge') {
         if (busy) return this.flee(false); /* опоздал: печенька уже занята */
@@ -281,7 +281,7 @@
   /* одну и ту же фразу двое подряд не бормочут */
   const said = new Map(); function fresh(L) { const q = L.filter((t) => !(said.get(t) > LC.time.t)); if (!q.length) return null; const t = pick(q); said.set(t, LC.time.t + 14); return t; }
   /* кого пустить: roll(зона) возвращает запись о человеке, задаёт игра */
-  under.roll = (z) => { const L = LC.speciesIds.filter((i) => LC.species[i].zone === Math.min(4, z)), sp = L[Math.floor(r01() * L.length)]; return { sp, seed: LC.newSeed(), v: '', kg: 60 }; };
+  under.roll = (z) => { const L = LC.speciesIds.filter((i) => !LC.species[i].legend && LC.species[i].zone === Math.min(4, z)), sp = L[Math.floor(r01() * L.length)]; return { sp, seed: LC.newSeed(), v: '', kg: 60 }; };
   const wish = () => (LC.lowEnd ? 4 : 5) + (under.vw > 2.6 ? 2 : 0) + (under.up.feeder ? 2 : 0);
   function spawnStep(dt) {
     under.spT -= dt; const L = under.list, cy = under.hook.position.y;
@@ -289,10 +289,10 @@
     let here = 0; for (const o of L) if (Math.abs(o.y - cy) < under.vh + .4 || (o.y - cy) * under.vy > 0) here++; if (under.spT > 0 || here >= wish() || L.length > 10) return; under.spT = LC.lowEnd ? .5 : .3;
     const dn = under.vy < -.4 ? 1 : under.vy > .6 ? -1 : 0, z = under.zoneAt(cy - dn * 5), low = z < 5 ? -z * ZH - ZH + .6 : -1e9, maxY = -under.maxY;
     let y = dn ? cy - dn * (under.vh + .7 + r01() * 2.4) : cy + (r01() * 2 - 1) * (under.vh * .8), x = under.cam.position.x + (r01() * 2 - 1) * under.rx; if (!dn) x = under.cam.position.x + (r01() < .5 ? -1 : 1) * (under.vw + .7 + r01() * .8); x = clamp(x, -6.4, 6.4);
-    void maxY; y = clamp(y, Math.max(low, z === 4 ? BOT + .5 : low), -.7); const zz = under.zoneAt(y); let q = null;
-    const pi = under.pool.findIndex((o) => under.fits(o.info, zz)); if (under.friendNext) { const f = under.friendNext; under.friendNext = null; q = new Swimmer(f.info, x, y, -2.6); q.friend = f.kind; q.wasFriend = f; q.cool = 0; L.push(q); return; }
+    void maxY; y = clamp(y, Math.max(low, z === 4 ? BOT + .5 : low), -.7); y = Math.max(y, under.minY + .15, under.passT ? -1e9 : BOT + .55); const zz = under.zoneAt(y); let q = null;
+    const pi = under.pool.findIndex((o) => under.fits(o.info, zz) && !LC.st.recent.includes(o.info.sp) && !L.some((a) => a.info.sp === o.info.sp)); if (under.friendNext) { const f = under.friendNext; under.friendNext = null; q = new Swimmer(f.info, x, y, -2.6); q.friend = f.kind; q.wasFriend = f; q.cool = 0; L.push(q); return; }
     if (under.follow && under.follow.n > 0 && !under.follow.b.dead) { const f = under.follow; f.n--; q = new Swimmer(under.mate(f.b.info), clamp(f.b.x + (r01() - .5) * 1.4, -6.8, 6.8), f.b.y - .5 + r01(), -2.2); q.boss = f.b; q.ox = (r01() - .5) * 1.7; q.oy = (r01() - .5) * 1.2; q.oz = (r01() - .5) * .8; L.push(q); return; }
-    if (pi >= 0 && r01() < .55) { q = under.pool.splice(pi, 1)[0]; q.reset(x, y, -2.8); } else q = new Swimmer(under.roll(zz), x, y, -2.8 - r01());
+    if (pi >= 0 && r01() < .32) { q = under.pool.splice(pi, 1)[0]; q.reset(x, y, -2.8); } else q = new Swimmer(under.roll(zz), x, y, -2.8 - r01());
     if (q.sp.school && !q.boss) under.follow = { b: q, n: 1 + Math.floor(r01() * 3) }; L.push(q);
   }
   under.fits = (info, z) => { const s = LC.species[info.sp]; return s.zone === z || (z === 5 && s.zone >= 2); };

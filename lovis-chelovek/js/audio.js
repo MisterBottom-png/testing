@@ -1,7 +1,7 @@
-/* Звук. Ни одного файла: всё лепится из шума и дудок прямо на месте. */
+/* Звук. Сцена и шарманка в Web Audio, речь и шумы в отдельных банках. */
 (function () {
   'use strict';
-  const LC = window.LC, { clamp, lerp, sat, Rng } = LC;
+  const LC = window.LC, { clamp, lerp, sat } = LC;
   const A = LC.snd = { ctx: null, muted: false, place: 'pier', depth: 0, tension: 0, crank: 0, ready: false };
   let C, out, wet, dry, nz, water, amb = {}, creak, musG;
   const R = Math.random, rr = (a, b) => a + (b - a) * R();
@@ -16,9 +16,9 @@
     const len = Math.floor(C.sampleRate * 1.7), ir = C.createBuffer(2, len, C.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / len, 2.6) * (i < 400 ? i / 400 : 1); } const cv = C.createConvolver(); cv.buffer = ir; wet = C.createGain(); wet.gain.value = .5; wet.connect(cv); cv.connect(water);
     nz = C.createBuffer(1, C.sampleRate * 2, C.sampleRate); { const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; }
     musG = C.createGain(); musG.gain.value = .3; musG.connect(dry); musG.connect(wet);
-    ambient(); A.ready = true; nextNote = C.currentTime + .3; A.setPlace(A.place); if (C.state === 'suspended') C.resume().catch(() => {});
+    ambient(); A.ready = true; A.warm(); nextNote = C.currentTime + .3; A.setPlace(A.place); if (C.state === 'suspended') C.resume().catch(() => {});
   };
-  A.mute = (m) => { A.muted = !!m; if (C) out.gain.setTargetAtTime(m ? 0 : .9, C.currentTime, .05); };
+  A.mute = (m) => { A.muted = !!m; if (m) { A.hush(); A.rain(false); } if (C) out.gain.setTargetAtTime(m ? 0 : .9, C.currentTime, .05); };
   A.sleep = (s) => { if (C) (s ? C.suspend() : C.resume()).catch(() => {}); };
 
   /* ------------------------------ кирпичики ------------------------------ */
@@ -92,34 +92,9 @@
     static: (t) => { for (let i = 0; i < 5; i++) noise(t + i * .05, .04, .1, rr(1200, 3600), rr(900, 3000), { q: 1.5 }); tone(rr(700, 1400), rr(500, 1900), t, .22, .025, 'sine'); }
   };
   S.creepy = S.gone;
-  A.play = function (n, p) { if (!C || C.state !== 'running' || A.muted) return; const f = S[n]; if (f) f(C.currentTime + .005, p); };
+  A.play = function (n, p) { if (!C || C.state !== 'running' || A.muted) return; if (A.sample(n)) return; const f = S[n]; if (f) f(C.currentTime + .005, p); };
 
-  /* ------------------------------ голоса ------------------------------ */
-  /* бормочут по слогам: пила через два «рта». whisper — шёпот, fish — с пузырями */
-  const VOW = [[320, 2200], [520, 1750], [720, 1250], [480, 880], [340, 720], [420, 1500]];
-  A.voice = function (o, text) {
-    if (!C || C.state !== 'running' || A.muted) return .5; const vow = (String(text).match(/[аеёиоуыэюяАЕЁИОУЫЭЮЯ]/g) || []).length, n = clamp(vow || 2, 1, o.max || 16), r = new Rng((o.seed || 1) + String(text).length * 31); let t = C.currentTime + .02; const sp = o.speed || 1, base = o.pitch || 160;
-    const f1 = C.createBiquadFilter(), f2 = C.createBiquadFilter(), g = C.createGain(), m = C.createGain(); f1.type = f2.type = 'bandpass'; f1.Q.value = 5; f2.Q.value = 7; m.gain.value = (o.vol || 1) * .5; f1.connect(g); const g2 = C.createGain(); g2.gain.value = .55; f2.connect(g2); g2.connect(g); g.gain.value = 0.0001; g.connect(m); let end = m;
-    if (o.radio) { const b = C.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = 1500; b.Q.value = .9; m.connect(b); end = b; } if (o.fish) { const b = C.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = 1500; m.connect(b); const l = C.createOscillator(), lg = C.createGain(); l.frequency.value = o.fish; lg.gain.value = .35; l.connect(lg); lg.connect(m.gain); l.start(t); l.stop(t + n * .2 / sp + .5); end = b; }
-    end.connect(dry); if (o.wet) { const w = C.createGain(); w.gain.value = o.wet; end.connect(w); w.connect(wet); }
-    let src; if (o.whisper) { src = C.createBufferSource(); src.buffer = nz; src.loop = true; m.gain.value *= 3.4; } else { src = C.createOscillator(); src.type = 'sawtooth'; src.frequency.value = base; } src.connect(f1); src.connect(f2); const t0 = t; g.gain.setValueAtTime(.0001, t);
-    const q = /\?$/.test(text), ex = /!$/.test(text);
-    for (let i = 0; i < n; i++) { const d = r.range(.075, .15) / sp, v = r.pick(VOW), k = o.big || 1, u = n > 1 ? i / (n - 1) : 1, p = base * r.range(.88, 1.14) * (q && u > .7 ? 1 + (u - .6) * .7 : 1) * (ex ? 1.15 : 1) * lerp(1.06, .94, u); f1.frequency.setTargetAtTime(v[0] / k, t, .012); f2.frequency.setTargetAtTime(v[1] / k, t, .015); if (!o.whisper) { src.frequency.setTargetAtTime(p, t, .015); src.frequency.setTargetAtTime(p * r.range(.9, 1.08), t + d * .5, .03); } g.gain.setTargetAtTime(r.range(.6, 1) * (ex ? 1.15 : 1), t + .004, .012); g.gain.setTargetAtTime(.0001, t + d * .72, .016); t += d + (r.chance(.16) ? .1 / sp : .012); }
-    src.start(t0); src.stop(t + .2); if (o.fish) for (let i = 0; i < Math.min(5, n / 2); i++) bub(t0 + rr(0, t - t0), .035); return t - t0;
-  };
-  /* у каждого человека свой голос */
-  const VO = { babushka: [235, 1.0, .85], boss: [92, 1.25, .95], trainer: [128, 1.1, 1.3], student: [150, 1, .72], blogger: [270, .92, 1.45], courier: [180, 1, 1.4], psy: [140, 1.05, .7], bride: [290, .95, .85], medium: [205, 1.1, .7], tamada: [150, 1.1, 1.25], face: [84, 1.4, .8], meeting: [120, 1.1, 1], clown: [310, .9, .6], miner: [105, 1.15, .8], fisher: [98, 1.2, .7], you: [132, 1, .75], gold: [165, 1.1, .95], upstairs: [118, 1.1, 1.1], guard: [100, 1.2, .8], cosmonaut: [140, 1, .8] };
-  A.person = function (rec, text, o) {
-    if (/^\(/.test(text) && rec.sp !== 'phone') { if (rec.sp === 'hand') A.play('thud'); return .8; } const r = new Rng((rec.seed % 9973) + 3), v = VO[rec.sp] || [r.range(110, 250), r.range(.92, 1.12), r.range(.85, 1.15)], k = rec.v === 'small' ? 1.7 : rec.v === 'huge' ? .6 : rec.v === 'neck' ? .85 : 1;
-    if (rec.sp === 'phone') { A.play('static'); return A.voice({ seed: rec.seed, pitch: 190, speed: .95, radio: 1, vol: 1.5 }, text); }
-    return A.voice(Object.assign({ seed: rec.seed % 9999, pitch: v[0] * r.range(.92, 1.1) * k, big: v[1] / Math.sqrt(k), speed: v[2], vol: 1, wet: .08 }, o || {}), text);
-  };
-  A.gena = (t) => A.voice({ seed: 11, pitch: 88, big: 1.35, speed: .72, fish: 13, vol: 1.5 }, t);
-  A.zina = (t) => A.voice({ seed: 23, pitch: 196, big: 1.1, speed: 1.0, fish: 19, vol: 1.4 }, t);
-  A.below = (t) => A.voice({ seed: 31, pitch: 100, whisper: 1, speed: .82, vol: .9, wet: .7 }, t);
-  A.radio = (t) => { A.play('static'); return A.voice({ seed: 41, pitch: 150, big: 1.05, speed: 1.15, radio: 1, vol: 1.3, max: 26 }, t); };
-  A.phone = (t) => A.voice({ seed: t.length * 7, pitch: 125 + (t.length * 37) % 120, speed: .9, radio: 1, vol: 1.5, max: 22 }, t);
-  A.him = (t) => A.voice({ seed: 3, pitch: 128, speed: .6, vol: 1.1, wet: .8 }, t);
+  LC.addRecordings(A, () => ({ C, out, wet, dry }));
 
   /* ------------------------------ фон ------------------------------ */
   function loopNoise(type, f, q) { const s = C.createBufferSource(); s.buffer = nz; s.loop = true; const b = C.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q || .5; const g = C.createGain(); g.gain.value = 0; s.connect(b); b.connect(g); g.connect(dry); s.start(0, R()); return { f: b.frequency, g: g.gain }; }

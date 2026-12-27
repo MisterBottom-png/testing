@@ -407,6 +407,7 @@
     return (x, y, z) => { const u = Math.atan2(x, z) * 1.6, v = y * k, w = u * 3 + (Math.floor(v) % 2) * .5, du = w - Math.floor(w) - .5, dv = v - Math.floor(v) - .5; return du * du + dv * dv < .075 ? b : a; };
   }
 
+  Object.assign(sp, LC.locals(mk));
   LC.speciesIds = Object.keys(sp);
   for (const id of LC.speciesIds) sp[id].id = id;
 
