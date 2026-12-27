@@ -16,7 +16,7 @@
   G.world = () => (G.scene === 'pier' ? pier : G.scene === 'under' ? under : room);
   const lids = (shut) => tw(shut ? .2 : .32, (t) => { P.k.lids = shut ? t : 1 - t; }, shut ? LC.ease.in : LC.ease.out);
   const black = (on, d) => tw(d || .25, (t) => { P.k.black = on ? t : 1 - t; });
-  const drops = () => { P.k.water = 1; LC.tween(1.7, (t) => { P.k.water = 1 - t; }); };
+  const drops = () => { P.k.seed = Math.random() * 40; P.k.water = 1; LC.tween(1.7, (t) => { P.k.water = 1 - t; }); };
 
   G.resize = function (w, h) { G.w = w; G.h = h; if (ui.root) ui.fit(); const a = w / h; pier.cam.aspect = a; pier.cam.updateProjectionMatrix(); pier.sign.fit(a); pier.gnomeAt(pier.gnomeN || 0); under.fit(a); room.cam.aspect = a; if (room.L) room.fit(a); if (G.titleG) layTitle(); };
 
@@ -240,11 +240,11 @@
   };
   /* где висеть, чтобы влез в экран и не закрылся карточкой */
   G.hangSpot = function (p) {
-    const wide = G.w > G.h, short = wide && G.h < 480, fk = wide ? .92 : .9, f = Math.tan(pier.baseFov() * fk * Math.PI / 360), H = (p.height * (p.sp.long ? 1.1 : 1)) * p.k + p.peakH + .2, top = short ? .56 : wide ? .84 : .84, low = short ? -.92 : wide ? -.8 : -.24, d = clamp(H / (f * (top - low)), 1.05, 3.6), vh = f * d;
-    return { x: wide ? -vh * pier.cam.aspect * .3 : 0, y: pier.EYE + vh * (top + low) / 2 + H / 2 - .2, z: pier.EYEZ - d, look: { yaw: 0, pitch: 0, fov: fk } };
+    const wide = G.w > G.h, short = wide && G.h < 480, fk = wide ? .92 : .9, f = Math.tan(pier.baseFov() * fk * Math.PI / 360), H = (p.height * (p.sp.long ? 1.1 : 1)) * p.k + p.peakH + .2, top = short ? .56 : wide ? .84 : .84, low = short ? -.92 : wide ? -.8 : -.24, d = clamp(Math.max(H / (f * (top - low)), wide ? 0 : (p.wide() * 1.5 + .05) / (f * pier.cam.aspect)), 1.05, 3.6), vh = f * d;
+    return { x: -vh * pier.cam.aspect * (wide ? .3 : .1), y: pier.EYE + vh * (top + low) / 2 + H / 2 - .2, z: pier.EYEZ - d, look: { yaw: 0, pitch: 0, fov: fk } };
   };
   /* сказать, пока висит: пузырь сбоку от крючка, чтобы не закрывал ни шапку, ни лицо */
-  G.cry = function (t) { const r = G.r; if (!r || !r.hg) return; ui.say(() => (G.r === r && r.hg ? r.p.crown(V3()) : null), t, { key: 'r', side: 1 }); r.p.talk = 1; LC.after((snd.person(r.rec, t) || .8) + .1, () => { r.p.talk = 0; }); r.talkT = Math.max(r.talkT, 3.5); };
+  G.cry = function (t) { const r = G.r; if (!r || !r.hg) return; ui.say(() => (G.r === r && r.hg ? r.p.crown(V3()).lerp(r.hg.h, .5) : null), t, { key: 'r', side: 1 }); r.p.talk = 1; LC.after((snd.person(r.rec, t) || .8) + .1, () => { r.p.talk = 0; }); r.talkT = Math.max(r.talkT, 3.5); };
   /* висит перед лицом: качается от ветра, иногда брыкается */
   function catchStep(dt) {
     const r = G.r, p = r.p, hg = r.hg, s = G.hangSpot(p), rod = pier.rod, T0 = LC.time.t; hg.at.set(damp(hg.at.x, s.x, 5, dt), damp(hg.at.y, s.y, 6, dt), damp(hg.at.z, s.z, 5, dt)); hg.wind = pier.wind * 1.3;
@@ -261,7 +261,7 @@
     if (what === 'free') {
       const t = pick(T.promise); G.cry(t); await wait(1.35); p.talk = 0; ui.hush(); p.setPose('struggle'); pier.lookAt('sea', 5); LC.after(.3, () => p.setPose('wave')); await throwTo(V3(.3, -.35, -7), 1.05, [-6.5, 0, rr(-3, 3)], (k) => { rod.lift = lerp(1, .2, k); }); pier.splash.burst(.3, .1, -7, 18, 3.6, .09); ring(.3, -7, .5, 1); snd.play('splash'); back(); const q = LC.release(rec, r.rough); snd.play('soul'); ui.toast('+' + q.soul + ' ' + LC.plural(q.soul, 'совесть', 'совести', 'совести') + T.fmt('. {Он|Она|Оно} тебя запомнил{|а|о}.', { g: LC.gen(rec) }), 'soul'); if (rec.mem.n > 2) LC.after(2, () => ui.toast('Ты отпускаешь ' + ['его', 'её', 'его'][LC.gen(rec)] + ' ' + rec.mem.n + '-й раз. Это уже отношения.')); await wait(.9);
     } else if (what === 'bucket') {
-      const b = pier.bucket.position; p.setPose('struggle'); pier.lookAt('bucket', 6); await throwTo(V3(b.x, b.y + .3, b.z), .66, [rr(-7, -4), rr(-3, 3), rr(-3, 3)], (k) => p.root.scale.setScalar(lerp(1, .4, k))); back(); LC.toBucket(rec); G.refill(); pier.bucketKick(2.6); pier.splash.burst(b.x, b.y + .3, b.z, 12, 1.7, .035); snd.play('splash'); snd.play('bonk'); if (st.bucket.length >= LC.val('bucket')) ui.toast(T.full, 'bucket' + Math.min(4, st.up.bucket)); await wait(1.25);
+      const b = pier.bucket.position; p.setPose('struggle'); pier.lookAt('bucket', 6); await throwTo(V3(b.x, b.y + .3, b.z), .66, [rr(-7, -4), rr(-3, 3), rr(-3, 3)], (k) => p.root.scale.setScalar(lerp(1, .4, k))); back(); LC.toBucket(rec); G.refill(); pier.bucketAdd(); pier.bucketKick(2.6); pier.splash.burst(b.x, b.y + .3, b.z, 12, 1.7, .035); snd.play('splash'); snd.play('bonk'); if (st.bucket.length >= LC.val('bucket')) ui.toast(T.full, 'bucket' + Math.min(4, st.up.bucket)); await wait(1.25);
     } else {
       const side = what === 'home' ? 1 : -1; p.setPose('struggle'); await throwTo(V3(a.x + side * 3.4, a.y + .1, a.z + 2.3), .62, [rr(2, 5), 0, -side * 7]); back();
       if (what === 'home') { LC.nameOf(rec); st.tank.push(rec); LC.save(); snd.play('splish'); ui.toast(pick(['Теперь живёт у тебя. Уже ищет пульт.', 'Теперь живёт у тебя. Просит вай-фай.', 'Дома. Соседи принесли пирог. Мокрый.']), 'home'); } else { const n = Math.max(1, Math.round(LC.sellPrice(rec) * .8)); st.sold++; const q = st.album[rec.sp]; if (q) q.sold = (q.sold || 0) + 1; G.sold([rec]); LC.money(n, 'sell'); snd.play('money', n); ui.toast('Зинаида дотянулась с ларька. Дала ' + LC.num(n) + '.', 'scale', 'yellow'); } await wait(.7);
@@ -367,7 +367,7 @@
     if (kind === 'down') { G.down = true; G.hold = m === 'reel'; G.moved = 0; G.t0 = performance.now(); if (m === 'under') under.point(nx, ny); else if (m === 'catch' && G.r && G.r.hg) G.catchHold(G.r.hg, nx, ny); else if (m === 'title' && G.dh && !G.catchHold(G.dh, nx, ny) && G.titleG) G.letter = G.pickLetter(nx, ny); return; }
     if (kind === 'move') { if (!G.down) return; G.moved += Math.hypot(dx * G.w / 2, dy * G.h / 2); if (m === 'under') under.point(nx, ny); else if (m === 'pier') { if (G.moved > 8) { pier.pan(dx * .75 * Math.min(1.4, G.w / G.h + .35), -dy * .5); ui.act && 0; } } else if (m === 'room') { if (G.moved > 8 && !room.pick) room.pan(dx); } else if ((m === 'catch' || m === 'title') && !G.grab && !G.letter) { const hg = m === 'title' ? G.dh : G.r && G.r.hg; if (hg) hg.w += dx * 13; } return; }
     /* up */
-    const tap = G.moved < 9 && performance.now() - G.t0 < 420; G.down = false; G.hold = false; under.point(null); if (G.letter) { const D = G.letter.o.userData; if (tap) { D.vx += rr(1.2, 2.2) * (nx > 0 ? -1 : 1); D.va += rr(-6, 6); D.vw += rr(-7, 7); snd.play('tok', .8); } else if (Math.abs(D.y) > .08) snd.play('boing', .4); G.letter = null; } const hg = G.grab && G.grab.hg; G.letGo(); if (!tap) return; if (m === 'title') { if (hg) { G.jab(hg, nx); snd.person(hg.p.info, 'Ай!'); ui.say(() => (G.dh === hg ? hg.p.crown(V3()) : null), pick(['Ай!', 'Нажми на кнопку!', 'Я тут вишу вообще-то.', 'Не раскачивай.']), { key: 'dang', side: 1 }); hg.p.talk = 1; LC.after(.6, () => { hg.p.talk = 0; }); } return; } if (m === 'pier') G.tapPier(nx, ny); else if (m === 'room') G.tapRoom(nx, ny); else if (m === 'catch' && G.r) G.poke();
+    const tap = G.moved < 9 && performance.now() - G.t0 < 420; G.down = false; G.hold = false; under.point(null); if (G.letter) { const D = G.letter.o.userData; if (tap) { D.vx += rr(1.2, 2.2) * (nx > 0 ? -1 : 1); D.va += rr(-6, 6); D.vw += rr(-7, 7); snd.play('tok', .8); } else if (Math.abs(D.y) > .08) snd.play('boing', .4); G.letter = null; } const hg = G.grab && G.grab.hg; G.letGo(); if (!tap) return; if (m === 'title') { if (hg) { G.jab(hg, nx); snd.person(hg.p.info, 'Ай!'); ui.say(() => (G.dh === hg ? hg.p.crown(V3()).lerp(hg.h, .5) : null), pick(['Ай!', 'Нажми на кнопку!', 'Я тут вишу вообще-то.', 'Не раскачивай.']), { key: 'dang', side: 1 }); hg.p.talk = 1; LC.after(.6, () => { hg.p.talk = 0; }); } return; } if (m === 'pier') G.tapPier(nx, ny); else if (m === 'room') G.tapRoom(nx, ny); else if (m === 'catch' && G.r) G.poke();
   };
   G.poke = function () { const r = G.r, t = pick(['Щекотно!', 'Не тыкай!', 'Ай!', 'Я не мягкий!', 'Убери плавник!', 'Ниже. Ой, нет, выше.']); if (!r.hg) return; G.jab(r.hg, G.nx); G.cry(t); r.talkT = 5; };
   G.key = function (k, on, rep) {

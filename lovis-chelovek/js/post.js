@@ -22,7 +22,7 @@ void main(){
   float r2 = dot(p * A, p * A), R2 = dot(A, A);
   vec2 q = p * (1. + uFish * r2) / (1. + uFish * R2);
   if (uWob > 0.) q += uWob * vec2(sin(p.y * 7. + uT * 2.3) * .012 + sin(p.y * 15. - uT * 3.1) * .004, cos(p.x * 6. + uT * 1.9) * .009);
-  if (uDrop > 0.) { vec2 g = p * A * 5.; vec2 c = floor(g + vec2(0., uDrop * 3.)); float n = h21(c + uSeed); vec2 f = fract(g + vec2(0., uDrop * 3.)) - .5 - (vec2(h21(c + 3.), h21(c + 7.)) - .5) * .5; float d = length(f * vec2(1.3, 1.)), rr = .1 + .26 * n; if (n > .55 - .3 * uDrop) q -= f / A * .34 * smoothstep(rr, rr * .3, d) * min(1., uDrop * 2.); }
+  if (uDrop > 0.) { vec2 g = p * A * 5.; vec2 c = floor(g + vec2(0., uDrop * 3.)); float n = h21(c + uSeed); vec2 f = fract(g + vec2(0., uDrop * 3.)) - .5 - (vec2(h21(c + 3.), h21(c + 7.)) - .5) * .5; float d = length(f * vec2(1.3, 1.)), rr = .1 + .26 * n; if (n > .55 - .3 * uDrop + .4 * (1. - smoothstep(.08, .5, length(p * vec2(1.5, 1.))))) q -= f / A * .34 * smoothstep(rr, rr * .3, d) * min(1., uDrop * 2.); }
   vec2 uv = q * .5 + .5;
   float f = max(0., abs(vUv.y - uFocus.x) - uFocus.y) * 1.6 + max(0., sqrt(r2 / R2) - .72) * .8;
   float b = clamp(f, 0., 1.) * uBlur;
@@ -59,7 +59,7 @@ void main(){
 
   post.render = function (scene, cam) {
     const k = post.k, u = post.u;
-    u.uT.value = LC.time.t; u.uFish.value = k.fish; u.uBlur.value = k.blur; u.uVig.value = k.vig; u.uWob.value = k.wob; u.uBlack.value = LC.sat(k.black); u.uFlash.value = LC.sat(k.flash); u.uFocus.value.set(k.focus, k.band); u.uDrop.value = LC.sat(k.water); u.uLids.value = LC.sat(k.lids || 0);
+    u.uT.value = LC.time.t; u.uFish.value = k.fish; u.uBlur.value = k.blur; u.uVig.value = k.vig; u.uWob.value = k.wob; u.uBlack.value = LC.sat(k.black); u.uFlash.value = LC.sat(k.flash); u.uFocus.value.set(k.focus, k.band); u.uDrop.value = LC.sat(k.water); u.uSeed.value = k.seed || 0; u.uLids.value = LC.sat(k.lids || 0);
     post.r.setRenderTarget(post.rt); post.r.clear(); post.r.render(scene, cam);
     post.r.setRenderTarget(null); post.r.render(post.scene, post.cam);
   };

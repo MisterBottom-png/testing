@@ -300,8 +300,9 @@ float bigMan(vec2 p, float t){
   const rock = { x: new LC.Spring(120, 4.2), z: new LC.Spring(120, 4.2) };
   pier.bucketKick = (k) => { rock.x.kick((Math.random() < .5 ? -1 : 1) * k * 1.1); rock.z.kick(k * (Math.random() * 1.6 - .8)); for (const p of pier.bucket.userData.folk) p.jump = (p.jump || new LC.Spring(150, 4.5)).kick(k * (.5 + Math.random() * .6)); };
   function bucketRock(dt) { const b = pier.bucket; b.rotation.x = clamp(rock.x.step(dt), -.3, .3); b.rotation.z = clamp(rock.z.step(dt), -.3, .3); for (const p of b.userData.folk) if (p.jump) p.jump.step(dt); }
+  pier.bucketAdd = () => { const u = pier.bucket.userData, r = u.todo && u.todo.shift(); if (!r) return; const q = LC.Q; LC.Q = .8; const p = new LC.Person(r); LC.Q = q; p.key = u.key(r); const k = Math.min(1, .62 / (p.height * p.k)) * .8; p.k *= k; p.mesh.scale.setScalar(p.k); p.pivot([0, p.height * (r.sp === 'plankton' ? .5 : .7), 0]); p.setPose('float'); p.mesh.castShadow = false; p.tilt.rotation.x = -.55; u.in_.add(p.root); u.folk.push(p); u.place(); };
   pier.bucketStep = (T) => {
-    const u = pier.bucket.userData; if (u.todo && u.todo.length && LC.time.frame % 5 === 0) { const r = u.todo.shift(), q = LC.Q; LC.Q = .8; const p = new LC.Person(r); LC.Q = q; p.key = u.key(r); const k = Math.min(1, .62 / (p.height * p.k)) * .8; p.k *= k; p.mesh.scale.setScalar(p.k); p.pivot([0, p.height * (r.sp === 'plankton' ? .5 : .7), 0]); p.setPose('float'); p.mesh.castShadow = false; p.tilt.rotation.x = -.55; u.in_.add(p.root); u.folk.push(p); u.place(); }
+    const u = pier.bucket.userData; if (u.todo && u.todo.length && LC.time.frame % 5 === 0) pier.bucketAdd();
     if (Math.abs(look.pitch) < .3 && look.spot !== 'bucket') return;
     u.folk.forEach((p, i) => { p.root.position.y = BUCK[u.lv].y + .03 + .012 * Math.sin(T * 1.7 + i * 2) + (p.jump ? Math.max(-.05, p.jump.x) : 0); if (p.jump && Math.random() < .008) p.jump.kick(.5); p.look(.5 * Math.sin(T * .3 + i), .5); p.step(T); if (p.b.hips && p.b.neck) { p.b.hips.scale.setScalar(.27); p.b.neck.scale.setScalar(3.7); } });
   };
@@ -440,8 +441,8 @@ float bigMan(vec2 p, float t){
     /* человек висит перед лицом: катушку вниз, чтобы не закрывала его */
     rod.low = damp(rod.low, rod.show ? 1 : 0, 6, dt || 1 / 60);
     const k = rod.hold = damp(rod.hold || 0, rod.both ? 1 : 0, 10, dt || 1 / 60), nar = pier.cam.aspect < 1;
-    const g = pier.rig, sw = rod.swing, w = nar ? .15 + .02 * k + .2 * rod.low : .26, B = vA.set(w + rod.lean * .05, 1.26 + rod.lift * .16 + pier.bob - rod.down * .7 - rod.low * (nar ? .3 : .06) - k * (nar ? .23 : .1), -.26 + sw * -.05);
-    const pit = .42 + rod.lift * .55 - sw * .85, yaw = (nar ? .18 + .1 * rod.low : .07) - rod.lean * .55, L = 2.25, aw = smooth(.42, .7, -look.pitch) * (1 - smooth(0, .35, look.yaw)), D = vB.set(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit));
+    const g = pier.rig, sw = rod.swing, wl = nar ? .35 + .64 * clamp(pier.cam.aspect - .46, 0, .5) : 0, w = nar ? lerp(.15 + .02 * k, wl, rod.low) : .26, B = vA.set(w + rod.lean * .05, 1.26 + rod.lift * .16 + pier.bob - rod.down * .7 - rod.low * (nar ? .3 : .06) - k * (nar ? .23 : .1), -.26 + sw * -.05);
+    const pit = .42 + rod.lift * .55 - sw * .85, yaw = (nar ? lerp(.18, Math.asin(clamp((wl + .05) / 1.27, 0, .6)), rod.low) : .07) - rod.lean * .55, L = 2.25, aw = smooth(.42, .7, -look.pitch) * (1 - smooth(0, .35, look.yaw)), D = vB.set(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit));
     /* смотрим под ноги — удочку отводим в сторону, чтобы рукав не лежал поперёк экрана */
     if (aw > 0) { B.x -= 1.5 * aw; B.z -= 1.1 * aw; B.y -= .35 * aw; }
     const tx = B.x + D.x * L, ty = B.y + D.y * L, tz = B.z + D.z * L, P = vC.set(rod.end.x - tx, rod.end.y - ty, rod.end.z - tz).normalize(), dp = P.dot(D); P.addScaledVector(D, -dp * .75);

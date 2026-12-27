@@ -455,6 +455,8 @@
     /* где сейчас рот */
     lips(v) { const b = this.b.mouth || this.b.m0; if (!b) return this.over(v); b.updateWorldMatrix(true, false); return v.set(0, 0, this.built.anim ? .04 : .13 * (this.m.hs || 1)).applyMatrix4(b.matrixWorld); }
     feet() { return this.pivot([0, 0, 0]); }
+    /* на сколько тело торчит вбок от середины, руки не в счёт */
+    wide() { if (this.wid === undefined) { const g = this.mesh.geometry.attributes, P = g.position, J = g.skinIndex, N = this.mesh.skeleton.bones.map((b) => /^(arm|fore|hand)/.test(b.name)); let w = 0; for (let i = 0; i < P.count; i += 2) if (!N[J.getX(i)]) w = Math.max(w, Math.abs(P.getX(i))); this.wid = w; } return this.wid * this.k; }
     /* где сейчас макушка, даже если он кувыркается */
     crown(v) { const b = this.b.head || this.b.neck || this.b.hips; if (!b) return this.root.getWorldPosition(v); b.updateWorldMatrix(true, false); return v.set(0, this.up, 0).applyMatrix4(b.matrixWorld); }
     /* куда вешать пузырь с речью: над головой, а у перевёрнутого — под ней */
