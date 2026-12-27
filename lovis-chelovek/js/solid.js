@@ -83,7 +83,7 @@
     pt.lerpVectors(A, E, .85); all(pt, ra * .95, 1); for (const t of [.25, .55, .85]) { pt.lerpVectors(E, W, t); all(pt, rf * .95, 1); arm2(pt, rf); }
     const h = T['hand' + n]; for (const q of Q.hand) { pt.copy(q).applyQuaternion(h.q).add(h.p); all(pt, .006, 0); for (const s of S.heads) take(inS(s, pt, hold ? -.012 : .006), pt); arm2(pt, .01); if (b.legL && P.hung) thigh(pt, .01); }
     if (Q.item && !Q.bag) for (const q of Q.item) { pt.copy(q).applyQuaternion(h.q).add(h.p); all(pt, .012, 1); arm2(pt, .03); if (b.legL && P.hung) thigh(pt, .01); }
-    void A; return deep;
+    return deep;
   }
 
   /* ------------------------------ сумка, корзина, шарик ------------------------------ */
@@ -160,5 +160,4 @@
       const sw = F && F.bag[n]; if (sw && sum > .02) { RT.copy(P.root.quaternion).multiply(P.tilt.quaternion); qW.copy(RT).multiply(f.q); dn.set(0, -1, 0).applyQuaternion(qW); const k = Q.balloon ? -.8 : 1; sw.z = clamp(Math.asin(clamp(dn.x, -1, 1)) / k, -1.5, 1.5); sw.x = clamp(Math.atan2(-dn.z, -dn.y) / k, -1.5, 1.5); sw.vx *= -.3; sw.vz *= -.3; if (sum > .35 && P.hung) LC.emit('sfx', 'tok'); }
     }
   };
-  LC.Stack = Stack;
 })();

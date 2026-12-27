@@ -240,6 +240,7 @@
         if (!love && !this.asked && this.int > .42) { this.asked = true; if (r01() < .36) { this.say(LC.TXT.by('no', this.info, under.bait), '', true); LC.emit('sfx', 'nope'); this.mark(null); this.leave(); return; } }
         if (this.int >= 1 && open) { this.go('lunge'); this.mark('!'); LC.emit('sfx', 'lunge'); } else this.fear(d, calm);
       } else if (this.st === 'lunge') {
+        if (busy) return this.flee(false); /* опоздал: печенька уже занята */
         this.x += (H.x - this.side * (.1 + this.h * .12) - this.x) * .5; this.y += (H.y - .3 - this.h * .22 - this.y) * .5; this.z += (.02 - this.z) * .5; p.scare = 1; if (this.t > .17 && under.open && !under.biter) { this.go('bite'); under.biter = this; this.mark(null); p.scare = 1; LC.emit('bite', this); }
       } else if (this.st === 'bite') {
         /* присосался к наживке ртом, жуёт и тянет её на себя */
@@ -380,7 +381,7 @@
   /* теснота: друг сквозь друга, сквозь скалы и дома никто не плывёт */
   const nw = V3(), shift = (o, x, y, z) => { o.ax += x; o.ay += y; o.az += z; LC.shove(o.B, x, y, z); };
   function crowd() {
-    const L = under.list.filter((o) => !o.dead && o.st !== 'hooked'), n = L.length; for (const o of L) { o.p.root.updateMatrixWorld(true); o.B = LC.blobs(o.p); o.ax = o.ay = o.az = 0; o.fix = firm(o); o.jam = Math.max(0, (o.jam || 0) - .1); }
+    const L = under.list.filter((o) => !o.dead), n = L.length; for (const o of L) { o.p.root.updateMatrixWorld(true); o.B = LC.blobs(o.p); o.ax = o.ay = o.az = 0; o.fix = firm(o); o.jam = Math.max(0, (o.jam || 0) - .1); }
     for (let it = 0; it < 3; it++) {
       for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
         const a = L[i], b = L[j]; if (a.fix && b.fix || a.prey === b || b.prey === a || Math.hypot(b.x - a.x, b.y - a.y) > (a.h + b.h) * (a.sp.long || b.sp.long ? 1.2 : .75)) continue; const D = LC.apart(a.B, b.B, nw); if (!D) continue; const ka = a.fix ? 0 : b.fix ? 1 : .5, kb = 1 - ka, q = D * .75; shift(a, -nw.x * q * ka, -nw.y * q * ka, -nw.z * q * ka); shift(b, nw.x * q * kb, nw.y * q * kb, nw.z * q * kb); if (ka) a.jam = 1; if (kb) b.jam = 1;
