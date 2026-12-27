@@ -83,7 +83,7 @@ img { display: block; -webkit-user-drag: none; }
 .say b { position: relative; display: block; font-weight: inherit; animation: in .22s steps(4); }
 .say.dim { background: #e9dcc0; font-size: 13px; font-weight: 500; opacity: .93; padding: 5px 11px 7px; }
 .say.who i { all: unset; position: absolute; left: 0; top: 0; } .say.who svg { position: absolute; left: 0; top: 0; overflow: visible; } .say.who path { fill: var(--paper); } .say.who .sh { fill: rgba(43, 26, 30, .32); transform: translateY(3px); }
-.say.big { font-size: 18px; max-width: min(76vw, 330px); }
+.say.big { font-size: 18px; max-width: min(76vw, 330px, calc(var(--free, 100%) - 18px)); }
 .say.dark { background: var(--plum2); color: #ffe9bd; }
 
 /* ----------------------------- под водой ----------------------------- */
@@ -201,16 +201,26 @@ img { display: block; -webkit-user-drag: none; }
 #home .btn { min-height: 56px; }
 
 /* широкий экран: листы сбоку, чтобы было видно, с кем говоришь */
-@media (min-width: 760px) and (min-aspect-ratio: 1/1) {
-  .sheet, .sheet.low, .sheet.tall { left: auto; right: 0; top: 0; width: min(560px, 54vw); border-radius: 34px 0 0 30px / 40px 0 0 36px; padding-top: var(--t); padding-left: 10px; animation-name: slide; }
-  .sheet.tall { width: min(720px, 62vw); }
+@media (min-width: 560px) and (min-aspect-ratio: 1/1) {
+  .sheet, .sheet.low, .sheet.tall { left: auto; right: 0; top: 0; width: min(560px, max(54vw, 340px)); border-radius: 34px 0 0 30px / 40px 0 0 36px; padding-top: var(--t); padding-left: 10px; animation-name: slide; }
+  .sheet.tall { width: min(720px, max(62vw, 360px)); }
   .tabs { gap: 5px; } .tabs .btn { padding: 6px 12px 9px; }
-  #card { left: auto; right: calc(20px + var(--r)); bottom: calc(24px + var(--b)); width: min(420px, 40vw); padding: 18px 18px 20px; animation-name: slide; }
+  #card { left: auto; right: calc(20px + var(--r)); bottom: calc(24px + var(--b)); width: min(420px, max(40vw, 296px)); padding: 18px 18px 20px; animation-name: slide; }
   #dock { flex-wrap: nowrap; align-items: center; gap: 9px; } #dock .cast { order: 0; flex: 0 0 auto; margin: 0 8px; } .nav { flex: 0 0 88px; min-height: 78px; font-size: 14px; } .nav img { width: 50px; height: 50px; } .bait { width: 92px; height: 78px; } .bait img { width: 50px; height: 50px; }
-  #hint, #dock:not(.away) ~ #hint { bottom: calc(118px + var(--b)); } #hint.high { top: 130px; } .say { font-size: 17px; max-width: 320px; } .say.dim { font-size: 15px; } #title { padding-bottom: 5vh; } .cards { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  #hint, #dock:not(.away) ~ #hint { bottom: calc(118px + var(--b)); } #hint.high { top: 130px; } .say { font-size: 17px; max-width: min(320px, calc(var(--free, 100%) - 18px)); } .say.dim { font-size: 15px; } #title { padding-bottom: 5vh; } .cards { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 }
-@media (min-width: 760px) and (min-aspect-ratio: 1/1) { @keyframes slide { from { transform: translateX(105%); } } }
-@media (max-height: 480px) and (min-width: 600px) { #ui:not(.split) #toasts { top: calc(9px + var(--t)); left: calc(50% + 66px); width: calc(100% - 330px); } #ui:has(#deep) #toasts, #ui:has(#deep):has(#big) #toasts { top: calc(12px + var(--t)); left: calc(12px + var(--l)); translate: none; align-items: flex-start; width: calc(50% - 110px); } }
-@media (max-height: 480px) { #up.mid { bottom: calc(100px + var(--b)); } #hint.top { top: calc(9px + var(--t)) !important; } #hint, #dock:not(.away) ~ #hint { bottom: 92px; font-size: 16px; padding: 6px 16px 9px; } .go { min-height: 58px; } .nav { min-height: 60px; } .nav img { width: 36px; height: 36px; } .bait { width: 84px; height: 60px; } .bait img { width: 36px; height: 36px; } #big { padding-top: 76px; } #big .head { font-size: 40px; } .tabs .btn { padding: 6px 4px 9px; font-size: 14px; } #card { max-height: calc(100% - 44px); display: flex; flex-direction: column; } #card .about { flex: 0 1 auto; min-height: 2.5em; overflow: auto; } #tip { position: static; margin: 0 0 8px; font-size: 15px; } }
+@media (min-width: 560px) and (min-aspect-ratio: 1/1) { @keyframes slide { from { transform: translateX(105%); } } }
+@media (max-height: 480px) and (min-width: 560px) { #rope { top: calc(3px + var(--t)); left: calc(50% + 66px); width: min(470px, calc(100% - 330px)); padding: 0 8px; } #ui:has(#rope) #toasts { top: calc(112px + var(--t)); } #hint.top { left: calc(50% + 66px); max-width: calc(100% - 330px); }
+  .veil { padding: 8px 16px; } .paper { padding: 14px 20px 15px; font-size: 17px; } .paper h2 { font-size: 24px; margin-bottom: 5px; } .paper .acts { margin-top: 11px; } .paper:has(> img) { width: min(100%, 520px); padding-left: 14px; display: grid; grid-template-columns: auto 1fr; column-gap: 14px; } .paper:has(> img) > * { grid-column: 2; } .paper:has(> img) > img { grid-column: 1; grid-row: 1 / span 4; align-self: center; width: 112px; height: 112px; margin: 0; }
+  #hint.high:not(.top) { left: auto; right: calc(12px + var(--r)); top: calc(12px + var(--t)); translate: none; max-width: min(300px, calc(50% - 100px)); } #ui:not(.split) #toasts { top: calc(9px + var(--t)); left: calc(50% + 66px); width: calc(100% - 330px); } #ui:has(#deep) #toasts, #ui:has(#deep):has(#big) #toasts { top: calc(12px + var(--t)); left: calc(12px + var(--l)); translate: none; align-items: flex-start; width: calc(50% - 110px); } }
+@media (max-height: 480px) { #up.mid { bottom: calc(100px + var(--b)); } #hint.top { top: calc(9px + var(--t)) !important; } #hint, #dock:not(.away) ~ #hint { bottom: 92px; font-size: 16px; padding: 6px 16px 9px; } .go { min-height: 58px; } .nav { min-height: 60px; } .nav img { width: 36px; height: 36px; } .bait { width: 84px; height: 60px; } .bait img { width: 36px; height: 36px; } #big { padding-top: 76px; } #big .head { font-size: 40px; } .tabs .btn { padding: 6px 4px 9px; font-size: 14px; } #card { max-height: calc(100% - 68px); display: flex; flex-direction: column; } #card .about { flex: 0 1 auto; min-height: 2.5em; overflow: auto; } #tip { left: auto; right: calc(100% + 14px); bottom: 0; width: min(330px, calc(100vw - 100% - 44px - var(--l) - var(--r))); padding: 7px 14px 10px; font-size: 15px; } }
+/* маленький телефон боком: всё то же, только поуже */
+@media (min-width: 560px) and (max-width: 759px) and (min-aspect-ratio: 1/1) { #dock { gap: 5px; } #dock .cast { margin: 0 2px; gap: 5px; } .nav { flex: 0 1 68px; min-width: 52px; } .bait { width: 70px; } .go { padding: 8px 17px 12px; } .go .head { font-size: 22px; } #card { right: calc(10px + var(--r)); bottom: calc(14px + var(--b)); padding: 13px 14px 15px; } #card h2 { font-size: 22px; } #card .acts { gap: 6px; } #card .acts .btn { padding: 6px 2px 9px; min-height: 54px; font-size: 14.5px; }
+  .say, .say.big { font-size: 15px; max-width: min(250px, calc(var(--free, 100%) - 18px)); } .toast { padding: 6px 14px 9px 9px; font-size: 14.5px; line-height: 1.25; } .toast img { width: 34px; height: 34px; } .tabs { gap: 3px; padding-left: 2px; padding-right: 2px; } .tabs .btn { padding: 6px 2px 9px; font-size: 13px; letter-spacing: -.02em; } .row > img, .row .pic { width: 58px; height: 58px; } .row.man > img { width: 58px; height: 66px; } .row { gap: 8px; } }
+@media (min-width: 560px) and (max-width: 639px) and (min-aspect-ratio: 1/1) { .nav { letter-spacing: -.02em; } .bait { width: 64px; } .go { padding: 8px 11px 12px; } .go .head { font-size: 19px; } }
+/* совсем низкий экран: карточка плотнее, чтобы рассказ про человека влез */
+@media (max-height: 340px) and (min-width: 560px) { #card { max-height: calc(100% - 56px); padding-top: 9px; padding-bottom: 11px; } #card .facts { margin: 4px 0 4px; } #card .about { font-size: 14px; line-height: 1.22; margin-bottom: 7px; } }
+/* телефон боком: заставка в три низких ряда, кнопка не закрывает того, кто висит */
+@media (max-height: 420px) and (min-aspect-ratio: 1/1) { #title { gap: 5px; padding-bottom: calc(8px + var(--b)); } #title p { max-width: none; font-size: min(17px, 2.5vw); padding: 4px 13px 7px; } #title .go { min-height: 60px; padding: 8px 3.8vw 13px; } #title .go .head { font-size: min(28px, 3.5vw); } }
 @media (max-width: 350px) { .chip { font-size: 16px; padding-right: 10px; } .chip img { width: 30px; height: 30px; } .nav { letter-spacing: -.03em; min-width: 52px; } .row > img, .row .pic { width: 58px; height: 58px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }

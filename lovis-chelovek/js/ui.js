@@ -68,12 +68,14 @@
   }
   ui.bubbles = function (dt, cam, w, H) {
     if (says.length) cam.updateMatrixWorld(); const side = says.length ? ui.free() : w; /* правее уже лист или карточка */
-    const cdy = ui.cd && ui.cd.offsetLeft < 60 ? ui.cd.offsetTop - 30 : H, low = Math.min(cdy, says.length && ui.ac ? ui.ac.offsetTop - 16 : H - 70); /* ниже этого места уже кнопки */
-    const hi = says.length && ui.toasts.lastElementChild ? ui.toasts.offsetTop + ui.toasts.offsetHeight + 8 : 62; /* выше — счётчики и записки, под них реплика не залезает */
+    const cdy = ui.cd && ui.cd.offsetLeft < 60 ? ui.cd.offsetTop - 30 : H; let low = Math.min(cdy, says.length && ui.ac ? ui.ac.offsetTop - 16 : H - 70); /* ниже этого места уже кнопки */
+    let hi = says.length && ui.toasts.lastElementChild ? ui.toasts.offsetTop + ui.toasts.offsetHeight + 8 : 62; if (says.length && ui.rp) hi = Math.max(hi, ui.rp.offsetTop + ui.rp.offsetHeight - (ui.rpq.w ? 0 : 20)); /* выше — счётчики и записки, под них реплика не залезает */
+    const tp = says.length && ui.cd && ui.cd.querySelector('#tip'); if (tp && tp.offsetLeft < 0) low = Math.min(low, ui.cd.offsetTop + tp.offsetTop - 8);
+    const hr = says.length && ui.hn ? ui.hn.getBoundingClientRect() : null, rr0 = hr && ui.root.getBoundingClientRect(); /* где подсказка: реплику под ней не показываем */
     for (let i = says.length - 1; i >= 0; i--) {
       const s = says[i]; s.t -= dt; const p = s.t > 0 && s.at(V); if (!p) { s.e.remove(); says.splice(i, 1); continue; } if (s.who) { beside(s, cam, w, H, side, low, hi); continue; } if (!s.w) { s.w = s.e.offsetWidth; s.h = s.e.offsetHeight; }
       V.copy(p).project(cam); let x = (V.x * .5 + .5) * w, y = (.5 - V.y * .5) * H; const off = V.z > 1 || x < -90 || x > w + 90 || y < -60 || y > H + 90; const want = s.flip ? y + 14 + s.h : y - 12, Y = clamp(want, s.h + hi, Math.max(s.h + hi, low)), push = w > H && !s.flip ? clamp((Y - want) / 46, 0, 1) : 0, X = clamp(x + push * (x < side / 2 ? 1 : -1) * (s.w / 2 + 56), s.w / 2 + 8, Math.max(s.w / 2 + 8, side - s.w / 2 - 8)); /* сверху тесно — пузырь отъезжает вбок, чтобы не закрыть лицо */ if (!s.born) { s.x = X; s.y = Y; s.born = 1; } else { s.x = lerp(s.x, X, .4); s.y = lerp(s.y, Y, .4); }
-      s.e.style.visibility = off ? 'hidden' : 'visible'; s.e.style.transform = `translate(${(s.x - s.w / 2).toFixed(1)}px,${(s.y - s.h).toFixed(1)}px)`; s.e.firstChild.style.left = clamp(50 + (x - s.x) / s.w * 100, 14, 86) + '%'; s.e.style.opacity = s.t < .25 ? s.t * 4 : '';
+      const un = hr && s.x + s.w / 2 > hr.left - rr0.left - 6 && s.x - s.w / 2 < hr.right - rr0.left + 6 && s.y + 10 > hr.top - rr0.top && s.y - s.h < hr.bottom - rr0.top + 4; s.e.style.visibility = off || un ? 'hidden' : 'visible'; s.e.style.transform = `translate(${(s.x - s.w / 2).toFixed(1)}px,${(s.y - s.h).toFixed(1)}px)`; s.e.firstChild.style.left = clamp(50 + (x - s.x) / s.w * 100, 14, 86) + '%'; s.e.style.opacity = s.t < .25 ? s.t * 4 : '';
     }
   };
 
