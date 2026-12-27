@@ -305,13 +305,14 @@
         else if (h.U && w && w < 2 && !busy && !(P.pose === 'belly' && h.up)) lock(b, n, s, h.U, h.W, h.N, w);
         if (b['it' + n] && ITEM[it.t].hang) {
           /* сумка висит вниз, как ни крути руку */
-          qP.copy(hb.quaternion).premultiply(b['fore' + n].quaternion); let p = b['fore' + n].parent; while (p && p.isBone) { qP.premultiply(p.quaternion); p = p.parent; } if (P.tilt) qP.premultiply(P.tilt.quaternion);
-          const q = P.pose === 'walk' ? .16 : P.pose === 'struggle' ? .7 : P.pose === 'dangle' ? .22 : .07; qT.setFromEuler(eu.set(q * sin(t * 4.7 + s), 0, q * .6 * sin(t * 3.1))); b['it' + n].quaternion.copy(qP.invert()).multiply(qT);
+          qP.copy(hb.quaternion).premultiply(b['fore' + n].quaternion); let p = b['fore' + n].parent; while (p && p.isBone) { qP.premultiply(p.quaternion); p = p.parent; } if (P.tilt) qP.premultiply(P.tilt.quaternion); qP.premultiply(P.root.quaternion);
+          LC.bag(P, n, it.t === 'balloon', qT); b['it' + n].quaternion.copy(qP.invert()).multiply(qT);
         }
         continue;
       }
-      if (P.pose === 'glass') lock(b, n, s, [.12, .98, .16], null, [0, .1, 1]); else if (P.pose === 'give') lock(b, n, s, [-.3, .1, .95], null, [0, 1, 0]); else if (P.pose === 'wave' && s < 0) lock(b, n, s, null, null, [0, 0, 1]); else if (P.pose === 'float') hb.rotation.set(.12 * sin(t * 1.3 + s), 0, s * .18 * sin(t * 1.1));
-      if (b['f1' + n]) { let c = CURL[P.pose] || 0; if (s > 0 && (P.pose === 'fist' || P.pose === 'knock')) c *= .35; if (P.pose === 'struggle') c = -.2 + .8 * sin(t * 13 + s); c += .1 * sin(t * 1.3 + s * 2); const q = (g) => -s * (c < 0 ? c * g[0] : c * g[1]); b['f1' + n].rotation.set(0, 0, q([.34, 1.15])); b['f2' + n].rotation.set(0, 0, q([.55, 1.35])); }
+      const G = P.hung === 'hat' && P.hold && P.hold[n], gk = G ? (P.grip === undefined ? 1 : P.grip) : 0;
+      if (G) lock(b, n, s, [G[0] - .12, G[1], G[2] + .06], null, [-1, -.12, .1], gk); else if (P.pose === 'glass') lock(b, n, s, [.12, .98, .16], null, [0, .1, 1]); else if (P.pose === 'give') lock(b, n, s, [-.3, .1, .95], null, [0, 1, 0]); else if (P.pose === 'wave' && s < 0) lock(b, n, s, null, null, [0, 0, 1]); else if (P.pose === 'float') hb.rotation.set(.12 * sin(t * 1.3 + s), 0, s * .18 * sin(t * 1.1));
+      if (b['f1' + n]) { let c = CURL[P.pose] || 0; if (s > 0 && (P.pose === 'fist' || P.pose === 'knock')) c *= .35; if (P.pose === 'struggle') c = -.2 + .8 * sin(t * 13 + s); c += .1 * sin(t * 1.3 + s * 2); if (G) c = lerp(c, G[3], gk); const q = (g) => -s * (c < 0 ? c * g[0] : c * g[1]); b['f1' + n].rotation.set(0, 0, q([.34, 1.15])); b['f2' + n].rotation.set(0, 0, q([.55, 1.35])); }
     }
   }
 

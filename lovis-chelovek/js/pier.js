@@ -142,13 +142,14 @@ float bigMan(vec2 p, float t){
   /* Знак в воде */
   function buildSign(scene) {
     const sc = new LC.Sculpt(131, { lump: .012 });
-    sc.add(S.tube([[0, -1.2, 0], [.03, .6, 0], [-.02, 1.72, 0]], [.075, .07, .06], { radial: 9, segs: 7 }), { color: wood('#7a5138', '#5c3a28') });
+    /* столб с правого края, чтобы не торчал из-за катушки */
+    sc.add(S.tube([[.66, -2.2, 0], [.68, .3, 0], [.64, 1.3, 0], [.66, 1.93, 0]], [.08, .075, .07, .06], { radial: 9, segs: 9 }), { color: wood('#7a5138', '#5c3a28') });
     sc.add(S.box(1.5, .92, .09, .04, 5), { at: [0, 1.34, .06], rot: [0, 0, -.05], color: wood('#e9dcb8', '#d3bf90', 3), lump: .02 });
     LC.text3d(sc, 'ЛЮДЕЙ', { at: [.0, 1.61, .125], h: .2, r: .024, color: '#a3262a', rot: [0, 0, -.05] }); LC.text3d(sc, 'НЕ КОРМИТЬ', { at: [0, 1.32, .125], h: .165, r: .02, color: '#33302c', rot: [0, 0, -.05] }); LC.text3d(sc, 'САМИ ПРИДУТ', { at: [0, 1.07, .125], h: .1, r: .0125, color: '#33302c', rot: [0, 0, -.05] });
-    for (const x of [-.62, .62]) sc.add(S.ball(8, 6), { at: [x, 1.7 - x * .05, .115], scale: .026, color: '#4a4a4c', gloss: .5, lump: 0 });
+    for (const [x, y] of [[.66, 1.68], [.64, 1.02]]) sc.add(S.ball(8, 6), { at: [x, y, .115], scale: .026, color: '#4a4a4c', gloss: .5, lump: 0 });
     const g = new THREE.Group(); g.add(sc.mesh(LC.mat.still, { cell: .05 })); g.rotation.y = -.22; scene.add(g);
     /* на узком экране табличка дальше, чтобы влезла целиком */
-    g.fit = (a) => { const k = sat((a - .45) / .6); g.position.set(lerp(1.2, 1.42, k), lerp(.34, 0, k), lerp(-6.9, -5.4, k)); };
+    g.fit = (a) => { const k = sat((a - .45) / .6); g.position.set(lerp(1.17, 2.5, k), lerp(.62, .55, k), lerp(-6.9, -7.2, k)); };
     return g;
   }
 
@@ -295,10 +296,14 @@ float bigMan(vec2 p, float t){
     };
     u.place();
   };
+  /* ведро качается, если в него что-то упало или его пнули, а люди в нём подпрыгивают */
+  const rock = { x: new LC.Spring(120, 4.2), z: new LC.Spring(120, 4.2) };
+  pier.bucketKick = (k) => { rock.x.kick((Math.random() < .5 ? -1 : 1) * k * 1.1); rock.z.kick(k * (Math.random() * 1.6 - .8)); for (const p of pier.bucket.userData.folk) p.jump = (p.jump || new LC.Spring(150, 4.5)).kick(k * (.5 + Math.random() * .6)); };
+  function bucketRock(dt) { const b = pier.bucket; b.rotation.x = clamp(rock.x.step(dt), -.3, .3); b.rotation.z = clamp(rock.z.step(dt), -.3, .3); for (const p of b.userData.folk) if (p.jump) p.jump.step(dt); }
   pier.bucketStep = (T) => {
     const u = pier.bucket.userData; if (u.todo && u.todo.length && LC.time.frame % 5 === 0) { const r = u.todo.shift(), q = LC.Q; LC.Q = .8; const p = new LC.Person(r); LC.Q = q; p.key = u.key(r); const k = Math.min(1, .62 / (p.height * p.k)) * .8; p.k *= k; p.mesh.scale.setScalar(p.k); p.pivot([0, p.height * (r.sp === 'plankton' ? .5 : .7), 0]); p.setPose('float'); p.mesh.castShadow = false; p.tilt.rotation.x = -.55; u.in_.add(p.root); u.folk.push(p); u.place(); }
     if (Math.abs(look.pitch) < .3 && look.spot !== 'bucket') return;
-    u.folk.forEach((p, i) => { p.root.position.y = BUCK[u.lv].y + .03 + .012 * Math.sin(T * 1.7 + i * 2); p.look(.5 * Math.sin(T * .3 + i), .5); p.step(T); if (p.b.hips && p.b.neck) { p.b.hips.scale.setScalar(.27); p.b.neck.scale.setScalar(3.7); } });
+    u.folk.forEach((p, i) => { p.root.position.y = BUCK[u.lv].y + .03 + .012 * Math.sin(T * 1.7 + i * 2) + (p.jump ? Math.max(-.05, p.jump.x) : 0); if (p.jump && Math.random() < .008) p.jump.kick(.5); p.look(.5 * Math.sin(T * .3 + i), .5); p.step(T); if (p.b.hips && p.b.neck) { p.b.hips.scale.setScalar(.27); p.b.neck.scale.setScalar(3.7); } });
   };
 
   /* Альбом на ящике, радио у соседа */
@@ -329,22 +334,21 @@ float bigMan(vec2 p, float t){
   /* ------------------------------------------------------------------ */
   function buildRod(scene) {
     const g = new THREE.Group(); scene.add(g);
-    const line = new LC.Rope(30, 5, '#f7f0dc', LC.mat.still, { glow: .3 }); g.add(line.mesh);
+    const line = new LC.Rope(30, 6, '#cf3f2c', LC.mat.still, { glow: .12 }), run = new LC.Rope(22, 5, '#cf3f2c', LC.mat.still, { glow: .12 }); g.add(line.mesh, run.mesh);
     const reel = new THREE.Group(), body = new THREE.Group(), crank = LC.model('crank'); reel.add(body, crank); g.add(reel);
     const charm = new THREE.Group(); charm.scale.setScalar(1.15); g.add(charm);
     const fr = LC.makeFin(1), fl = LC.makeFin(-1), fp = LC.makeFin(1, true); g.add(fr, fl, fp);
     /* тень. Её забыли переделать */
     const q = LC.Q; LC.Q = .6; const sh = new LC.Person({ sp: 'you', seed: 3, v: '' }); LC.Q = q;
     sh.mesh.material = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); sh.mesh.receiveShadow = false; sh.mesh.renderOrder = -20; sh.k = .78; sh.mesh.scale.setScalar(.78); sh.feet(); sh.root.position.set(.05, pier.DECK, .62); sh.root.rotation.y = Math.PI; sh.setPose('stand'); scene.add(sh.root); sh.step(0);
-    return { g, view: null, line, reel, body, crank, charm, fr, fl, fp, shadow: sh, lv: {} };
+    return { g, view: null, line, run, reel, body, crank, charm, fr, fl, fp, shadow: sh, lv: {} };
   }
-  const LINEC = ['#f7f0dc', '#ecdcb4', '#26262b', '#a8aeb4', '#f0a8a0', '#fff3c0'];
   /* надеть купленное: up — ступени прокачки, bait — наживка, charm — талисман */
   pier.setGear = function (up, bait, charm) {
     const r = pier.rig, L = r.lv, set = (k, v) => { if (L[k] === v) return false; L[k] = v; return true; };
     if (set('rod', up.rod || 0)) { if (r.view) r.view.dispose(); r.view = new LC.RodView(up.rod || 0); r.view.g.traverse((o) => { if (o.isMesh) o.castShadow = o === r.view.rope.mesh; }); r.g.add(r.view.g); }
     if (set('reel', up.reel || 0)) { while (r.body.children.length) r.body.remove(r.body.children[0]); r.body.add(LC.model('reel' + Math.min(5, up.reel || 0))); }
-    if (set('line', up.line || 0)) r.line.paint(LINEC[Math.min(5, up.line || 0)]);
+    if (set('line', up.line || 0)) { const c = LC.LINEC[Math.min(4, up.line || 0)][0]; r.line.paint(c); r.run.paint(c); pier.hook.setLine(c); }
     if (set('hk', [up.hook, up.sink, up.lamp].join())) pier.hook.setGear(up);
     if (set('bait', bait || '')) pier.hook.setBait(bait);
     if (set('charm', charm || '')) { while (r.charm.children.length) r.charm.remove(r.charm.children[0]); if (charm) r.charm.add(LC.model(charm)); }
@@ -355,7 +359,7 @@ float bigMan(vec2 p, float t){
   /* Обстановка пирса: всё, что куплено, видно                            */
   /* ------------------------------------------------------------------ */
   const DEC = pier.dec = {};
-  const GN = [[-1.18, .55, .35, .4], [-1.24, .55, -.1, .2], [-1.27, .55, -.5, 0], [-1.3, .55, -.95, -.2], [1.5, 1.8, -5.38, -.3], [-4.6, .32, -11.5, 0], [.95, .91, -.05, 2.6], [-1.27, .55, -.98, 2.9]];
+  const GN = [[-1.18, .55, .35, .4], [-1.24, .55, -.1, .2], [-1.27, .55, -.5, 0], [-1.3, .55, -.95, -.2], [.08, 1.8, .03, -.3], [-4.6, .32, -11.5, 0], [.95, .91, -.05, 2.6], [-1.27, .55, -.98, 2.9]];
   pier.setDecor = function (have) {
     const D = pier.DECK, put = (id, x, y, z, ry, k) => { const m = LC.model(id); m.castShadow = true; m.position.set(x, y, z); m.rotation.y = ry || 0; if (k) m.scale.setScalar(k); pier.scene.add(m); return m; };
     for (const id of Object.keys(have)) {
@@ -374,7 +378,7 @@ float bigMan(vec2 p, float t){
       } else if (id === 'gena2') { const f = DEC.gena2 = LC.makeFish(LC.fishLooks.gena(.12, 1)); f.root.position.set(-2.55, D, 1.3); f.root.rotation.y = 2.75; f.mesh.castShadow = false; pier.scene.add(f.root); }
     }
   };
-  pier.gnomeAt = (n) => { pier.gnomeN = n; const m = DEC.gnome; if (!m) return; const q = GN[n % GN.length]; m.position.set(q[0], q[1], q[2]); m.rotation.y = q[3] + Math.PI * (n % 8 < 6 ? 1 : 0); };
+  pier.gnomeAt = (n) => { pier.gnomeN = n; const m = DEC.gnome; if (!m) return; const q = GN[n % GN.length]; m.position.set(q[0], q[1], q[2]); if (n % GN.length === 4) m.position.add(pier.sign.position); m.rotation.y = q[3] + Math.PI * (n % 8 < 6 ? 1 : 0); };
 
   /* ------------------------------------------------------------------ */
   /* Сборка сцены                                                         */
@@ -424,31 +428,38 @@ float bigMan(vec2 p, float t){
   pier.baseFov = () => { const a = pier.cam.aspect; return a < 1 ? lerp(73, 60, sat((a - .45) / .55)) : lerp(56, 50, sat(a - 1)); };
 
   /* удочка: куда смотрит, куда тянет */
-  const rod = pier.rod = { swing: 0, lean: 0, lift: 0, bend: 0, crank: 0, sway: 0, end: V3(0, 1.1, -2.4), tip: V3(0, 2, -2.4), slack: .3, hidden: false, down: 0, low: 0 };
-  const vA = V3(), vB = V3(), vC = V3(), vD = V3(), vE = V3();
+  const rod = pier.rod = { swing: 0, lean: 0, lift: 0, bend: 0, crank: 0, sway: 0, end: V3(0, 1.1, -2.4), tip: V3(0, 2, -2.4), slack: .3, hidden: false, down: 0, low: 0, tw: new LC.Spring(150, 5), vib: 0 };
+  /* дёрнуть удочку: кончик пружинит, леска звенит */
+  rod.twang = (v) => { rod.tw.kick(v); rod.vib = Math.min(1, rod.vib + Math.abs(v) * .12); };
+  const vA = V3(), vB = V3(), vC = V3(), vD = V3(), vE = V3(), vF = V3(), UP = V3(0, 1, 0);
+  /* наживка болтается на крючке, талисман на удочке, а сам крючок с наживкой — грузик на леске */
+  const pend = pier.pend = new LC.Pend(.64, .5), baitS = new LC.Sway(.15, 1.3), charmS = new LC.Sway(.09, 1.0), qH = new THREE.Quaternion(), qS = new THREE.Quaternion(), eS = new THREE.Euler(); pier.wind = 0; pier.load = null;
+  pier.still = () => { pend.on = baitS.on = charmS.on = false; rod.tw.x = rod.tw.v = rod.vib = 0; };
   function rodStep(dt) {
     /* k: 0 — удочка в одной руке, 1 — в двух, крутим катушку. Тогда всё опускается вниз, чтобы не закрывать человека */
     /* человек висит перед лицом: катушку вниз, чтобы не закрывала его */
     rod.low = damp(rod.low, rod.show ? 1 : 0, 6, dt || 1 / 60);
     const k = rod.hold = damp(rod.hold || 0, rod.both ? 1 : 0, 10, dt || 1 / 60), nar = pier.cam.aspect < 1;
-    const g = pier.rig, sw = rod.swing, w = nar ? .15 + .02 * k : .26, B = vA.set(w + rod.lean * .05, 1.26 + rod.lift * .16 + pier.bob - rod.down * .7 - rod.low * (nar ? .24 : .06) - k * (nar ? .23 : .1), -.26 + sw * -.05);
-    const pit = .42 + rod.lift * .55 - sw * .85, yaw = .07 - rod.lean * .55, L = 2.25, aw = smooth(.42, .7, -look.pitch) * (1 - smooth(0, .35, look.yaw)), D = vB.set(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit));
+    const g = pier.rig, sw = rod.swing, w = nar ? .15 + .02 * k + .2 * rod.low : .26, B = vA.set(w + rod.lean * .05, 1.26 + rod.lift * .16 + pier.bob - rod.down * .7 - rod.low * (nar ? .3 : .06) - k * (nar ? .23 : .1), -.26 + sw * -.05);
+    const pit = .42 + rod.lift * .55 - sw * .85, yaw = (nar ? .18 + .1 * rod.low : .07) - rod.lean * .55, L = 2.25, aw = smooth(.42, .7, -look.pitch) * (1 - smooth(0, .35, look.yaw)), D = vB.set(-Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit));
     /* смотрим под ноги — удочку отводим в сторону, чтобы рукав не лежал поперёк экрана */
     if (aw > 0) { B.x -= 1.5 * aw; B.z -= 1.1 * aw; B.y -= .35 * aw; }
     const tx = B.x + D.x * L, ty = B.y + D.y * L, tz = B.z + D.z * L, P = vC.set(rod.end.x - tx, rod.end.y - ty, rod.end.z - tz).normalize(), dp = P.dot(D); P.addScaledVector(D, -dp * .75);
-    const bk = (.05 + rod.bend * .62) * (g.view.d.soft || 1), f0 = (t) => { const q = Math.pow(t, 2.3) * bk * L * .62; return [B.x + D.x * L * t + P.x * q, B.y + D.y * L * t + P.y * q - .03 * t * t, B.z + D.z * L * t + P.z * q]; };
+    const bk = (.05 + (rod.bend + clamp(rod.tw.step(dt || 1 / 60), -.7, .9)) * .62) * (g.view.d.soft || 1), f0 = (t) => { const q = Math.pow(t, 2.3) * bk * L * .62; return [B.x + D.x * L * t + P.x * q, B.y + D.y * L * t + P.y * q - .03 * t * t, B.z + D.z * L * t + P.z * q]; };
     const f = g.view.set(f0), T = f(1); rod.tip.set(T[0], T[1], T[2]);
-    const a = rod.tip, b = rod.end, sag = rod.slack * (.25 + a.distanceTo(b) * .16);
-    g.line.set((t) => [lerp(a.x, b.x, t), lerp(a.y, b.y, t) - sag * 4 * t * (1 - t) * .5, lerp(a.z, b.z, t)], () => .0032 + .0012 * (1 - rod.bend));
+    const a = rod.tip, b = rod.end, sag = rod.slack * (.25 + a.distanceTo(b) * .16); rod.vib *= Math.exp(-4.5 * (dt || 1 / 60)); const vb = rod.vib * .016 * Math.min(1, a.distanceTo(b)) * Math.sin(LC.time.t * 63);
+    g.line.set((t) => [lerp(a.x, b.x, t) + vb * Math.sin(t * Math.PI), lerp(a.y, b.y, t) - sag * 4 * t * (1 - t) * .5, lerp(a.z, b.z, t)], () => .0052 + .0012 * (1 - rod.bend));
     /* руки сидят точно на удочке, даже если палка кривая */
     const cs = Math.cos(-rod.crank), sn = Math.sin(-rod.crank); LC.placeOn(g.fr, f, .1); LC.placeOn(g.reel, f, .24, [0, .052, 0]); g.crank.rotation.x = -rod.crank;
+    /* леска по удочке: с катушки до самого кончика */
+    vF.set(0, 1, 0).applyQuaternion(g.reel.quaternion); g.run.set((t) => { const q = lerp(.24, 1, t), p = f(q), h = lerp(.08, g.view.d.rad(q) + .011 * (1 - .8 * smooth(.88, 1, t)), smooth(0, .24, t)); return [p[0] + vF.x * h, p[1] + vF.y * h, p[2] + vF.z * h]; }, () => .0042);
     /* правая рука переходит с рукояти на ручку катушки, левая подхватывает удочку */
     g.fr.visible = k < .5; g.fp.visible = !g.fr.visible; g.fl.visible = k > .02;
     if (k > .02) {
       const h = 1 - k; vE.set(.115, .072 * cs, .072 * sn).applyQuaternion(g.reel.quaternion).add(g.reel.position); vD.copy(g.fr.position); g.fl.position.set(vD.x - h * .4, vD.y - h * .55, vD.z + h * .3); g.fl.quaternion.copy(g.fr.quaternion);
       g.fr.position.lerp(vE, k); g.fp.position.copy(g.fr.position); g.fp.quaternion.copy(g.reel.quaternion);
     }
-    const c = f(.36), w2 = LC.time.t; rod.sway = damp(rod.sway, rod.lean * .8 - sw * .6, 5, 1 / 60); g.charm.position.set(c[0], c[1] - .022, c[2]); g.charm.rotation.set(.12 * Math.sin(w2 * 2.1), .5 + .5 * Math.sin(w2 * .6), .1 * Math.sin(w2 * 2.7) + rod.sway);
+    const c = f(.36), w2 = LC.time.t; g.charm.position.set(c[0], c[1] - .022, c[2]); charmS.step(dt || 1 / 60, g.charm.position, pier.wind * .8); g.charm.rotation.set(charmS.x, .5 + .5 * Math.sin(w2 * .6), charmS.z);
   }
 
   /* ------------------------------------------------------------------ */
@@ -464,9 +475,14 @@ float bigMan(vec2 p, float t){
     c.position.set(l.x + Math.sin(T.t * .5) * .008 + (Math.random() - .5) * sh * .05, l.y + pier.bob + (Math.random() - .5) * sh * .05, l.z);
     c.rotation.set(l.pitch + Math.sin(T.t * .7) * .004 + (pier.pitchAdd || 0), l.yaw + (pier.yawAdd || 0), Math.sin(T.t * .43) * .005 + (pier.roll || 0), 'YXZ');
     const fov = pier.baseFov() * l.fovK; if (Math.abs(c.fov - fov) > .01) { c.fov = fov; c.updateProjectionMatrix(); }
-    if (!pier.hookHeld) { const e = rod.end, w = LC.time.t; e.set(rod.tip.x + Math.sin(w * 1.3) * .03, rod.tip.y - .72, rod.tip.z + Math.cos(w * 1.1) * .02); rod.slack = 0; }
+    pier.wind = LC.wind(T.t);
+    /* на крючке человек — крючок там, где тот висит. Пусто — качается под кончиком удочки */
+    if (pier.load) { vF.subVectors(rod.tip, pier.load); qH.setFromUnitVectors(UP, vF.lengthSq() > 1e-6 ? vF.normalize() : UP); rod.end.copy(pier.load).sub(pier.hook.hangOff(vE).applyQuaternion(qH)); }
+    else if (!pier.hookHeld) { rod.end.copy(pend.step(dt, rod.tip, pier.wind)); rod.slack = 0; }
+    if (pier.load || pier.hookHeld) pend.take(rod.end, rod.tip);
     rodStep(dt); pier.rig.g.visible = !rod.hidden;
-    if (!pier.hookFree) { pier.hook.position.copy(rod.end); pier.hook.visible = !rod.hidden; }
+    if (!pier.hookFree) { const h = pier.hook; h.position.copy(rod.end); h.visible = !rod.hidden; if (!pier.load) { vF.subVectors(rod.tip, rod.end); if (vF.lengthSq() > 1e-6) qH.setFromUnitVectors(UP, vF.normalize()); } h.quaternion.copy(qH); if (!h.bared) { baitS.step(dt, rod.end, pier.wind * .7); h.userData.bait.quaternion.copy(qH).invert().multiply(qS.setFromEuler(eS.set(baitS.x, .16 * Math.sin(T.t * .7), baitS.z))); } }
+    bucketRock(dt);
   };
 
   /* леска от кончика удочки Геннадия до воды */
@@ -478,7 +494,7 @@ float bigMan(vec2 p, float t){
     const T = LC.time.sm, dt = 1 / LC.time.fps, n = now, U = LC.U;
     U.uSm.value = T; U.uBoil.value = Math.floor(T * 6) * .37; seaU.uWaveT.value = T; seaU.uWaveA.value = pier.waveA || 1;
     pier.gena.step(T); fishLine('gena', pier.gena, T); pier.kiosk.zina.step(T);
-    pier.kiosk.dried.forEach((m, i) => { m.rotation.set(.1 * Math.sin(T * 1.3 + i), .35 * Math.sin(T * .9 + i * 2), .1 * Math.sin(T * 1.6 + i * 1.4)); });
+    pier.kiosk.dried.forEach((m, i) => { const s = m.userData.sw || (m.userData.sw = new LC.Sway(.3 + i * .05, .5)); s.step(dt, m.position, LC.wind(T - i * .22) * 1.5); m.rotation.set(s.x, .35 * Math.sin(T * .9 + i * 2), s.z); });
     pier.home.smoke.forEach((m, i) => { const q = ((T * .16 + i / 5) % 1); m.position.set(.82 + Math.sin(q * 5 + i) * .12 + q * .5, 3.7 + q * 2.2, -1.5); m.scale.setScalar(.5 + q * 1.3 * (1 - smooth(.8, 1, q))); });
     pier.clouds.forEach((m, i) => { m.position.x = m.userData.x + Math.sin(T * .05 + i) * 1.6; m.position.y = m.userData.y + Math.sin(T * .8 + i * 2) * .14; m.rotation.z = .025 * Math.sin(T * .6 + i); });
     if (Math.abs(look.yaw) > 1.4) for (const f of pier.town.folk) { f.root.position.x += f.vx * dt; if (Math.abs(f.root.position.x) > 13) f.vx *= -1; const st = pier.townStare; f.root.rotation.y = st ? Math.atan2(-f.root.position.x, -f.root.position.z) : (f.vx > 0 ? Math.PI / 2 : -Math.PI / 2); if (st) f.root.position.x -= f.vx * dt; f.root.position.y = .62 + (st ? 0 : .09 * Math.abs(Math.sin(T * 5 + f.ph))); f.step(T); }

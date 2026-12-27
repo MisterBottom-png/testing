@@ -40,13 +40,13 @@
       defs['m' + i] = ['h' + i, [0, 1.42, -D * i + .2]]; defs['q' + i] = ['h' + i, [0, 1.42, -D * i + .2]];
     }
     const rig = LC.makeRig(defs), sc = new LC.Sculpt(seed, { skinned: true, lump: .01 });
-    let top = 0, m0 = null;
+    let top = 0, m0 = null, q0 = null;
     for (let i = 0; i < N; i++) {
-      const q = mk(r, r.pick([
+      const q = mk(r, i ? r.pick([
         { hair: 'comb', top: '#8d8468', bottom: '#4a4238', glasses: 1 }, { hat: 'scarf', hatC: '#b2455a', hatC2: '#e7c46a', top: '#6f7f9c', bottom: '#4d4152', bags: 1 },
         { hair: 'short', top: '#4f7a66', bottom: '#3a3f55' }, { hat: 'beanie', hatC: '#40618c', hatC2: '#d8d0bf', top: '#a34f3a', bottom: '#3b3532' },
         { hair: 'bob', top: '#c08aa0', bottom: '#5b3a52', lash: 1, lipC: '#b3263a' }, { hair: 'sides', mustache: 1, top: '#c9b48a', bottom: '#51603f' }
-      ]));
+      ]) : { hat: 'scarf', hatC: r.pick(['#3f8f7a', '#8a5fa8', '#d0703a']), hatC2: '#f0d9a0', top: '#7a6a8c', bottom: '#4d4152', bags: 1, lip: 1.3, lipC: '#c22a4a' });
       q.armless = 'B'; q.smile = r.range(-1, -.2); q.brow = 1.1; q.leg = r.range(.85, 1.05); q.fat = r.range(.85, 1.35);
       const m = measure(q), seg = rig.index['s' + i], hd = rig.index['h' + i], mo = rig.index['m' + i], li = rig.index['q' + i];
       const B = (n) => (n === 'mouth' ? mo : n === 'lips' ? li : /^(head|eye|lid|brow)/.test(n) ? hd : seg);
@@ -58,12 +58,12 @@
         hand(sc, i ? frame(s, e[2], [-s * .12, -.3, .95], [-s * .95, 0, 0]) : frame(s, [s * .15, m.sh - .15, .25], [-s, .04, .1], [0, .94, -.34]), 1.12, q.skin, { bone: seg });
       }
       if (i === 0) { const F = frame(1, [0, m.sh - .15, .25], [-1, 0, 0], [0, .965, .26]); sc.add(place(F, S.box(.008, .19, .25, .003, 1), [.034, 0, .1]), { color: '#f4efe2', bone: seg, lump: .002 }); for (let k = 0; k < 5; k++) sc.add(place(F, S.box(.004, k ? .13 : .08, k ? .009 : .018, .001, 1), [.0285, 0, .19 - k * .027]), { color: k ? '#8a857c' : '#a3262a', bone: seg, lump: 0, noAO: true }); }
-      if (!i) { top = m.top; m0 = m; }
+      if (!i) { top = m.top; m0 = m; q0 = q; }
     }
     sc.off = [0, 0, 0];
     const by = rig.by;
     return {
-      geo: sc.geometry({ cell: .06, ao: .7 }), rig, m: m0, height: top, hook: [0, m0.neck + .02, -.12],
+      geo: sc.geometry({ cell: .06, ao: .7 }), rig, m: m0, height: top, hook: [0, m0.neck + .02, -.12], scruff: { rec: q0, bone: 's0', head: 'h0', w: .24, wide: .2, lim: -.34 },
       anim(b, t, pose, k, P) {
         const w = t * (pose === 'struggle' ? 9 : 3), a = pose === 'struggle' ? .42 : pose === 'dangle' ? .1 : .2;
         for (let i = 0; i < N; i++) {
@@ -100,6 +100,8 @@
     void G;
     return {
       geo: sc.geometry({ cell: .06, ao: .65 }), rig, m: { hs: K }, height: 1.95, hook: [0, 1.9, -.1],
+      /* держат за чуб */
+      scruff: { bone: 'head', look: { color: rec.hairC }, path: (T) => [[1.72, -.2, .2, .1], [1.86, -.2, .27, .13], [1.97, -.17, .2, .1], [2.08, -.13, .1 + T * .3, .06 + T * .2]], tip: [0, 2.28, -.1] },
       anim(b, t, pose, k) {
         const f = pose === 'struggle' ? 13 : pose === 'dangle' ? 6 : 5, s = Math.sin(t * f), a = pose === 'stand' || pose === 'sit' ? 0 : pose === 'dangle' ? .45 : .8;
         b.legL.rotation.x = -a * s; b.legR.rotation.x = a * s; b.armL.rotation.set(.3 * s, 0, .2 + .2 * s); b.armR.rotation.set(-.4 - .3 * s, 0, -.2);
@@ -135,6 +137,8 @@
     sc.add(S.puff(S.oval(.1, .045, 14), .05), { at: [.01, .87, .16], color: '#3d0f14', gloss: .4, bone: B('mouth'), lump: 0 }); sc.add(S.box(.12, .022, .03, .008, 1), { at: [.01, .892, .178], color: '#efe6c9', bone: B('mouth'), lump: 0 });
     return {
       geo: sc.geometry({ cell: .06, ao: .65 }), rig, m: { hs: 1 }, height: 1.97, hook: [0, 1.95, -.2],
+      /* держат за рукав: он собрался в пучок */
+      scruff: { bone: 'palm', look: { color: '#2b2f3d' }, path: (T) => [[1.8, 0, .33, .33], [1.95, 0, .375, .375], [2.04, 0, .31, .31], [2.15, -.01, .17, .17], [2.27, -.01, .07 + T * .4, .07 + T * .4]], tip: [0, 2.45, 0], n: 13, fold: .2 },
       anim(b, t, pose) {
         const f = pose === 'struggle' ? 13 : 5, s = Math.sin(t * f), c2 = Math.cos(t * f), a = pose === 'stand' ? 0 : pose === 'sit' ? .05 : .6;
         b.legL.rotation.x = -a * s; b.legR.rotation.x = a * s; b.shinL.rotation.x = .1 + a * .9 * Math.max(0, c2); b.shinR.rotation.x = .1 + a * .9 * Math.max(0, -c2);
@@ -174,6 +178,8 @@
     sc.add(S.ball(10, 7), { at: [0, .66, -.02], scale: [.13, .07, .08], color: bn, bone: B('box') });
     return {
       geo: sc.geometry({ cell: .055, ao: .75 }), rig, m: { hs: .6 }, height: 1.86, hook: [0, 1.82, 0],
+      /* шкаф держат за петлю на крышке */
+      scruff: { bone: 'box', make(sc, r) { const w = .024, R = .05 + r * 1.5, y = 1.83 + w + R; sc.add(S.box(.2, .03, .13, .01, 2), { at: [0, 1.83, 0], color: '#8f9499', gloss: .6, lump: .002 }); for (const x of [-.075, .075]) sc.add(S.ball(8, 5), { at: [x, 1.847, 0], scale: [.018, .01, .018], color: '#5d6266', gloss: .6, lump: 0 }); sc.add(S.torus(R, w, 22, 8), { at: [0, y, 0], rot: [Math.PI / 2, 0, 0], color: '#a8aeb4', gloss: .7, lump: .001 }); return { sc, tip: [0, y + R - w - r, 0], base: [0, 1.83, 0], bone: 'box', hard: 1 }; } },
       anim(b, t, pose, k, P) {
         const f = pose === 'struggle' ? 12 : 4.6, s = Math.sin(t * f), a = pose === 'stand' || pose === 'sit' ? 0 : .7;
         b.legL.rotation.x = -a * s; b.legR.rotation.x = a * s;
@@ -203,7 +209,7 @@
       addHead(sc, q, at, m.hs * .92, f);
       if (i) sc.add(S.tube([[hx[i] * .55, m.sh - .02, -.02], [hx[i] * .85, m.neck, 0], [hx[i], hy[i] - .2 * m.hs, 0]], [.1, .085, .09], { radial: 10, segs: 5 }), { color: q.skin, bone: (x, y, z, t) => [B('chest'), B('head' + i), smooth(.2, .8, t)] });
       const X = hx[i] * .42, b = B('chest'), z = (y) => m.front(y, X) + .02, c = ['#a3262a', '#2b6a7a', '#c08a2b'][i];
-      sc.add(S.tube([0, 1, 2, 3, 4].map((k) => { const y = lerp(m.neck - .1, m.hip + .05, k / 4); return [X * (1 + .05 * Math.min(1, k)), y, z(y) + .006]; }), [.022, .038, .05], { radial: 8, segs: 7, flat: .32, up: [0, 0, 1] }), { color: c, bone: (x, y) => [B('hips'), b, smooth(m.hip, m.chest, y)] });
+      sc.note(['tie', 'badge', 'tag'][i], () => sc.add(S.tube([0, 1, 2, 3, 4].map((k) => { const y = lerp(m.neck - .1, m.hip + .05, k / 4); return [X * (1 + .05 * Math.min(1, k)), y, z(y) + .006]; }), [.022, .038, .05], { radial: 8, segs: 7, flat: .32, up: [0, 0, 1] }), { color: c, bone: (x, y) => [B('hips'), b, smooth(m.hip, m.chest, y)] }));
     }
     return {
       geo: sc.geometry({ cell: .06, ao: .7 }), rig, m, height: m.top, hook: [0, m.neck + .02, m.back(m.neck - .1) * .75],
@@ -235,7 +241,7 @@
     const at = (x, yy, z) => [x * h, y + yy * h, z * h];
     for (const s of [1, -1]) { sc.add(S.torus(.105 * h, .015 * h, 20, 7), { at: at(s * .115, .072, .3), rot: [Math.PI / 2, 0, 0], color: '#1c1a1a', gloss: .6, bone: H, lump: 0 }); sc.add(S.ball(12, 5), { at: at(s * .115, .072, .3), scale: [.098 * h, .098 * h, .012 * h], color: '#1d2a33', gloss: 1, bone: H, lump: 0 }); sc.add(S.tube([at(s * .22, .08, .29), at(s * .3, .07, .14), at(s * .3, .04, -.02)], .01 * h, { radial: 5, segs: 5 }), { color: '#1c1a1a', bone: H, lump: 0 }); }
     sc.add(S.tube([at(-.02, .09, .31), at(.02, .09, .31)], .012 * h, { radial: 5, segs: 2 }), { color: '#1c1a1a', bone: H, lump: 0 });
-    sc.add(S.lathe([[0, .47], [.16, .465], [.24, .42], [.275, .24], [.3, .2], [.44, .15], [.455, .125], [.43, .11], [.3, .165], [.26, .19], [0, .2]].map(([a, b]) => [a * h, b * h]), 22), { at: at(0, .04, -.02), rot: [-.1, 0, .08], color: '#4a4038', bone: H });
+    sc.note('hat', () => sc.add(S.lathe([[0, .47], [.16, .465], [.24, .42], [.275, .24], [.3, .2], [.44, .15], [.455, .125], [.43, .11], [.3, .165], [.26, .19], [0, .2]].map(([a, b]) => [a * h, b * h]), 22), { at: at(0, .04, -.02), rot: [-.1, 0, .08], color: '#4a4038', bone: H }));
     sc.add(S.torus(.268 * h, .024 * h, 20, 6), { at: at(0, .28, -.05), rot: [-.1, 0, .08], color: '#241c18', bone: H });
   }
 
@@ -314,7 +320,7 @@
     },
     blogger: {
       zone: 1, rar: 1, price: 36, kg: [48, 70], pull: .75, bait: ['phone', 'mirror'], size: .56, swim: 'float', tilt: 0, v: .7,
-      look: (r) => { const h = r.pick(['#e86aa0', '#6ac0c8', '#b08ae0']); return mk(r, { hair: r.pick(['longer', 'long', 'curly', 'bob']), hairC: h, lash: 1, lip: 2, lipC: '#e04a78', lipG: .8, eye: 1.2, brow: 1.6, browC: '#3a2420', nose: 'button', blush: 1, blushC: '#ee6a8a', top: r.pick(['#f2d54a', '#f3ede3', '#8ad0a8']), sleeve: .42, bottom: r.pick(['#e58fa8', '#4a6a9a']), fat: .78, smile: 1, teeth: 8, teethC: '#ffffff', shoe: 'shoe', shoeC: '#ffffff', acc: [['hand', { t: 'selfie', s: -1 }]] }); }
+      look: (r) => { const h = r.pick(['#e86aa0', '#6ac0c8', '#b08ae0']); return mk(r, { hair: r.pick(['longer', 'long', 'curly', 'bob']), hairC: h, lash: 1, lip: 2, lipC: '#e04a78', lipG: .8, eye: 1.2, brow: 1.6, browC: '#3a2420', nose: 'button', blush: 1, blushC: '#ee6a8a', top: r.pick(['#f2d54a', '#f3ede3', '#8ad0a8']), sleeve: .42, bottom: r.pick(['#e58fa8', '#4a6a9a']), fat: .78, smile: 1, teeth: 8, teethC: '#ffffff', shoe: 'shoe', shoeC: '#ffffff', hat: 'hoop', hatC: r.pick(['#2c2632', '#f6f1e8', '#d8303f']), acc: [['hand', { t: 'selfie', s: -1 }]] }); }
     },
     ex: {
       zone: 1, rar: 1, price: 32, kg: [60, 88], pull: .85, bait: ['phone', 'mirror'], size: .57, swim: 'float', tilt: 0, v: .3, night: 1,
@@ -326,7 +332,7 @@
     },
     tamada: {
       zone: 1, rar: 1, price: 38, kg: [75, 110], pull: 1, bait: ['sale', 'money'], size: .6, swim: 'dance', tilt: 0, v: .9,
-      look: (r) => { const c = r.pick(['#c9a02b', '#b0305a', '#3a8a9a']); return mk(r, { hair: r.pick(['curly', 'spike', 'comb']), top: '#f1ece0', sleeveC: c, cuff: '#f1ece0', bottom: '#26232a', fat: r.range(1.1, 1.5), teeth: 9, smile: 1.2, mw: 1.3, blush: 1, brow: 1.4, shoe: 'polish', acc: [['bow', { c: '#b3202a' }], ['coat', { fn: glitter(c), c, hem: .5, gap: .8, gloss: .4 }], ['hand', { t: 'mic', s: 1 }]] }); }
+      look: (r) => { const c = r.pick(['#c9a02b', '#b0305a', '#3a8a9a']); return mk(r, { hair: r.pick(['curly', 'spike', 'comb']), top: '#f1ece0', sleeveC: c, cuff: '#f1ece0', bottom: '#26232a', fat: r.range(1.1, 1.5), teeth: 9, smile: 1.2, mw: 1.3, blush: 1, brow: 1.4, shoe: 'polish', acc: [['bow', { c: '#b3202a' }], ['coat', { c, dots: LC.mix(c, '#fff3b0', .75), hem: .5, gap: .8, gloss: .4 }], ['hand', { t: 'mic', s: 1 }]] }); }
     },
 
     bride: {
@@ -344,7 +350,7 @@
     hand: { zone: 2, rar: 2, price: 155, kg: [40, 60], pull: 1.2, bait: ['money', 'stamp'], size: .62, swim: 'walk', tilt: 0, v: 1.2, look: (r) => mk(r, {}), build: buildHand },
     clown: {
       zone: 2, rar: 2, price: 140, kg: [66, 90], pull: .95, bait: ['mirror', 'cookie'], size: .6, swim: 'stand', tilt: 0, v: .16, stare: 1,
-      look: (r) => { const c = r.pick(['#e2442f', '#3aa05a', '#e8862b']); return mk(r, { skin: '#f3ede3', blush: 1, blushC: '#e2442f', hair: 'curly', hairC: c, curl: 1.35, nose: 'clown', lip: 2.6, lipC: '#c9201c', lipG: .5, smile: 1.6, mw: 1.45, teeth: 10, teethC: '#e8d69a', brow: 1.2, browC: '#2f62a8', eye: 1.15, pup: .26, top: '#f2d54a', stripe: '#e2442f', stripeF: 11, bottom: '#2f62a8', gloves: '#f3ede3', shoe: 'clown', shoeC: '#e2442f', fat: 1.2, acc: [['bow', { c: '#3aa05a' }], ['buttons', { n: 3, c: '#e2442f' }], ['hand', { t: 'balloon', s: 1, c: r.pick(['#d7352b', '#3a78c0']) }]] }); }
+      look: (r) => { const c = r.pick(['#e2442f', '#3aa05a', '#e8862b']); return mk(r, { skin: '#f3ede3', blush: 1, blushC: '#e2442f', hair: 'curly', hairC: c, curl: 1.35, wig: 1, nose: 'clown', lip: 2.6, lipC: '#c9201c', lipG: .5, smile: 1.6, mw: 1.45, teeth: 10, teethC: '#e8d69a', brow: 1.2, browC: '#2f62a8', eye: 1.15, pup: .26, top: '#f2d54a', stripe: '#e2442f', stripeF: 11, bottom: '#2f62a8', gloves: '#f3ede3', shoe: 'clown', shoeC: '#e2442f', fat: 1.2, acc: [['bow', { c: '#3aa05a' }], ['buttons', { n: 3, c: '#e2442f' }], ['hand', { t: 'balloon', s: 1, c: r.pick(['#d7352b', '#3a78c0']) }]] }); }
     },
 
     guard: {
@@ -357,7 +363,9 @@
       zone: 3, rar: 2, price: 460, kg: [75, 105], pull: 1.35, bait: ['hope', 'noodle'], size: .62, swim: 'eel', tilt: 1, v: 1.1, lamp: 1,
       look: (r) => mk(r, { skin: r.pick(['#c98560', '#dc9d75']), dirt: 1, hair: null, hat: 'helmet', hatC: '#d9822b', top: '#4a4a48', bottom: '#3a3a3a', teeth: 11, teethC: '#f7efcf', teethL: 1.7, smile: 1.5, mw: 1.55, mo: 1.3, rest: .75, eye: 1.05, pup: .22, lid: -.6, stubble: 1, shoe: 'boot', shoeC: '#1c1a1a', gloves: '#6a5a42', acc: [['lamp', {}], ['belt', {}]] })
     },
-    phone: { zone: 3, rar: 2, price: 440, kg: [60, 80], pull: 1, bait: ['phone', 'hope'], size: .64, swim: 'float', tilt: 0, v: .3, look: (r) => mk(r, { head: 0, noNeck: 0, top: r.pick(['#8a7a5a', '#5a6a6a']), bottom: '#4a4238', collar: '#efe8d8', shoe: 'slipper', shoeC: '#7a3a3a', acc: [['tie', { c: '#3a2a4a' }]], extra: phoneExtra }), ownMouth: 1, after(b, t, P) { const r = b.mouth.userData.rest, k = P.scare ? 1 : P.talk > 0 ? .7 : 0; b.mouth.scale.set(1, 1, 1); b.mouth.position.y = r.y + k * .07 * Math.abs(Math.sin(t * 16)); b.mouth.rotation.z = k * .16 * Math.sin(t * 19); } },
+    phone: { zone: 3, rar: 2, price: 440, kg: [60, 80], pull: 1, bait: ['phone', 'hope'], size: .64, swim: 'float', tilt: 0, v: .3, look: (r) => mk(r, { head: 0, noNeck: 0, top: r.pick(['#8a7a5a', '#5a6a6a']), bottom: '#4a4238', collar: '#efe8d8', shoe: 'slipper', shoeC: '#7a3a3a', acc: [['tie', { c: '#3a2a4a' }]], extra: phoneExtra }), ownMouth: 1,
+      /* держат за середину трубки */
+      scruff(m) { const y = m.headY + .235; return { bone: 'mouth', look: { color: '#8a1b15', gloss: .55 }, f0: .15, path: (T) => [[y + .05, .02, .15, .036], [y + .1, .02, .15, .046], [y + .15, .02, .085 + T * .2, .05], [y + .22, .02, T * 1.15, T]], tip: [0, y + .36, .02] }; }, after(b, t, P) { const r = b.mouth.userData.rest, k = P.scare ? 1 : P.talk > 0 ? .7 : 0; b.mouth.scale.set(1, 1, 1); b.mouth.position.y = r.y + k * .07 * Math.abs(Math.sin(t * 16)); b.mouth.rotation.z = k * .16 * Math.sin(t * 19); } },
     closet: { zone: 3, rar: 3, price: 620, kg: [110, 160], pull: 1.3, bait: ['mirror', 'stamp'], size: .74, swim: 'walk', tilt: 0, v: .4, look: (r) => mk(r, { wood: r.pick(['#8a5a34', '#6a4430', '#a5703f']), shoeC: r.pick(['#a3262a', '#2f5f7a']) }), build: buildCloset, ownMouth: 1 },
     nobody: { zone: 3, rar: 3, price: 700, kg: [0, 0], pull: .9, bait: ['hope', 'mirror'], size: .64, swim: 'walk', tilt: 0, v: .6, look: () => ({ skin: null, head: 0, top: '#4a4038', sleeveC: '#6b5a48', bottom: '#2e2824', gloves: '#1f1a18', shoe: 'polish', shoeC: '#14100e', acc: [['coat', { c: '#6b5a48', hem: .3, gap: .35 }], ['scarf', { c: '#8a3a2a' }], ['belt', {}]], extra: nobodyExtra }) },
     medium: {
@@ -387,7 +395,6 @@
     a = LC.rgb(a); b = LC.rgb(b); const k = r.range(8.5, 11);
     return (x, y, z) => { const u = Math.atan2(x, z) * 1.6, v = y * k, w = u * 3 + (Math.floor(v) % 2) * .5, du = w - Math.floor(w) - .5, dv = v - Math.floor(v) - .5; return du * du + dv * dv < .075 ? b : a; };
   }
-  function glitter(c) { const a = LC.rgb(c), b = LC.mix(c, '#fff3b0', .75); return (x, y, z) => (LC.noise3(x * 21, y * 21, z * 21) > .16 ? b : a); }
 
   LC.speciesIds = Object.keys(sp);
   for (const id of LC.speciesIds) sp[id].id = id;
@@ -407,6 +414,9 @@
     const s = sp[info.sp], r = new Rng(info.seed), q = s.look(r);
     const v = info.v && LC.variants[info.v];
     if (v && v.apply) v.apply(q);
+    /* штаны и рубашка не должны сливаться с кожей: иначе кажется, что он голый */
+    const far = (a, b) => { a = LC.rgb(a); b = LC.rgb(b); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
+    if (q.skin && !q.shine) { if (typeof q.bottom === 'string' && far(q.skin, q.bottom) < .2) q.bottom = far(q.skin, '#3a4f7a') > .24 ? '#3a4f7a' : '#d9c9a0'; if (typeof q.top === 'string' && !q.bare && far(q.skin, q.top) < .16) { const t = q.top; q.top = '#4f7a78'; if (q.topC === t) q.topC = q.top; if (q.cuff === t) q.cuff = q.top; } }
     return q;
   };
 
@@ -433,10 +443,10 @@
       const sc = new LC.Sculpt(seed, { skinned: true, lump: .01 }), B = (n) => rig.index[n];
       addBody(sc, rec, m, B);
       if (rec.head !== 0) addHead(sc, rec, [0, m.headY, 0], m.hs, B);
-      for (const a of (rec.acc || [])) LC.ACC[a[0]](sc, rec, m, B, a[1] || {});
+      for (const a of (rec.acc || [])) sc.note(a[0], () => LC.ACC[a[0]](sc, rec, m, B, a[1] || {}));
       if (rec.extra) rec.extra(sc, m, B, rig);
       if (rec.shine) for (let i = 1; i < sc.K.length; i += 3) sc.K[i] = Math.max(sc.K[i], .75);
-      return { geo: sc.geometry({ cell: .055, ao: .7 }), rig, m, height: m.top, hook: [0, m.neck + .02, m.back(m.neck - .1) * .75], after: s.after };
+      return { geo: sc.geometry({ cell: .055, ao: .7 }), rig, m, height: m.top, hook: [0, m.neck + .02, m.back(m.neck - .1) * .75], after: s.after, scruff: s.scruff && s.scruff(m) };
     };
   }
 })();

@@ -163,7 +163,7 @@
     const key = under.key = new THREE.DirectionalLight('#fff', 2.5); key.castShadow = true; key.shadow.mapSize.set(LC.lowEnd ? 1024 : 2048, LC.lowEnd ? 1024 : 2048); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 26 }); key.shadow.bias = -.0008; key.shadow.normalBias = .02; sc.add(key, key.target);
     under.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5); sc.add(under.hemi); under.fill = new THREE.DirectionalLight('#9cc', .6); under.fill.position.set(-4, -2, 5); sc.add(under.fill); under.lamp = new THREE.PointLight('#ffd48a', 0, 7, 1.1); sc.add(under.lamp);
     under.back = buildBack(); under.top = buildTop(); under.rays = buildRays(); buildSpecks();
-    under.hook = LC.makeHook(); under.hook.scale.setScalar(1.12); sc.add(under.hook); under.hook.traverse((o) => { o.castShadow = true; });
+    under.hook = LC.makeHook(); under.hook.base = 1.12; under.hook.bare(false); sc.add(under.hook); under.hook.traverse((o) => { o.castShadow = true; });
     under.line = new LC.Rope(18, 5, '#f7f0dc', LC.mat.still, { glow: .4 }); sc.add(under.line.mesh); under.line2 = new LC.Rope(18, 5, '#f7f0dc', LC.mat.still, { glow: .4 }); under.line2.mesh.visible = false; sc.add(under.line2.mesh);
     under.bub = new LC.Splash(sc, 60, '#dff6f0', { g: 1.1, drag: 1.4, ceil: -.02, glow: .15 }); under.dust = new LC.Splash(sc, 40, '#c8b48a', { g: -.25, drag: 3, floor: -1e9 });
     for (const [k, c] of [['?', '#f2c53a'], ['!', '#e0452f']]) { const q = new LC.Sculpt(1400, { lump: .004 }); LC.text3d(q, k, { at: [0, 0, 0], h: .24, r: .034, color: c, wob: .4, gloss: .3 }); glyphGeo[k] = q.geometry({ ao: 0 }); }
@@ -176,14 +176,14 @@
   /* Люди                                                                 */
   /* ------------------------------------------------------------------ */
   const K = 1.3;           /* под водой люди чуть крупнее */
-  const vh = new THREE.Vector3();
+  const vh = new THREE.Vector3(), vb = new THREE.Vector3(), vl = new THREE.Vector3();
   let gid = 0;
   class Swimmer {
     constructor(info, x, y, z) {
       const Q = LC.Q; LC.Q = LC.lowEnd ? .5 : .62; const p = this.p = new LC.Person(info); LC.Q = Q; p.k *= K; p.mesh.scale.setScalar(p.k); p.center(); this.info = info; this.sp = LC.species[info.sp]; this.id = ++gid; p.mesh.castShadow = true; p.mesh.receiveShadow = true;
-      this.h = p.height * p.k; this.glyph = new THREE.Mesh(glyphGeo['?'], LC.mat.still); this.glyph.visible = false; this.dot = new THREE.Mesh(glyphGeo.dot, under.dotMat[this.sp.rar]); this.dot.visible = false; this.reset(x, y, z);
+      this.h = p.height * p.k; this.roll = new LC.Spring(16, 2.1); this.glyph = new THREE.Mesh(glyphGeo['?'], LC.mat.still); this.glyph.visible = false; this.dot = new THREE.Mesh(glyphGeo.dot, under.dotMat[this.sp.rar]); this.dot.visible = false; this.reset(x, y, z);
     }
-    reset(x, y, z) { this.x = x; this.y = y; this.z = z; this.vx = this.vy = 0; this.yaw = r01() * 3 - 1.5; this.tx = this.tilt0(); this.st = 'roam'; this.t = 0; this.int = 0; this.cool = .6 + r01(); this.goal = null; this.gt = 0; this.talkT = 0; this.muteT = 2 + r01() * 5; this.asked = false; this.side = r01() < .5 ? 1 : -1; this.seen = 0; this.dead = false; this.friend = null; const s = under.scene; s.add(this.p.root, this.glyph, this.dot); this.p.scare = 0; this.p.mood = 0; this.p.setPose(this.sp.swim); this.put(1); }
+    reset(x, y, z) { this.x = x; this.y = y; this.z = z; this.vx = this.vy = 0; this.yaw = r01() * 3 - 1.5; this.tx = this.tilt0(); this.st = 'roam'; this.t = 0; this.int = 0; this.cool = .6 + r01(); this.goal = null; this.gt = 0; this.talkT = 0; this.muteT = 2 + r01() * 5; this.asked = false; this.side = r01() < .5 ? 1 : -1; this.seen = 0; this.dead = false; this.friend = null; this.hg = null; this.roll.x = this.roll.v = 0; this.hitT = 0; const s = under.scene; s.add(this.p.root, this.glyph, this.dot); this.p.scare = 0; this.p.mood = 0; this.p.setPose(this.sp.swim); this.put(1); }
     tilt0() { const t = this.sp.tilt; return t === 2 ? 0 : t < 0 ? -1.3 : t * 1.22; }
     /* расположить тело: a — насколько быстро повернуть */
     put(a) {
@@ -191,7 +191,14 @@
       let yw = this.yaw, tx = this.tilt0();
       if (close) { const d = under.hook.position.x - this.x; yw = (d > 0 ? 1 : -1) * .85; if (tx > 0) tx = .3; else if (tx < 0) tx = -.25; } else if (this.sp.stare) { yw = .12 * this.side; } else if (v > .04) { yw = Math.atan2(this.vx, .28) * (sp.tilt < 0 ? -1 : 1); if (tx > 0) tx -= Math.asin(clamp(this.vy / Math.max(v, .15), -1, 1)) * .8; } else yw = this.yaw * .96;
       this.yaw += LC.angDiff(this.yaw, yw) * a; this.tx += (tx - this.tx) * a; const flip = this.down = (sp.tilt === 2) !== (under.zoneAt(this.y) === 5); /* вверх ногами */
-      p.root.position.set(this.x, this.y + .02 * Math.sin(LC.time.sm * 1.9 + this.id), this.z); p.root.rotation.set(0, this.yaw, 0); p.tilt.rotation.set(this.tx, 0, flip ? Math.PI : .05 * Math.sin(LC.time.sm * .9 + this.id));
+      p.root.position.set(this.x, this.y + .02 * Math.sin(LC.time.sm * 1.9 + this.id), this.z); p.root.rotation.set(0, this.yaw, 0); p.tilt.rotation.set(this.tx, 0, (flip ? Math.PI : .05 * Math.sin(LC.time.sm * .9 + this.id)) + clamp(this.roll.step(1 / LC.time.fps), -2.4, 2.4));
+    }
+    /* стукнули: отлетел и закрутился */
+    knock(vx, vy, w) { this.vx = clamp(this.vx + vx, -3, 3); this.vy = clamp(this.vy + vy, -3, 3); this.roll.kick(clamp(w, -9, 9)); }
+    /* подсекли: крючок зацепил за одежду, и тело дёрнулось следом */
+    snag() {
+      const p = this.p, hk = under.hook, c = p.root.position.clone(), yaw = this.yaw; hk.bare(true); this.go('hooked'); this.mark(null); p.setPose('struggle'); p.mood = 0; p.scare = 1; p.hang(hk.hangW());
+      const g = this.hg = new LC.Hang(p, { line: 0, g: 4.4, air: 2.7, face: this.side * .35 }); hk.hangAt(g.at); g.reset(); g.yaw = yaw; g.m.copy(c).lerp(g.at, .15); g.show();
     }
     head(v) { const p = this.p, b = p.b.head || p.b.neck || p.b.hips; if (b) { b.getWorldPosition(v); v.y += this.h * .16; } else v.set(this.x, this.y + this.h * .4, this.z); return v; }
     say(t, kind, force) { if (!t || (this.muteT > 0 && !force)) return; this.muteT = 5 + r01() * 7; this.talkT = Math.min(1.6, .4 + t.length * .045); LC.emit('say', this, t, kind || ''); }
@@ -209,7 +216,7 @@
       p.scare = 0;
       if (this.st === 'roam') {
         /* начальник ищет планктон */
-        if (sp.hunts && this.cool < 0 && !busy) { let best = null, bd = 4.2; for (const o of under.list) if (o.info.sp === sp.hunts && o.st !== 'bite' && o.st !== 'eaten') { const q = Math.hypot(o.x - this.x, o.y - this.y); if (q < bd) { bd = q; best = o; } } if (best) { this.prey = best; this.go('hunt'); } }
+        if (sp.hunts && this.cool < 0 && !busy) { let best = null, bd = 4.2; for (const o of under.list) if (o.info.sp === sp.hunts && o.st !== 'bite' && o.st !== 'hooked' && o.st !== 'eaten') { const q = Math.hypot(o.x - this.x, o.y - this.y); if (q < bd) { bd = q; best = o; } } if (best) { this.prey = best; this.go('hunt'); } }
         if (!this.goal || (this.gt -= dt) < 0) { const L = under.lead(this); this.goal = L || [clamp(under.cam.position.x + (r01() * 2 - 1) * under.rx, -6.4, 6.4), clamp(this.y + (r01() * 2.4 - 1.2), under.cam.position.y - under.vh * .95, under.cam.position.y + under.vh * .9), -1.7 + r01() * 1.7]; this.gt = 2.5 + r01() * 4; this.rest = !L && r01() < .22; }
         if (sp.stare) { this.vx = this.vy = 0; this.z += (-1.3 - this.z) * .1; } else if (this.rest) { this.vx *= .8; this.vy *= .8; this.x += this.vx * dt; this.y += this.vy * dt; } else if (this.swim(this.goal[0], this.goal[1], this.goal[2], v * .62 + .1, dt) < .3) this.goal = null;
         p.setPose(this.rest && sp.tilt > 0 ? 'float' : sp.swim); p.look(this.gazeX || 0, 0);
@@ -235,8 +242,13 @@
       } else if (this.st === 'lunge') {
         this.x += (H.x - this.side * (.1 + this.h * .12) - this.x) * .5; this.y += (H.y - .3 - this.h * .22 - this.y) * .5; this.z += (.02 - this.z) * .5; p.scare = 1; if (this.t > .17 && under.open && !under.biter) { this.go('bite'); under.biter = this; this.mark(null); p.scare = 1; LC.emit('bite', this); }
       } else if (this.st === 'bite') {
-        this.x += (H.x - this.x) * .5; this.y += (H.y - .22 - this.h * .3 - this.y) * .5; this.z = .02; p.setPose('struggle', 1); p.scare = 1; this.yaw += (.25 * Math.sin(T * 9) - this.yaw) * .5; this.tx *= .6;
-        p.root.position.set(this.x, this.y, this.z); p.root.rotation.set(0, this.yaw, .15 * Math.sin(T * 13)); p.tilt.rotation.set(this.tx, 0, 0); p.talk = 0; p.step(T); this.glyphs(T); return;
+        /* присосался к наживке ртом, жуёт и тянет её на себя */
+        const s = this.side; p.setPose('float'); p.scare = 0; p.mood = 1; p.talk = 1; p.look(s * .45, -.2); this.yaw += LC.angDiff(this.yaw, s * .85) * .5; this.tx += ((sp.tilt > 0 && sp.tilt < 2 ? .3 : 0) - this.tx) * .5;
+        p.root.position.set(this.x, this.y, this.z); p.root.rotation.set(0, this.yaw, .07 * Math.sin(T * 12)); p.tilt.rotation.set(this.tx + .06 * Math.sin(T * 15), 0, this.down ? Math.PI : 0); p.step(T);
+        const r = under.hook.baitAt(vb), k = this.t < .2 ? .7 : .85; p.root.updateMatrixWorld(true); p.lips(vl); this.x += (vb.x - s * r * .86 - vl.x) * k; this.y += (vb.y - r * .1 - vl.y) * k; this.z += (vb.z + .01 - vl.z) * k; p.root.position.set(this.x, this.y, this.z); this.glyphs(T); return;
+      } else if (this.st === 'hooked') {
+        /* висит на крючке: телом занимается физика, см. under.update */
+        const g = this.hg; p.scare = 1; p.talk = this.t < .5 || r01() < .4 ? 1 : 0; g.push(Math.sin(T * 13) * .5, 0, Math.cos(T * 9) * .2, Math.sin(T * 11) * 1.5); p.step(T); if (r01() < .3) { p.lips(vl); under.bub.puff(vl.x + this.side * .05, vl.y - .02, vl.z + .04, 1, .35, .02, 1.1); } this.glyphs(T); return;
       } else if (this.st === 'hunt') {
         const o = this.prey; if (!o || o.dead || this.t > 7 || busy) { this.prey = null; this.cool = 5; return this.go('roam'); }
         const q = this.swim(o.x, o.y, o.z, v * 1.35 + .5, dt); p.setPose('crawl'); p.talk = q < 1.4 ? 1 : 0; if (q < 1.7 && o.st !== 'flee' && o.st !== 'eaten') { o.go('flee'); o.from = this; o.say('Он идёт!', '', true); }
@@ -250,7 +262,7 @@
       this.talkT -= dt; p.talk = this.talkT > 0 ? 1 : p.talk && this.st === 'hunt' ? 1 : 0; if (p.talk && r01() < .3) { this.head(vh); under.bub.puff(vh.x, vh.y - .1, vh.z + .1, 1, .15, .022, 1.4); }
       this.put(this.sp.stare && this.st === 'roam' ? .1 : .3); p.step(T); this.glyphs(T);
     }
-    glyphs(T) { const g = this.glyph, on = under.up.charm === 'eye' && this.st !== 'bite'; if (g.visible || on) { this.head(vh); if (g.visible) { this.gs = Math.min(1, (this.gs || 0) + .34); const k = this.gs * (this.st === 'sniff' ? .8 + this.int * .55 : .85); g.scale.setScalar(k); g.position.set(vh.x, vh.y + .24 + .015 * Math.sin(T * 7), vh.z + .12); g.rotation.set(0, .25 * Math.sin(T * 3), .12 * Math.sin(T * 5)); } } this.dot.visible = on; if (on) { this.dot.position.set(vh.x + (g.visible ? .2 : 0), vh.y + .2, vh.z + .1); this.dot.scale.setScalar(.8 + this.sp.rar * .18); } }
+    glyphs(T) { const g = this.glyph, on = under.up.charm === 'eye' && this.st !== 'bite' && this.st !== 'hooked'; if (g.visible || on) { this.head(vh); if (g.visible) { this.gs = Math.min(1, (this.gs || 0) + .34); const k = this.gs * (this.st === 'sniff' ? .8 + this.int * .55 : .85); g.scale.setScalar(k); g.position.set(vh.x, vh.y + .24 + .015 * Math.sin(T * 7), vh.z + .12); g.rotation.set(0, .25 * Math.sin(T * 3), .12 * Math.sin(T * 5)); } } this.dot.visible = on; if (on) { this.dot.position.set(vh.x + (g.visible ? .2 : 0), vh.y + .2, vh.z + .1); this.dot.scale.setScalar(.8 + this.sp.rar * .18); } }
     fear(d, calm) { if (d < 1.9 && !calm && under.shock > under.nerve) this.flee(true); }
     flee(fast) { if (this.st === 'flee') return; this.fast = !!fast; this.go('flee'); this.near = 0; this.side = this.x > under.hook.position.x ? 1 : -1; if (fast) { this.mark('!'); this.say(pick(LC.TXT.scared), '', true); LC.emit('sfx', 'scare'); LC.emit('scared', this); } else this.mark(null); }
     leave() { this.fast = false; this.near = 0; this.go('flee'); }
@@ -267,7 +279,7 @@
   const wish = () => (LC.lowEnd ? 4 : 5) + (under.vw > 2.6 ? 2 : 0) + (under.up.feeder ? 2 : 0);
   function spawnStep(dt) {
     under.spT -= dt; const L = under.list, cy = under.hook.position.y;
-    for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.dead || (Math.abs(o.y - cy) > under.vh + 3.6 && o.st !== 'bite')) { L.splice(i, 1); if (o.dead || o.wasFriend || under.pool.length > 11) o.dispose(); else { o.park(); under.pool.push(o); } } }
+    for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.dead || (Math.abs(o.y - cy) > under.vh + 3.6 && o.st !== 'bite' && o.st !== 'hooked')) { L.splice(i, 1); if (o.dead || o.wasFriend || under.pool.length > 11) o.dispose(); else { o.park(); under.pool.push(o); } } }
     let here = 0; for (const o of L) if (Math.abs(o.y - cy) < under.vh + .4 || (o.y - cy) * under.vy > 0) here++; if (under.spT > 0 || here >= wish() || L.length > 10) return; under.spT = LC.lowEnd ? .5 : .3;
     const dn = under.vy < -.4 ? 1 : under.vy > .6 ? -1 : 0, z = under.zoneAt(cy - dn * 5), low = z < 5 ? -z * ZH - ZH + .6 : -1e9, maxY = -under.maxY;
     let y = dn ? cy - dn * (under.vh + .7 + r01() * 2.4) : cy + (r01() * 2 - 1) * (under.vh * .8), x = under.cam.position.x + (r01() * 2 - 1) * under.rx; if (!dn) x = under.cam.position.x + (r01() < .5 ? -1 : 1) * (under.vw + .7 + r01() * .8); x = clamp(x, -6.4, 6.4);
@@ -299,9 +311,9 @@
   /* ------------------------------------------------------------------ */
   /* o: up {hook,sink,lamp,line…}, bait, maxDepth, nerve */
   under.start = function (o) {
-    under.o = o; under.up = { hook: o.hookVal || 1, sink: o.sinkVal || 1, lamp: o.lampVal || 0, feeder: o.feeder, charm: o.charm }; under.bait = o.bait || 'cookie'; under.hook.setGear(o.up || {}); under.hook.setBait(under.bait); if (o.lineC) { under.line.paint(o.lineC); }
+    under.o = o; under.up = { hook: o.hookVal || 1, sink: o.sinkVal || 1, lamp: o.lampVal || 0, feeder: o.feeder, charm: o.charm }; under.bait = o.bait || 'cookie'; under.hook.setGear(o.up || {}); under.hook.setBait(under.bait); if (o.lineC) { under.line.paint(o.lineC); under.hook.setLine(o.lineC); }
     under.maxDepth = o.maxDepth || 20; under.minY = Math.max(under.yOf(under.maxDepth), under.passed ? -1e9 : BOT + .42) + .1; under.maxY = -under.minY; under.nerve = 2.7 * (o.brave || 1); under.night = !!o.night;
-    under.hook.position.set(o.x || 0, .4, 0); under.vx = 0; under.vy = -3; under.hv = 0; under.shock = 0; under.calm = true; under.ptr = null; under.keys = [0, 0]; under.biter = null; under.open = true; under.spT = 0; under.dropT = 2.5; under.zoom = 0; under.lock = null; under.live = true; under.endT = 0; under.swing = 0; under.age = 0; under.zone = -1; under.follow = null; under.passT = 0;
+    under.hook.position.set(o.x || 0, .4, 0); under.vx = 0; under.vy = -3; under.hv = 0; under.shock = 0; under.calm = true; under.ptr = null; under.keys = [0, 0]; under.biter = null; under.open = true; under.spT = 0; under.dropT = 2.5; under.zoom = 0; under.lock = null; under.live = true; under.endT = 0; under.swing = 0; under.anchor = null; for (const q of [sw, lag, jx, jy]) q.x = q.v = 0; baitS.on = false; under.hook.bare(false); under.age = 0; under.zone = -1; under.follow = null; under.passT = 0;
     const c = under.cam; under.fit(c.aspect); c.position.set(under.hook.position.x, -1.2, under.D); if (under.bones) under.bones();
     showChunks(); under.step(); LC.emit('zone', 0);
   };
@@ -313,6 +325,9 @@
   /* ------------------------------------------------------------------ */
   /* Каждый кадр: крючок, леска, камера                                   */
   /* ------------------------------------------------------------------ */
+  /* крючок в воде качается с запозданием, наживка болтается под ним, леска догоняет последней. jx и jy — когда за крючок дёргают */
+  const sw = new LC.Spring(30, 2.7), lag = new LC.Spring(20, 3), jx = new LC.Spring(95, 6.5), jy = new LC.Spring(95, 6.5), baitS = new LC.Sway(.17, 1.9, 6), qS = new THREE.Quaternion(), eS = new THREE.Euler();
+  under.tug = (x, y) => { jx.kick(x); jy.kick(y); sw.kick(x * -1.6); };
   under.update = function (dt) {
     const c = under.cam, h = under.hook, p = h.position, T = LC.time; under.age += dt;
     let ax = 0, ay = 0; const vmax = 2.75 * under.up.sink;
@@ -326,11 +341,15 @@
     if (p.y > -.55 && under.age > .8) { p.y = -.55; under.vy = Math.min(0, under.vy); }
     if (p.y < under.minY) { p.y = under.minY; if (under.vy < -.3 && under.endT <= 0) { under.endT = 6; LC.emit('lineEnd', under.depthOf(under.minY - .1)); } under.vy = Math.max(0, under.vy); } under.endT -= dt;
     under.hv = Math.hypot(under.vx, under.vy); const jerk = Math.hypot(under.vx - ox, under.vy - oy) / Math.max(dt, 1e-3); under.shock = damp(under.shock, under.hv + Math.min(2, jerk * .035), 9, dt); under.calm = under.hv < .9;
-    under.swing = damp(under.swing, clamp(-under.vx * .16, -.6, .6), 4, dt); h.rotation.set(.06 * Math.sin(T.t * 1.3), .35 * Math.sin(T.t * .55), under.swing + .05 * Math.sin(T.t * 1.7));
-    const tx = p.x + under.vx * .28, sx = -under.vx * .22; void tx; const lineAt = (t) => { const q = 1 - t; return [p.x - under.swing * .36 * (1 - q) + sx * q * q * 3 + .05 * Math.sin(q * 4 + T.t * 1.4) * q, p.y + .36 + q * 9, -.002 - q * .4]; }; under.line.set(lineAt, () => .0085);
-    if (under.hole) { const q = (HOLE - p.y - .36) / 9, a = lineAt(1 - clamp(q, 0, 1)); under.hole.visible = q > 0 && q < 1; under.hole.position.set(a[0], HOLE, a[2]); }
+    if (under.anchor) { p.x = under.anchor.x + jx.step(dt); p.y = under.anchor.y + jy.step(dt); }
+    sw.kick((ox - under.vx) * .85); under.swing = clamp(sw.step(dt, clamp(-under.vx * .16, -.6, .6)), -1, 1); h.rotation.set(.06 * Math.sin(T.t * 1.3), .22 * Math.sin(T.t * .55), under.swing + .05 * Math.sin(T.t * 1.7));
+    if (!h.bared) { baitS.step(dt, p, -under.vx * 2.6 + .5 * Math.sin(T.t * 1.9)); h.userData.bait.quaternion.copy(h.quaternion).invert().multiply(qS.setFromEuler(eS.set(baitS.x, .2 * Math.sin(T.t * .8), baitS.z))); }
+    /* попался: висит на крючке и болтается */
+    const hb = under.biter; if (hb && hb.hg) { h.hangAt(hb.hg.at); hb.hg.step(dt); hb.x = hb.hg.m.x; hb.y = hb.hg.m.y; }
+    const sx = -lag.step(dt, under.vx) * .22, up = (h.top - .03) * h.scale.x, lineAt = (t) => { const q = 1 - t; return [p.x - Math.sin(h.rotation.z) * up * (1 - q) + sx * q * q * 3 + .05 * Math.sin(q * 4 + T.t * 1.4) * q, p.y + up + q * 9, -.002 - q * .4]; }; under.line.set(lineAt, () => .0085);
+    if (under.hole) { const q = (HOLE - p.y - up) / 9, a = lineAt(1 - clamp(q, 0, 1)); under.hole.visible = q > 0 && q < 1; under.hole.position.set(a[0], HOLE, a[2]); }
     /* камера */
-    const z = under.zoom, b = under.biter; let cx = p.x * .92, cy = p.y - .3 + clamp(under.vy * .16, -.9, .5), D = under.D; if (b && z > 0) { cx = lerp(cx, b.x, z); cy = lerp(cy, b.y + b.h * .18, z); D = lerp(D, 2.0 + b.h * 1.15, z); } if (under.view) { cx = under.view.x; cy = under.view.y; D = under.view.d; }
+    const z = under.zoom, b = under.biter; let cx = p.x * .92, cy = p.y - .3 + clamp(under.vy * .16, -.9, .5), D = under.D; if (b && z > 0) { const tg = Math.tan(under.fov * Math.PI / 360), H = b.hg ? b.h + b.p.peakH + .5 : b.h * 1.3 + .45; cx = lerp(cx, b.hg ? b.x : lerp(b.x, p.x, .4), z); cy = lerp(cy, b.hg ? b.y + (b.p.peakH + .4) / 2 : lerp(b.y, p.y, .35), z); D = lerp(D, clamp(Math.max(H * .62 / tg, b.h * .62 / (tg * Math.min(1, c.aspect))), 2.1, 5.6), z); } if (under.view) { cx = under.view.x; cy = under.view.y; D = under.view.d; }
     const k = z > 0 || under.view ? 5 : 4.2; c.position.x = damp(c.position.x, cx, k, dt); c.position.y = damp(c.position.y, cy, k, dt); c.position.z = damp(c.position.z, D, k, dt); under.cz = c.position.z;
     const sh = under.shake || 0; if (sh) under.shake = Math.max(0, sh - dt * 1.8); c.rotation.set(-.03 + .012 * Math.sin(T.t * .5) + (Math.random() - .5) * sh * .03, .016 * Math.sin(T.t * .37), .014 * Math.sin(T.t * .43) + (Math.random() - .5) * sh * .03, 'YXZ');
     under.back.position.copy(c.position); under.lamp.position.set(p.x, p.y + .3, 1.25);
@@ -341,11 +360,26 @@
   /* проскочить в люк на ту сторону */
   under.through = function () { const p = under.hook.position; p.set(.9, BOT - 3.0, 0); under.vy = -2; under.cam.position.set(p.x, p.y, under.D); for (const o of under.list) o.dead = true; spawnStep(0); under.drops.forEach((d) => under.scene.remove(d.g)); under.drops = []; showChunks(); under.spT = 1.2; under.passT = 2; under.zone = 5; };
 
+  /* в воде тесно: расталкивают друг друга, а быстрый крючок стукает по лбу */
+  const firm = (o) => o.st === 'bite' || o.st === 'hooked' || o.st === 'lunge' || o.st === 'gift';
+  function bumps(dt) {
+    const L = under.list, h = under.hook.position; for (const o of L) o.hitT -= dt;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j]; if (a.dead || b.dead || a.prey === b || b.prey === a) continue; const fa = firm(a) || a.st === 'sniff', fb = firm(b) || b.st === 'sniff'; if (fa && fb) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, dz = (b.z - a.z) * .9, d = Math.hypot(dx, dy, dz) || .01, R = (a.h + b.h) * .33; if (d >= R) continue; const q = (R - d) * .22, ka = fa ? 0 : fb ? 1 : .5, kb = 1 - ka, nx = dx / d, ny = dy / d; a.x -= nx * q * ka; a.y -= ny * q * ka; b.x += nx * q * kb; b.y += ny * q * kb;
+      const v = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (v > .25) { if (ka && !a.sp.stare) a.knock(-nx * v * ka, -ny * v * ka, ny * v * 5 * (dx > 0 ? 1 : -1) + v); if (kb && !b.sp.stare) b.knock(nx * v * kb, ny * v * kb, -ny * v * 5 * (dx > 0 ? 1 : -1) - v); if (v > .7 && a.hitT < 0 && b.hitT < 0) { a.hitT = b.hitT = 1.2; LC.emit('sfx', 'tok'); } }
+    }
+    if (under.open && !under.biter && under.hv > 2.1) for (const o of L) {
+      if (o.hitT > 0 || o.dead || o.sp.stare || o.friend || firm(o) || o.z < -.75) continue; const dx = o.x - h.x, dy = o.y - h.y + .2; if (Math.abs(dx) > o.h * .26 || Math.abs(dy) > o.h * .5) continue;
+      o.hitT = 1.4; o.knock(under.vx * .7, under.vy * .6, (dy > 0 ? 1 : -1) * under.vx * 2.4 - (dx > 0 ? 1 : -1) * under.vy * 2); sw.kick(under.vx * 2.4); lag.kick(-under.vx * 3); under.bub.puff(o.x, o.y + o.h * .3, o.z + .2, 7, 1, .035, .9); LC.emit('sfx', 'bonk'); if (o.st !== 'flee') o.flee(true);
+    }
+  }
+
   /* кукольный кадр */
   under.step = function () {
     const T = LC.time.sm, dt = 1 / LC.time.fps; LC.U.uSm.value = T; LC.U.uBoil.value = Math.floor(T * 6) * .37; const t0 = under.slow || 1;
     showChunks(); if (under.live && under.open) { spawnStep(dt); dropStep(T, dt); standStep(T, dt); }
-    for (const o of under.list.slice()) o.step(T, dt * t0);
+    bumps(dt * t0); for (const o of under.list.slice()) o.step(T, dt * t0);
     if (under.hv > .8 && r01() < .5) under.bub.puff(under.hook.position.x, under.hook.position.y + .1, 0, 1, .12, .018, 1.3); if (under.zone < 5 && r01() < .06) under.bub.puff(under.cam.position.x + (r01() * 2 - 1) * under.vw, under.cam.position.y - under.vh * .9, -1.5 + r01(), 3, .2, .04, 3);
     if (under.sleeper && under.sleeper.parent.visible) { const q = Math.sin(T * .9); under.sleeper.scale.set(1 + .02 * q, 1 + .03 * q, 1 + .1 * q); if (q > .55 && r01() < .5) for (const s of [1, -1]) under.bub.puff(s * .34, under.sleeper.position.y - .5, -2.2, 1, .3, .06, 2.4); LC.breath = q; }
     if (under.him && chunks[NW] && chunks[NW].visible) { const p = under.him; p.step(T); p.look(-.4, .3); under.line2.mesh.visible = !!under.linked; if (under.linked) { const a = under.himTip, h = under.hook.position; under.line2.set((t) => [lerp(a.x, h.x, t), lerp(a.y, h.y + .3, t) + .5 * Math.sin(t * Math.PI), lerp(a.z, 0, t)], () => .009); } } else under.line2.mesh.visible = false;

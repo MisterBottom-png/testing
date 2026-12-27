@@ -289,8 +289,8 @@ roughnessFactor = clamp(roughness - uGloss - vCk.y * .42 + (lcH - .5) * .25, .12
   LC.mats = function () {
     LC.mat = {
       still: LC.clayMaterial({ boil: 0 }),
-      live: LC.clayMaterial({ boil: .0065 }),
-      wet: LC.clayMaterial({ boil: .0065, gloss: .26, bump: .5 }),
+      live: LC.clayMaterial({ boil: .0065, tex: 1.7, bump: .48 }),   /* на людях отпечатки мельче: видно, что это палец, а не доска */
+      wet: LC.clayMaterial({ boil: .0065, tex: 1.7, gloss: .26, bump: .44 }),
       big: LC.clayMaterial({ boil: 0, tex: .34, bump: 1.1 }),
       sky: LC.clayMaterial({ boil: 0, tex: .34, bump: 1.1, uniforms: { uFogMax: { value: .16 } } }),
       cloud: LC.clayMaterial({ boil: 0, tex: .34, bump: 1.1, uniforms: { uFogMax: { value: .5 } } }),
@@ -483,6 +483,13 @@ roughnessFactor = clamp(roughness - uGloss - vCk.y * .42 + (lcH - .5) * .25, .12
     const e = o.edge === undefined ? .9 : o.edge;
     return loft([ring(.5, d), ring(e, d * .8), ring(1, d * .1), ring(1, -d * .1), ring(e, -d * .8), ring(.5, -d)], [mid[0], mid[1], d], [mid[0], mid[1], -d]);
   };
+  /* лепёшка с дыркой: контур, где дырка, её радиус. Весь контур должен быть виден из дырки */
+  S.plate = (outline, hx, hy, hr, depth) => {
+    const d = depth / 2, hole = outline.map(([x, y]) => { const a = Math.atan2(y - hy, x - hx); return [hx + Math.cos(a) * hr, hy + Math.sin(a) * hr]; }), ring = (k, z) => outline.map(([x, y], i) => [lerp(hole[i][0], x, k), lerp(hole[i][1], y, k), z * d]);
+    return loft([ring(0, .5), ring(.14, .95), ring(.5, 1), ring(.88, .88), ring(1, .34), ring(1, -.34), ring(.88, -.88), ring(.5, -1), ring(.14, -.95), ring(0, -.5), ring(0, .5)], null, null);
+  };
+  /* контур из углов: стороны делим на части, углы чуть скругляем */
+  S.edge = (pts, n, r) => { const o = [], L = pts.length; pts.forEach((b, i) => { const a = pts[(i + L - 1) % L], c = pts[(i + 1) % L], cut = (q) => { const l = Math.hypot(q[0] - b[0], q[1] - b[1]), k = Math.min(.45, r / l); return [b[0] + (q[0] - b[0]) * k, b[1] + (q[1] - b[1]) * k]; }, p = cut(a), q = cut(c); o.push(p, [(p[0] + q[0]) / 4 + b[0] / 2, (p[1] + q[1]) / 4 + b[1] / 2], q); const l = Math.hypot(c[0] - b[0], c[1] - b[1]), k = Math.min(.45, r / l), e = [c[0] + (b[0] - c[0]) * k, c[1] + (b[1] - c[1]) * k]; for (let j = 1; j < n; j++) o.push([lerp(q[0], e[0], j / n), lerp(q[1], e[1], j / n)]); }); return o; };
   S.star = (n, R, r) => { const o = []; for (let i = 0; i < n * 2; i++) { const a = Math.PI * i / n + Math.PI / 2, q = i % 2 ? r : R; o.push([Math.cos(a) * q, Math.sin(a) * q]); } return o; };
   S.oval = (rx, ry, n) => { const o = []; n = n || 18; for (let i = 0; i < n; i++) { const a = TAU * i / n; o.push([Math.cos(a) * rx, Math.sin(a) * ry]); } return o; };
   S.heart = (s) => { const o = []; for (let i = 0; i < 26; i++) { const t = TAU * i / 26; o.push([.0625 * s * 16 * Math.pow(Math.sin(t), 3), .0625 * s * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]); } return o; };
@@ -529,7 +536,7 @@ roughnessFactor = clamp(roughness - uGloss - vCk.y * .42 + (lcH - .5) * .25, .12
       o = o || {};
       this.rng = new Rng(seed || 1);
       this.P = []; this.N = []; this.C = []; this.K = []; this.I = []; this.part = []; this.J = []; this.W = [];
-      this.parts = 0; this.lump = o.lump === undefined ? .012 : o.lump; this.freq = o.freq || 3.2;
+      this.parts = 0; this.marks = {}; this.lump = o.lump === undefined ? .012 : o.lump; this.freq = o.freq || 3.2;
       this.skinned = !!o.skinned; this.bone = 0;
       this.off = [0, 0, 0]; this.mul = 1;   /* сдвиг и размер для всего, что лепится дальше */
     }
@@ -578,6 +585,8 @@ roughnessFactor = clamp(roughness - uGloss - vCk.y * .42 + (lcH - .5) * .25, .12
       for (let q = 0; q < I.length; q++) this.I.push(I[q] + base);
       return this;
     }
+    /* запомнить, какие точки — туловище, шапка, пальто: потом их можно задрать или перекрасить */
+    note(name, fn) { const a = this.P.length / 3, q = fn(); if (!this.marks[name]) this.marks[name] = [a, this.P.length / 3]; return q; }
     /* мягкие тени в стыках: где рядом другая часть, там темнее */
     occlude(cell, power) {
       const P = this.P, N = this.N, C = this.C, I = this.I, part = this.part;
@@ -619,7 +628,7 @@ roughnessFactor = clamp(roughness - uGloss - vCk.y * .42 + (lcH - .5) * .25, .12
       g.setAttribute('position', f(this.P, 3)); g.setAttribute('normal', f(this.N, 3)); g.setAttribute('color', f(this.C, 3)); g.setAttribute('aClay', f(this.K, 3));
       if (this.skinned) { g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(this.J), 4)); g.setAttribute('skinWeight', f(this.W, 4)); }
       g.setIndex(new THREE.BufferAttribute(this.P.length / 3 > 65535 ? new Uint32Array(this.I) : new Uint16Array(this.I), 1));
-      g.computeBoundingSphere(); g.computeBoundingBox();
+      g.computeBoundingSphere(); g.computeBoundingBox(); g.userData.parts = this.marks;
       return g;
     }
     mesh(mat, o) {

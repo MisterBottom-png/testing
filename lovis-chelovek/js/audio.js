@@ -66,6 +66,7 @@
     snap: (t) => { noise(t, .06, .5, 3200, 900, { q: .8 }); tone(980, 70, t, .55, .3, 'sawtooth', { lp: 2300, wet: .4 }); tone(120, 40, t, .3, .5, 'sine'); },
     slip: (t) => { tone(880, 170, t, .5, .16, 'triangle', { wet: .3 }); bub(t + .5, .1, 200); },
     chomp: (t) => { for (let i = 0; i < 3; i++) { noise(t + i * .13, .06, .32, 1100, 350, { q: 1.2 }); tone(130, 60, t + i * .13, .08, .3, 'sine'); } tone(110, 70, t + .5, .3, .2, 'sawtooth', { lp: 400 }); },
+    nom: (t) => { noise(t, .07, .34, 1200, 380, { q: 1.2 }); tone(140, 62, t, .09, .3, 'sine'); noise(t + .08, .05, .14, 900, 420, { q: 1.4 }); },
     creep: (t) => { noise(t, .16, .07, 420, 250, { q: 7, wet: .8 }); tone(68, 60, t, .3, .16, 'sine', { wet: .5 }); },
     gone: (t) => { tone(210, 640, t, .7, .05, 'sine', { a: .55, wet: 1.5 }); },
     ring: (t) => { for (let k = 0; k < 2; k++) for (let i = 0; i < 14; i++) tone(i % 2 ? 1480 : 1190, i % 2 ? 1480 : 1190, t + k * .55 + i * .028, .05, .075, 'triangle', { wet: .15 }); },
@@ -83,6 +84,11 @@
     water: (t) => { for (let i = 0; i < 6; i++) bub(t + i * rr(.05, .12), .06); },
     whoosh: (t) => { noise(t, .3, .16, 300, 1500, { q: 1, a: .12 }); },
     thud: (t) => { tone(95, 45, t, .2, .5, 'sine'); noise(t, .08, .15, 400, 150, { type: 'lowpass' }); },
+    /* резинка, буквы, лбом об дверцу, скрип ткани. k — насколько сильно */
+    boing: (t, k) => { k = k === undefined ? .6 : k; const f = rr(150, 190) * (1 + k * .4), v = .1 + .16 * k; for (let i = 0; i < 4; i++) tone(f * (i % 2 ? 1.5 : .9), f * (i % 2 ? .9 : 1.5), t + i * .075, .085, v * Math.pow(.62, i), 'triangle', { lp: 1500 }); tone(f * 2.1, f * 1.2, t, .34, .05 + .06 * k, 'sawtooth', { lp: 900 }); },
+    tok: (t, k) => { k = k === undefined ? .6 : k; tone(rr(300, 420), 150, t, .05, .1 + .2 * k, 'sine'); noise(t, .025, .05 + .1 * k, 900, 400, { type: 'lowpass' }); },
+    bonk: (t, k) => { k = k === undefined ? .6 : k; tone(rr(190, 230), 85, t, .12, .2 + .25 * k, 'sine'); noise(t, .04, .16, 700, 250, { type: 'lowpass' }); },
+    creak: (t) => { const f = rr(210, 330); tone(f, f * 1.28, t, .1, .05, 'sawtooth', { lp: 760 }); noise(t, .09, .05, 900, 1500, { q: 4 }); },
     static: (t) => { for (let i = 0; i < 5; i++) noise(t + i * .05, .04, .1, rr(1200, 3600), rr(900, 3000), { q: 1.5 }); tone(rr(700, 1400), rr(500, 1900), t, .22, .025, 'sine'); }
   };
   S.creepy = S.gone;
