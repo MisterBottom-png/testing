@@ -23,15 +23,15 @@
   const say = ['Разминаем пластилин', 'Наливаем море', 'Прибиваем доски', 'Подвигаем остров', 'Вешаем солнце', 'Лепим ларёк', 'Заселяем город', 'Включаем телефон', 'Точим крючок', 'Будим Геннадия', 'Опускаем людей в воду', 'Протираем аквариум', 'Отпечатки пальцев', 'Почти всё. Не дыши'];
   const steps = [
     () => { LC.U.uClayTex.value = LC.clayTexture(LC.lowEnd ? 256 : 512); LC.mats(); LC.post.init(r); LC.studio.init(r); },
-    ...LC.pier.parts, () => { LC.under.build(); }, () => { LC.room.build(); }, () => { ui.init(); size(); G.saved = LC.load() && LC.st.casts > 0; LC.st.id = Math.max(LC.st.id, 1); },
+    ...LC.pier.parts, () => { LC.under.build(); }, () => { LC.weather?.build(); }, () => { LC.room.build(); }, () => { ui.init(); size(); G.saved = LC.load() && LC.st.casts > 0; LC.st.id = Math.max(LC.st.id, 1); },
     () => { G.awayInfo = LC.away(); LC.fillOrders(); G.dress(); LC.snd.muted = !!LC.st.mute; ui.muteIcon(!!LC.st.mute); ui.sync(); ui.dock(false); }, () => LC.under.prebuild(LC.maxDepth()), () => LC.under.prebuild(LC.maxDepth()), () => LC.under.prebuild(LC.maxDepth()),
-    () => { const u = LC.under; u.start({ maxDepth: 20, up: {} }); u.apply(); r.shadowMap.needsUpdate = true; LC.post.render(u.scene, u.cam); u.stop(); }, () => { LC.pier.update(.016); LC.pier.step(); LC.pier.apply(); r.shadowMap.needsUpdate = true; LC.post.render(LC.pier.scene, LC.pier.cam); }, () => { for (const id of ['scale', 'soul', 'sound', 'shop', 'home', 'album']) LC.iconNow(id); }, () => { for (const id of ['rod:' + Math.min(5, LC.st.up.rod), 'bucket' + Math.min(4, LC.st.up.bucket), LC.st.bait]) LC.iconNow(id); }
+    () => { const u = LC.under; u.start({ maxDepth: 20, up: {} }); u.apply(); r.shadowMap.needsUpdate = true; LC.post.render(u.scene, u.cam); u.stop(); }, () => { LC.pier.update(.016); LC.pier.step(); LC.pier.apply(); r.shadowMap.needsUpdate = true; LC.post.render(LC.pier.scene, LC.pier.cam); }, () => { for (const id of ['scale', 'soul', 'sound', 'shop', 'home', 'album', 'receiver', 'upg']) LC.iconNow(id); }, () => { for (const id of ['rod:' + Math.min(5, LC.st.up.rod), 'bucket' + Math.min(4, LC.st.up.bucket), LC.st.bait]) LC.iconNow(id); }
   ];
   function build(i) { if (i >= steps.length) return start(); txt.textContent = say[Math.floor(i / steps.length * say.length)] + '…'; bar.style.width = Math.round((i + 1) / steps.length * 100) + '%'; setTimeout(() => { try { steps[i](); } catch (e) { if (window.console) console.error(e); return fail('Пластилин треснул: ' + e.message + '. Обнови страницу.'); } build(i + 1); }, 16); }
 
   /* ------------------------------ кадры ------------------------------ */
   let last = 0, slow = 0, fast = 0, n = 0, on = false, oops = 0;
-  const frame = LC.frame = function (dt) { LC.timeStep(dt); LC.tweenStep(dt); if (calm.matches) { LC.pier.shake = 0; LC.under.shake = 0; } G.update(dt); if (LC.needShadow) { r.shadowMap.needsUpdate = true; LC.needShadow = false; } G.render(); };
+  const frame = LC.frame = function (dt) { LC.timeStep(dt); LC.tweenStep(dt); if (calm.matches) { LC.pier.shake = 0; LC.under.shake = 0; } G.update(dt); LC.weather?.update(dt, G.weatherId(), LC.expedition); if (LC.needShadow) { r.shadowMap.needsUpdate = true; LC.needShadow = false; } G.render(); };
   const busy = () => G.mode === 'under' || G.mode === 'bite' || G.mode === 'reel' || G.mode === 'cast' || G.mode === 'land';
   function loop(now) {
     requestAnimationFrame(loop); if (!on) return; const ms = now - last; last = now; if (ms <= 0) return;

@@ -1,0 +1,39 @@
+/* На стекле и в альбоме */
+#home .btn { min-width: 126px; }
+#home .btn small { margin-top: 2px; }
+#home .stories { --c: #226e72; }
+#home .price { margin-top: 2px; }
+#card.tale { max-height: calc(100% - var(--t) - var(--b) - 80px); overflow: auto; overscroll-behavior: contain; }
+#card.tale h2, .talePage h2 { color: #962e20; }
+#card.tale p { margin: 10px 0 15px; font-size: 17px; }
+#card.tale .acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(40%, 1fr)); }
+#card.tale .acts small { font-size: 13px; font-weight: 650; margin-top: 3px; }
+#card.tale .btn.sea { --c: #206d70; }
+.taleList { display: grid; grid-template-columns: 1fr; gap: 9px; }
+.taleList .row { margin: 0; }
+.taleList .row.fresh { --c: #ffebba; }
+.taleList .row > img, .taleList .mark { width: 54px; height: 54px; flex: none; }
+.taleList .mark { text-align: center; line-height: 54px; color: #85563a; font-size: 32px; }
+.taleList .row .t { overflow-wrap: anywhere; }
+.taleHint { color: #f9eacf; text-align: center; font-size: 15px; margin: 4px 10px 18px; }
+.talePage .faces { display: flex; justify-content: center; }
+.talePage .faces img { width: 46%; max-width: 135px; }
+.talePage p { margin: 8px 0; }
+.talePage h3 { margin-top: 20px; color: var(--sea2); }
+@media (max-width: 700px) {
+  #home { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 370px; margin: auto; }
+  #home .btn { padding: 6px 6px 10px; min-height: 54px; min-width: 0; font-size: 15px; }
+}
+@media (max-height: 480px) and (min-width: 490px) {
+  #home { grid-template-columns: .82fr 1fr 1fr 1.18fr; max-width: 650px; gap: 5px; }
+  #home .btn { font-size: 14px; padding-inline: 5px; }
+  #card.tale { right: calc(8px + var(--r)); left: auto; width: min(54%, 350px); bottom: calc(8px + var(--b)); padding: 10px 12px 13px; }
+}
+@media (max-height: 480px), (max-width: 359px) {
+  #card.tale h2 { font-size: 21px; }
+  #card.tale p { font-size: 15px; line-height: 1.24; margin: 6px 0 12px; }
+  #card.tale .acts .btn { min-height: 48px; padding: 6px 5px 10px; font-size: 14px; }
+  .taleList .row { gap: 6px; padding-inline: 8px; }
+  .taleList .row > img, .taleList .mark { width: 44px; height: 44px; }
+  .taleList .row .btn { min-width: 68px; padding-inline: 7px; font-size: 14px; }
+}

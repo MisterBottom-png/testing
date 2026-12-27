@@ -38,6 +38,7 @@ vec3 lcWave(vec2 p){
   float f = uWaveA / (1. + dot(p, p) / 520.); return vec3(h, d) * f;
 }`;
   const seaU = { uWaveT: { value: 0 }, uWaveA: { value: 1 }, uSeaA: { value: now.sea }, uSeaB: { value: now.crest }, uSkyMid: { value: now.mid }, uFoam: { value: new THREE.Vector4(0, 0, 0, 0) }, uBig: { value: new THREE.Vector4(0, -40, 0, 1) }, uBigK: { value: 0 }, uSun2: { value: V3(.2, .3, -1).normalize() }, uSunC: { value: now.key } };
+  seaU.uWake = { value: new THREE.Vector4() };
   pier.seaU = seaU;
 
   function seaMesh() {
@@ -58,6 +59,7 @@ vec3 lcWave(vec2 p){
         vertPos: '\ntransformed.y += lw.x; vCrest = lw.x; vCN = vec3(0., 1., 0.); vCP += vec3(sin(uSm * 3.1), 0., cos(uSm * 2.3)) * .02;',
         fragPars: `
 varying float vCrest; uniform vec3 uSeaA; uniform vec3 uSeaB; uniform vec3 uSkyMid; uniform vec4 uFoam; uniform vec4 uBig; uniform float uBigK; uniform vec3 uSun2; uniform vec3 uSunC;
+uniform vec4 uWake;
 float lcBig = 0.;
 float cap(vec2 p, vec2 a, vec2 b, float r){ vec2 q = p - a, e = b - a; return length(q - e * clamp(dot(q, e) / dot(e, e), 0., 1.)) - r; }
 float bigMan(vec2 p, float t){
@@ -72,6 +74,13 @@ float bigMan(vec2 p, float t){
   float cr = smoothstep(-.08, .24, vCrest + lcBl * .14);
   diffuseColor.rgb = mix(uSeaA, uSeaB, cr * .85) * (1. + lcBl * .4);
   float st = smoothstep(.15, .2, vCrest + lcBl * .1 + (lcH - .5) * .1); diffuseColor.rgb = mix(diffuseColor.rgb, uSeaB * 1.25 + .1, st * .75);
+  if (uWake.z > .001) {
+    vec2 delta = (vWP.xz - uWake.xy) / uWake.zw;
+    float d = length(delta) + lcBl * .19;
+    float ring = abs(d - 1.18 - .09 * sin(uSm * 2.8 + delta.x * 2.));
+    diffuseColor.rgb *= .66 + .34 * smoothstep(.66, 1.35, d);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uSeaB * 1.55 + .15, (1. - smoothstep(.026, .115, ring)) * (.49 + lcBl));
+  }
   if (uFoam.w > .001) { float d = length(vWP.xz - uFoam.xy) + lcBl * .5; float rg = smoothstep(uFoam.z * .55, uFoam.z * .8, d) * smoothstep(uFoam.z * 1.15, uFoam.z, d); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.92, .95, .88), rg * uFoam.w); }
   if (uBigK > .001) { vec2 q = vWP.xz - uBig.xy; float a = uBig.z; q = mat2(cos(a), -sin(a), sin(a), cos(a)) * q / uBig.w; float d = bigMan(q, uSm * .9) + lcBl * .12; lcBig = uBigK * smoothstep(.22, -.12, d); diffuseColor.rgb = mix(diffuseColor.rgb, uSeaA * vec3(.12, .2, .26), lcBig * .9); }
 }`,
@@ -545,7 +554,11 @@ float bigMan(vec2 p, float t){
 
   /* перед рисованием: краски сцены */
   pier.apply = function () {
-    const U = LC.U, n = now;
+    const U = LC.U, n = LC.weather ? LC.weather.colour(now) : now;
+    // У неба, отражения и света одна палитра. Время суток меняется независимо.
+    skyU.uTop.value = n.top; skyU.uMid.value = seaU.uSkyMid.value = n.mid;
+    skyU.uSunC.value = seaU.uSunC.value = n.key; skyU.uSunK.value = n.sun ?? 1;
+    seaU.uSeaA.value = n.sea; seaU.uSeaB.value = n.crest;
     U.uFogHigh.value.copy(n.hi); U.uFogLow.value.copy(n.lo); U.uFogNear.value = n.fn; U.uFogFar.value = n.ff; U.uFogMax.value = 1; U.uRim.value.copy(n.rim); U.uRimK.value = .34; U.uCaust.value = 0; U.uExpo.value = n.expo; U.uSat.value = 1.06;
     pier.key.color.copy(n.key); pier.key.intensity = n.kI; pier.hemi.color.copy(n.sky); pier.hemi.groundColor.copy(n.gnd); pier.hemi.intensity = n.hI; pier.fill.color.copy(n.mid); pier.fill.intensity = n.kI * .3; pier.lamp.intensity = n.lamp * 7; pier.bulb.material.userData.u.uTintK.value = 1 - n.lamp; pier.bulb.material.userData.u.uTint.value.set('#d8cfae');
   };

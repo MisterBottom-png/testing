@@ -6,6 +6,7 @@
   const G = LC.game = { mode: 'load', scene: 'pier', hold: false, nx: 0, ny: 0, keys: {}, run: 0, t: 0 };
   const wait = (s) => new Promise((ok) => LC.after(s, ok)), tw = (d, f, e) => new Promise((ok) => LC.tween(d, f, ok, e)), rr = (a, b) => LC.rnd.range(a, b), pick = (a) => LC.rnd.pick(a), chance = (p) => LC.rnd.chance(p);
   const S = () => LC.st;
+  G.weatherId = () => G.mode === 'title' ? '' : (G.sky ?? LC.forecast());
 
   /* ------------------------------------------------------------------ */
   /* Сцены и моргание                                                     */
@@ -119,8 +120,38 @@
   /* ------------------------------------------------------------------ */
   G.toPier = function () { G.mode = 'pier'; G.run++; if (G.scene !== 'pier') G.set('pier'); pier.look.free = true; if (!pier.look.spot || pier.look.spot === '') pier.lookAt('sea', 4); ui.sync(); ui.dock(true); snd.setPlace('pier'); snd.tension = 0; G.idle = 0; };
   G.open = function (what, tab) {
-    if (G.mode !== 'pier' && G.mode !== 'panel') return; G.mode = 'panel'; ui.dock(false); ui.hint(null); ui.act(null); ui.hush(); const wide = G.w > G.h, bye = () => { G.mode = 'pier'; pier.lookAt('sea', 4.5); ui.dock(true); ui.sync(); G.afterPanel(); };
-    if (what === 'shop') { const s = pier.SPOT.kiosk; pier.lookAt(wide ? { yaw: s.yaw - .34, pitch: s.pitch, x: s.x, z: s.z, fov: .95 } : { yaw: s.yaw, pitch: s.pitch - .3, x: s.x, z: s.z, fov: 1.02 }, 5); ui.shop(tab, bye); if (!G.hiZ || LC.time.t - G.hiZ > 25) { G.hiZ = LC.time.t; LC.after(.55, () => { if (ui.panel && ui.panel.id === 'shop') G.zina(tab === 'sell' && !S().bucket.length ? pick(T.zina.none) : pick(T.zina.hi)); }); } }
+    if (G.mode !== 'pier' && G.mode !== 'panel') return; G.mode = 'panel'; G.hang(); ui.dock(false); ui.hint(null); ui.act(null); ui.hush(); const wide = G.w > G.h, bye = () => { G.mode = 'pier'; pier.lookAt('sea', 4.5); ui.dock(true); ui.sync(); G.afterPanel(); };
+    if (what === 'radio') {
+      pier.lookAt(wide ? { yaw: -1.73, pitch: -.34, x: .66, z: .28, fov: .76 } :
+        { yaw: -1.29, pitch: -.35, x: .1, z: .44, fov: .96 }, 4);
+      LC.ether.open(bye, tab);
+    }
+    if (what === 'shop') { const s = pier.SPOT.kiosk; pier.lookAt(wide ? { yaw: s.yaw - .34, pitch: s.pitch, x: s.x, z: s.z, fov: .95 } : { yaw: s.yaw, pitch: s.pitch - .3, x: s.x, z: s.z, fov: 1.02 }, 5); ui.shop(tab, bye); if (!G.hiZ || LC.time.t - G.hiZ > 25 || S().flags.counter != null) {
+      G.hiZ = LC.time.t;
+      const panel = ui.panel;
+      LC.after(.55, () => {
+        if (ui.panel !== panel || ui.veil || snd.speaking()) return;
+        const st = S(), f = st.flags;
+        let line = f.counter;
+        if (line == null && !f.receipt && st.caught >= 2 && !st.album.admiral) { line = 0; f.receipt = 1; }
+        if (line == null && st.bucket.some((r) => r.sp === 'diver')) line = 10;
+        if (line == null && st.bucket.some((r) => r.sp === 'photographer')) line = 11;
+        if (line == null && LC.forecast() === 'mail' && chance(.5)) line = 9;
+        if (line == null && LC.tuesday()) line = 8;
+        if (line == null) G.zina(tab === 'sell' && !st.bucket.length ? pick(T.zina.none) : pick(T.zina.hi));
+        else {
+          delete f.counter; LC.save();
+          G.zina(T.counter[line]);
+          if (line === 0) {
+            let time = 0;
+            for (let i = 1; i < 4; i++) {
+              time += Math.max(3, snd.duration(T.counter[i - 1])) + .6;
+              LC.after(time, () => { if (ui.panel === panel && !ui.veil && !snd.speaking()) G.zina(T.counter[i]); });
+            }
+          }
+        }
+      });
+    } }
     if (what === 'bucket') { const s = pier.bucketSpot(wide ? 1 - Math.min(560, G.w * .54) / G.w : 1); pier.lookAt(wide ? { yaw: s.yaw, pitch: s.pitch, x: s.x, y: s.y, z: s.z, fov: s.fov } : { yaw: s.yaw, pitch: s.pitch - .24, x: s.x, y: s.y, z: s.z, fov: s.fov }, 5); ui.bucket(bye); }
     if (what === 'baits') ui.baits(bye);
     if (what === 'album') { pier.lookAt({ yaw: -.3, pitch: -.35 }, 4); ui.album(bye, tab); }
@@ -135,12 +166,13 @@
   G.gena = (t) => { if (G.scene !== 'pier') return; ui.say(at.gena, t, { key: 'gena' }); talkF(pier.gena, snd.gena(t) || t.length * .06); };
   G.zina = (t) => { const low = G.w > G.h && G.h < 480; ui.say(low ? () => at.zina().add(V3(0, -1.5, 0)) : at.zina, t, { key: 'zina', kind: 'big', flip: low }); talkF(pier.kiosk.zina, snd.zina(t) || t.length * .06); };
   G.belowSay = (t) => { ui.say(at.below, t, { key: 'below', kind: 'dark' }); snd.below(t); };
-  G.radio = (t) => { ui.say(at.radio, t, { key: 'radio' }); snd.radio(t); };
+  G.radio = () => LC.ether.play(LC.tide.tune(), 'radio', true);
   G.sold = (list) => { const f = S().flags; f.gone = (f.gone || []).concat(list.map((r) => Object.assign({}, r, { sold: 1 }))).slice(-8); G.refill(); if (ui.panel) ui.badges(); LC.save(); };
   G.mute = () => { const m = !snd.muted; snd.init(); snd.mute(m); S().mute = m ? 1 : 0; ui.muteIcon(m); LC.save(); };
 
   /* потрогать пирс */
   const TOUCH = [
+    ['signal', () => LC.weather?.signalPoint?.(), .53],
     ['gena', () => headOf(pier.gena, .8)(), .62], ['zina', () => at.zina().add(V3(0, -.7, 0)), .8], ['bucket', () => pier.bucket.getWorldPosition(V3()).add(V3(0, .2, 0)), .34], ['phone', () => pier.phone.getWorldPosition(V3()).add(V3(0, .5, 0)), .42], ['radio', () => pier.props.radio.getWorldPosition(V3()).add(V3(0, .1, 0)), .26],
     ['home', () => pier.home.g ? pier.home.g.getWorldPosition(V3()).add(V3(0, 1.5, 0)) : null, 1.5], ['sun', () => pier.sun.sun.position.clone(), 6], ['isle', () => pier.island.position.clone().add(V3(0, 3, 0)), 9], ['below', () => (S().flags.below ? V3(-.35, .55, -.55) : null), .3], ['gnome', () => (pier.dec.gnome ? pier.dec.gnome.position.clone().add(V3(0, .3, 0)) : null), .35], ['gena2', () => (pier.dec.gena2 ? headOf(pier.dec.gena2, .8)() : null), .6],
     ['sign', () => pier.sign.localToWorld(V3(0, 1.34, 0)), .55], ['buoy', () => pier.buoy.position.clone().add(V3(0, .3, 0)), .5], ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => ['cloud' + i, () => pier.clouds[i].position.clone(), 3.2])
@@ -151,15 +183,25 @@
   const SELF = { sun: ['Горячее. Мягкое. С отпечатками.', 'Его опять повесили криво.', 'Не смотри долго. Оно тоже смотрит.'], isle: ['Просто остров. Лежит. Дышит.', 'Острова не моргают. Наверное.', 'Вчера он был дальше.'], gnome: ['Садовый человек. Стоит. Вчера стоял не тут.', 'Глаза нарисованные. Мокрые.'], night: ['Луна. С лицом. Лицо знакомое.'] };
   G.tapPier = function (nx, ny) {
     const c = pier.cam, f = Math.tan(c.fov * Math.PI / 360); let best = null, bd = 1; for (const [id, get, r] of TOUCH) { const v = get(); if (!v) continue; const z = v.clone().sub(c.position).length(); v.project(c); if (v.z > 1) continue; const R = r / (z * f), d = Math.hypot((v.x - nx) * c.aspect, v.y - ny) / Math.max(R, .09); if (d < bd) { bd = d; best = id; } } if (!best) return; const st = S(), late = st.day > 12, sd = nx > 0 ? -1 : 1; if (JOLT[best]) JOLT[best](); if (best === 'sign') { swing(pier.sign, 110, 3.2, sd * 1.6); snd.play('tok', .9); return; } if (best === 'buoy') { swing(pier.buoy, 26, 1.1, sd * 4); snd.play('splish'); return; } if (/^cloud/.test(best)) { const o = pier.clouds[+best.slice(5)]; swing(o, 2.6, .5, sd * rr(2.6, 3.8)); LC.jelly(o, .5); snd.play('boing', .15); return; }
+    if (best === 'signal') {
+      LC.weather.nudge();
+      const s = LC.tide.signal();
+      if (s) { snd.play(s.fx); ui.hint(LC.reel.hints[s.sp]); G.tutT = 5; }
+      return;
+    }
     if (best === 'gena') { snd.play('tap'); G.gena(pick(late && chance(.5) ? T.gena.late : st.day > 4 && chance(.45) ? T.gena.odd : T.gena.base)); } else if (best === 'zina') G.open('shop', 'sell'); else if (best === 'bucket') G.open('bucket'); else if (best === 'home') G.home(); else if (best === 'below') G.open('below'); else if (best === 'gena2') G.gena(pick(T.gena.two));
-    else if (best === 'phone') { if (pier.ringing) G.answer(); else { snd.play('pick'); ui.say(at.phone, 'Гудки. Кто-то дышит в такт.', { key: 'phone', kind: 'dim' }); } } else if (best === 'radio') { pier.radioOn = !pier.radioOn; snd.play('static'); if (pier.radioOn) G.radio(pick(T.radio)); } else { const k = best === 'sun' && G.night ? 'night' : best, v = TOUCH.find((q) => q[0] === best)[1]; ui.say(v, pick(SELF[k]), { key: 'self', kind: 'dim' }); snd.play('bubble'); }
+    else if (best === 'phone') { if (pier.ringing) G.answer(); else { snd.play('pick'); ui.say(at.phone, 'Гудки. Кто-то дышит в такт.', { key: 'phone', kind: 'dim' }); } } else if (best === 'radio') G.open('radio'); else { const k = best === 'sun' && G.night ? 'night' : best, v = TOUCH.find((q) => q[0] === best)[1]; ui.say(v, pick(SELF[k]), { key: 'self', kind: 'dim' }); snd.play('bubble'); }
   };
 
   /* ------------------------------------------------------------------ */
   /* Заброс                                                               */
   /* ------------------------------------------------------------------ */
   G.cast = async function () {
-    if (G.mode !== 'pier' || ui.panel) return; const st = S(), rod = pier.rod; G.mode = 'cast'; st.casts++; ui.dock(false); ui.hint(null); ui.act(null); ui.hush(); G.hang(); snd.init(); pier.look.free = false; pier.lookAt('sea', 8); const far = Math.abs(pier.look.yaw) > .5; if (far) await wait(.35);
+    if (G.mode !== 'pier' || ui.panel || ui.veil) return;
+    const st = S(), rod = pier.rod; G.mode = 'cast'; G.sky = LC.forecast();
+    G.clue = null;
+    if (LC.expedition && LC.tide.lock(LC.tide.signal())) LC.tide.arm(null);
+    st.casts++; ui.dock(false); ui.hint(null); ui.act(null); ui.hush(); G.hang(); snd.init(); pier.look.free = false; pier.lookAt('sea', 8); const far = Math.abs(pier.look.yaw) > .5; if (far) await wait(.35);
     await tw(.36, (t) => { rod.swing = t; }, LC.ease.out); snd.play('cast'); const a = rod.end.clone(), b = V3(rr(-.5, .5), 0, -6.6); pier.hookHeld = true; rod.slack = .2; LC.tween(.2, (t) => { rod.swing = lerp(1, -.6, t); }, null, LC.ease.in);
     await tw(.66, (t, k) => { rod.end.set(lerp(a.x, b.x, k), lerp(a.y, LC.wave(b.x, b.z, LC.time.sm), k) + Math.sin(k * Math.PI) * 2.0, lerp(a.z, b.z, k)); }, (t) => t);
     snd.play('plop'); pier.splash.burst(b.x, .05, b.z, 16, 3.2, .07); ring(b.x, b.z, .5, 1); LC.tween(.5, (t) => { rod.swing = lerp(-.6, 0, t); }); pier.lookAt({ yaw: 0, pitch: -.22, z: -.1, fov: .62 }, 3.4); await tw(.5, (t) => { rod.end.y = LC.wave(b.x, b.z, LC.time.sm) - t * 1.2; });
@@ -168,13 +210,15 @@
   const ring = (x, z, r, k) => { const u = pier.seaU.uFoam.value; LC.tween(1.1, (t) => u.set(x, z, r + t * .9, k * (1 - t)), null, LC.ease.out); };
   G.dive = function () {
     const st = S(), ch = st.charm; G.mode = 'under'; under.passed = !!st.flags.passed; under.linked = false; under.view = null; under.slow = 1; under.knock = false; under.lock = null; G.notes = G.notes || []; G.lastFriend = null;
-    under.start({ weather: LC.forecast(st.casts - 1), up: st.up, hookVal: LC.val('hook'), sinkVal: LC.val('sink'), lampVal: Math.min(5, st.up.lamp), feeder: LC.has('feeder'), charm: ch, bait: st.bait, lineC: LC.LINEC[Math.min(4, st.up.line)][1], maxDepth: LC.maxDepth(), brave: (ch === 'duck' ? 1.4 : 1) * (LC.has('umbrella') ? 1.25 : 1), night: LC.hourName() === 'night', x: 0 });
+    under.start({ signal: LC.tide.signal(), weather: G.sky ?? LC.forecast(st.casts - 1), up: st.up, hookVal: LC.val('hook'), sinkVal: LC.val('sink'), lampVal: Math.min(5, st.up.lamp), feeder: LC.has('feeder'), charm: ch, bait: st.bait, lineC: LC.LINEC[Math.min(4, st.up.line)][1], maxDepth: LC.maxDepth(), brave: (ch === 'duck' ? 1.4 : 1) * (LC.has('umbrella') ? 1.25 : 1), night: LC.hourName() === 'night', x: 0 });
     /* кто-то из отпущенных может ждать внизу */
-    G.friendT = chance(.24) && LC.pickFriend() ? rr(5, 12) : 1e9; G.set('under'); ui.top.hidden = true; ui.deep(true, LC.maxDepth()); drops(); black(0, .45); G.deepest = 0; if (!st.tut) ui.hint(G.touch ? T.tut.under : T.tut.underPc, true); G.tutT = 0;
+    G.friendT = !LC.expedition && chance(.24) && LC.pickFriend(null, true) ? rr(5, 12) : 1e9; G.set('under'); ui.top.hidden = true; ui.deep(true, LC.maxDepth()); drops(); black(0, .45); G.deepest = 0; if (!st.tut) ui.hint(G.touch ? T.tut.under : T.tut.underPc, true);
+    if (LC.expedition) { ui.hint('По следу сигнала…'); snd.play('hull'); }
+    G.tutT = 0;
   };
-  under.roll = (z) => { const st = S(), f = st.flags; if (chance(.05) && st.casts > 6) { const L = st.friends.filter((q) => !LC.species[q.rec.sp].legend && (q.rec.z || 0) === Math.min(z, 4) && st.casts - q.at > 2 && !under.list.some((o) => o.info.id === q.rec.id)); if (L.length) return pick(L).rec; } if (chance(.03) && f.gone && f.gone.length > 3) { const q = f.gone.find((r) => !LC.species[r.sp].legend && (r.z || 0) === Math.min(z, 4)); if (q) { f.gone.splice(f.gone.indexOf(q), 1); return q; } } return LC.roll(z, under.list.map((o) => o.info.sp), under.o.weather); };
+  under.roll = (z) => { const st = S(), f = st.flags; if (chance(.05) && st.casts > 6) { const L = st.friends.filter((q) => !LC.species[q.rec.sp].legend && (q.rec.z || 0) === z && st.casts - q.at > 2 && !under.list.some((o) => o.info.id === q.rec.id)); if (L.length) return pick(L).rec; } if (chance(.03) && f.gone && f.gone.length > 3) { const q = f.gone.find((r) => !LC.species[r.sp].legend && (r.z || 0) === z); if (q) { f.gone.splice(f.gone.indexOf(q), 1); return q; } } return LC.roll(z, under.list.map((o) => o.info.sp), under.o.weather); };
   under.noteReady = (z) => !G.notes.length && LC.nextNote(z) >= 0;
-  G.lift = async function () { if (G.mode !== 'under') return; G.mode = 'lift'; ui.hint(null); ui.act(null); under.point(null); under.open = false; under.lock = 1; snd.play('up'); const y = under.hook.position.y; LC.tween(.75, (t) => { under.hook.position.y = y + t * 8; }, null, LC.ease.in); await wait(.42); await black(1, .3); G.leaveWater(); ui.top.hidden = false; await black(0, .4); ui.toast(pick(T.empty)); await G.after(false); };
+  G.lift = async function () { if (G.mode !== 'under') return; G.mode = 'lift'; ui.hint(null); ui.act(null); under.point(null); under.open = false; under.lock = 1; snd.play('up'); const y = under.hook.position.y; LC.tween(.75, (t) => { under.hook.position.y = y + t * 8; }, null, LC.ease.in); await wait(.42); await black(1, .3); G.leaveWater(); ui.top.hidden = false; await black(0, .4); ui.toast(LC.expedition ? 'Сигнал остался в приёмнике.' : pick(T.empty)); await G.after(false); };
   G.leaveWater = function () { pier.still(); S().best.depth = Math.max(S().best.depth, G.deepest); under.stop(); under.zoom = 0; under.lock = null; under.view = null; under.slow = 1; ui.deep(false); G.set('pier'); pier.look.x = pier.look.tx = 0; pier.lookAt('sea', 99); pier.rod.swing = 0; drops(); };
 
   /* события под водой */
@@ -183,10 +227,27 @@
   LC.on('sfx', (n) => snd.play(n));
   LC.on('hand', (n) => { if (G.scene === 'pier') snd.play('hand' + n); });
   LC.on('stare', (on) => { if (on) { snd.play('gone'); ui.hush(); ui.toast(T.tank.night, null, 'plum'); } });
-  LC.on('zone', (z, old) => { snd.zone = z; if (G.mode !== 'under' || old === undefined) return; const st = S(), k = 'z' + z; if (z > old) { snd.play('zone', z); ui.big(LC.zones[z].name, !st.flags[k] ? ['', 'Тут живут этажами.', 'Тут работают. Всегда.', 'Оно спит. Не шуми.', 'Ниже некуда. Говорят.', 'Небо. Но не то.'][z] : ''); st.flags[k] = 1; } });
+  LC.on('findHint', () => { ui.toast('Золотой ободок! Подведи крючок к пузырю.', null, 'yellow', 3.2); });
+  LC.on('signal', (s) => {
+    if (G.mode !== 'under') return;
+    ui.hint('Замри. ' + T.sp[s.sp].n + ' рядом.');
+    G.tutT = 2.8;
+    if (ui.dp) ui.dp.lastChild.textContent = 'Сигнал найден';
+    snd.play(s.sp === 'admiral' ? 'duck' : s.fx);
+  });
+  LC.on('zone', (z, old) => { snd.zone = z; if (G.mode !== 'under' || old === undefined || LC.expedition) return; const st = S(), k = 'z' + z; if (z > old) { snd.play('zone', z); ui.big(LC.zones[z].name, !st.flags[k] ? ['', 'Тут живут этажами.', 'Тут работают. Всегда.', 'Оно спит. Не шуми.', 'Ниже некуда. Говорят.', 'Небо. Но не то.'][z] : ''); st.flags[k] = 1; } });
   LC.on('lineEnd', () => { if (G.mode === 'under') { ui.toast(S().up.line >= 4 ? T.bottom : T.lineEnd, S().up.line >= 4 ? null : 'line' + Math.min(4, S().up.line + 1)); snd.play('thud'); } });
   LC.on('scared', () => { if (G.mode === 'under' && S().tut < 1) { ui.hint(T.tut.calm, true); G.tutT = 4; } });
-  LC.on('drop', (kind, pos, depth) => { const z = under.zoneAt(pos.y); if (kind === 'note') { const i = LC.nextNote(z); if (i >= 0) { G.notes.push(i); ui.toast('Бутылка. Внутри записка.', 'bottle'); snd.play('gift'); } } else { const n = Math.round([rr(1, 3), rr(3, 8), rr(9, 24), rr(30, 80), rr(90, 220), rr(150, 420)][z] * (kind === 'gold' ? 8 : 1)); LC.money(n, 'drop'); snd.play('money', n); const v = pos.clone(); v.y += .2; ui.say(() => v, '+' + LC.num(n), { sec: 1.1 }); } void depth; });
+  LC.on('drop', (kind, pos, depth) => { const z = under.zoneAt(pos.y);
+    if (LC.tide.curios[kind]) {
+      const n = LC.tide.find(kind), [title, img] = LC.tide.curios[kind];
+      if (n) {
+        snd.play(kind === 'letter' ? 'parcel' : 'stamp');
+        ui.toast(title + '  ·  +' + n + '  ·  в альбоме', img, 'yellow');
+      }
+      return;
+    }
+    if (kind === 'note') { const i = LC.nextNote(z); if (i >= 0) { G.notes.push(i); ui.toast('Бутылка. Внутри записка.', 'bottle'); snd.play('gift'); } } else { const n = Math.round([rr(1, 3), rr(3, 8), rr(9, 24), rr(30, 80), rr(90, 220), rr(150, 420)][z] * (kind === 'gold' ? 8 : 1)); LC.money(n, 'drop'); snd.play('money', n); const v = pos.clone(); v.y += .2; ui.say(() => v, '+' + LC.num(n), { sec: 1.1 }); } void depth; });
   LC.on('friend', async (o) => {
     const f = o.wasFriend; if (!f || G.mode !== 'under') return; const st = S(), fr = st.friends.find((q) => q.rec === f.info); if (!fr) return;
     if (o.friend === 'good') { const g = LC.giftFor(fr); o.say(T.by('gift', f.info), '', true); snd.play('gift'); LC.dropFriend(fr); await wait(1); G.giveGift(g); }
@@ -211,27 +272,187 @@
   /* ------------------------------------------------------------------ */
   /* Тянем                                                                */
   /* ------------------------------------------------------------------ */
-  const LEN = [1, 1.2, 1.45, 1.75, 2.05, 2.4];
+  const learned = new Set();
+  // Эти жесты задают только часть костей. На крючке сначала возвращаем
+  // тело в позу пловца, иначе наклон от качки накапливается каждый кадр.
+  for (const pose of ['wave', 'glass', 'jelly', 'fist', 'give']) {
+    LC.POSE_HUNG[pose] = (b, t, k) => {
+      LC.POSE.float(b, t);
+      LC.POSE[pose](b, t, k);
+    };
+  }
+
+  function reelHint(r) {
+    ui.hint(null);
+    const steer = G.touch ? 'Прижми палец к экрану со стороны стрелки.' : 'Тяни мышью по стрелке или зажми пробел и ← / →.';
+    const help = {
+      dash: steer, admiral: steer, traffic: LC.reel.hints.traffic, moon: LC.reel.hints.moon,
+      float: 'Держи поплавок в золотой полоске — улов подплывёт быстрее.',
+      echo: 'Отпусти натянутую леску. С той стороны тоже тянут.',
+      beat: 'Тяни в такт. На паузе отпускай.'
+    };
+    const text = r.novice
+      ? (G.touch ? 'Прижми палец к экрану.' : 'Держи кнопку мыши или пробел.') + ' Краснеет леска — отпусти.'
+      : (r.legend || !learned.has(r.kind)) && help[r.kind];
+    if (text) {
+      learned.add(r.kind);
+      ui.hint(text);
+      G.tutT = r.tuesday ? 2.8 : 4.3;
+    }
+  }
+
   G.reel = function (rec, good) {
-    G.leaveWater(); G.mode = 'reel'; snd.setPlace('reel'); ui.top.hidden = false; const Q = LC.Q; LC.Q = LC.lowEnd ? .72 : 1; const p = new LC.Person(rec); LC.Q = Q; p.mesh.castShadow = true; p.mesh.receiveShadow = true; p.setPose('struggle'); pier.scene.add(p.root); rig(p);
-    const q = LC.pullOf(rec) / LC.val('rod') * (good ? .9 : 1); G.r = { rec, p, good, q, D: good ? .82 : 1, t: .34, side: 0, st: 0, sT: 1.4, lean: 0, next: S().tut < 1 ? 5 : rr(1.6, 2.8), warn: 0, surge: 0, loose: 0, over: 0, heat: 0, time: 0, say: 1.0, ck: 0, sp: 0, len: LEN[rec.z] || 1, o: V3(), up: (p.peak.tip[1] - (p.m && p.m.neck ? p.m.neck - .04 : p.height * .62)) * p.k }; pier.hookHeld = true; pier.rod.both = true; ui.rope(rec); if (S().tut < 1) { ui.hint(T.tut.reel); G.tutT = 5; } place(G.r, 1); G.r.hg = new LC.Hang(p, { line: 0, g: 4.4, air: 2.2, face: 0 }); G.r.hg.reset(G.r.o); pier.lookAt({ yaw: 0, pitch: -.14, fov: .92 }, 5); G.hold = !!G.down;
+    G.leaveWater(); G.mode = 'reel'; snd.setPlace('reel'); ui.top.hidden = false;
+    const Q = LC.Q;
+    LC.Q = LC.lowEnd ? .72 : 1;
+    const p = new LC.Person(rec);
+    LC.Q = Q;
+    p.mesh.castShadow = p.mesh.receiveShadow = true;
+    pier.scene.add(p.root); rig(p);
+    const r = G.r = LC.reel.make(rec, good);
+    r.p = p; r.o = V3(); r.ck = r.spray = r.vx = 0;
+    r.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    r.up = (p.peak.tip[1] - (p.m.neck || p.height * .62)) * p.k
+      + p.height * p.k * (rec.sp === 'admiral' ? .26 : .155);
+    r.say = r.legend ? 1.48 : .8;
+    const role = snd.actor(rec);
+    if (role && !snd.muted) snd.preload(role);
+    pier.hookHeld = pier.rod.both = true;
+    ui.rope(rec); reelHint(r);
+    place(r, 0);
+    r.hg = new LC.Hang(p, { line: 0, g: 4.4, air: 2.2, face: 0, turnMax: r.legend ? .49 : .76, lx: .48 });
+    r.hg.reset(r.o);
+    pier.lookAt({ yaw: 0, pitch: -.14, fov: .81 }, 5);
+    G.hold = !!G.down;
+    ui.ropeSet(r, pier.rod.crank);
   };
-  function place(r, k) { const x = r.side * (.35 + 1.5 * r.D), z = -(2.75 + 4.4 * r.D), y = LC.wave(x, z, LC.time.sm) + r.up * .95 + (r.surge > 0 ? -.05 - .1 * Math.sin(LC.time.t * 13) : .035 * Math.sin(LC.time.t * 5)), o = r.o; if (k === 1) o.set(x, y, z); else { const x0 = o.x; o.x = damp(o.x, x, 6, k); o.z = damp(o.z, z, 6, k); o.y = damp(o.y, y, 12, k); r.vx = (o.x - x0) / Math.max(k, 1e-3); } }
+
+  function place(r, dt) {
+    const z = -(2.74 + 4.35 * r.D);
+    // В узком окне оставляем запас для борта ванны и развевающихся рук.
+    const half = (pier.EYEZ - z) * Math.tan(pier.baseFov() * .81 * Math.PI / 360) * pier.cam.aspect;
+    const x = r.side * Math.min(.38 + 1.44 * r.D, half * .55);
+    const lift = .034 * Math.sin(r.time * 4.3) + .05 * r.t - .088 * r.pulse;
+    const y = LC.wave(x, z, LC.time.sm) + r.up + lift, o = r.o;
+    if (!dt) { o.set(x, y, z); return; }
+    const before = o.x;
+    o.set(damp(o.x, x, 6, dt), damp(o.y, y, 12, dt), damp(o.z, z, 6, dt));
+    r.vx = (o.x - before) / dt;
+    pier.look.tp = -.13 - .13 * (1 - r.D);
+  }
+
+  function reelEvent(r) {
+    const hg = r.hg, o = hg.m;
+    switch (r.event) {
+      case 'start':
+        if (r.tuesday) snd.play('windClock');
+        else if (r.kind === 'admiral') snd.play('quack');
+        break;
+      case 'warn':
+        snd.play(r.bell ? 'bell' : r.kind === 'shy' ? 'pick' : 'tok', .55);
+        break;
+      case 'tack': case 'surge':
+        snd.play('surge'); snd.play('splash');
+        hg.push(-r.dir * 1.1, -.58, -1.32, r.dir * 2.9);
+        pier.rod.twang(4);
+        pier.splash.burst(o.x, .05, o.z, 13, 3.2, .08);
+        break;
+      case 'pop':
+        snd.play('boing', .52); hg.push(0, .87, .84, r.dir * 1.26); pier.rod.twang(-3);
+        break;
+      case 'glide': snd.play('splish'); break;
+      case 'tick': case 'stop': snd.play('tok', .32); break;
+      case 'beat': snd.play('pick'); break;
+      case 'tear': snd.play(r.bell ? 'bell' : 'creak'); break;
+      case 'page':
+        snd.play('page'); pier.rod.twang(-2);
+        if (r.page < 3) reelHint(r);
+        break;
+      case 'rewind': snd.play('windClock'); break;
+    }
+  }
+
+  function reelPose(r, dt) {
+    const { hg, p, phase, kind, hold, t, pulse, time } = r, o = hg.m;
+    const fight = pulse > .32 || t > .86 || phase === 'snag' || phase === 'dash';
+    let pose = hold ? 'dangle' : 'float';
+    if (kind === 'dash') pose = 'dog';
+    if (kind === 'echo') pose = hold ? 'give' : 'fist';
+    if (kind === 'beat') pose = phase === 'pull' ? 'dance' : 'dangle';
+    if (kind === 'shy') pose = phase === 'shy' ? 'glass' : 'dangle';
+    if (kind === 'traffic') pose = r.signal === 2 ? 'walk' : 'fist';
+    if (kind === 'admiral') pose = phase === 'turn' ? 'wave' : 'sitfloat';
+    if (kind === 'moon' || kind === 'float') pose = 'jelly';
+    p.setPose(fight ? 'struggle' : pose, hold ? .7 : .2);
+    p.scare = fight || phase === 'warn' ? 1 : 0;
+    p.look(-r.side, hold ? .52 : .12);
+    if (r.rec.sp === 'traffic') p.signal = r.signal;
+    place(r, dt);
+    hg.at.copy(r.o);
+    hg.f.set(-r.vx * 1.56 + Math.sin(time * 9) * (fight ? 5 : 1), 0, -(1 + t + pulse * 1.9));
+    hg.w += Math.sin(time * 6.3) * dt * (fight ? 15 : 3.7);
+    hg.step(dt);
+    pier.seaU.uFoam.value.set(o.x, o.z, .41 + .15 * pulse, .71);
+    if ((r.spray -= dt) <= 0) {
+      r.spray = fight ? .16 : hold ? .43 : .65;
+      pier.splash.burst(o.x + rr(-.16, .16), .03, o.z + .1, fight ? 6 : 2, fight ? 2.5 : 1.3, .06);
+      if (!fight && chance(.32)) snd.play('splish');
+    }
+  }
+
+  function reelSpeech(r) {
+    const rec = r.rec, mem = rec.mem || rec.sold;
+    const remain = LC.reel.secondsLeft(r);
+    if (remain < .88 || r.phase === 'tear' || snd.speaking()) { r.say = .38; return; }
+    const rate = rec.v === 'huge' || r.tuesday ? .93 : 1;
+    const fits = (s) => s && s !== r.lastLine && snd.hasLine(rec, s) && snd.duration(s) / rate + .3 < remain;
+    const recorded = T.own(rec, 'say').filter(fits), short = snd.reaction(rec);
+    let text;
+    if (!r.lastLine && mem) text = T.by(rec.sold ? 'sold' : 'again', rec);
+    else if (fits(short) && (!recorded.length || chance(.38))) text = short;
+    else if (recorded.length && chance(.8)) text = pick(recorded);
+    else text = T.by('pull', rec);
+    if (text === r.lastLine || (snd.hasLine(rec, text) && !fits(text))) { r.say = 1.2; return; }
+    r.lastLine = text;
+    ui.say(() => (G.r === r && r.hg ? V3().copy(r.hg.h).add(V3(0, .2, 0)) : null), text, { key: 'r' });
+    r.p.talk = 1;
+    const duration = snd.person(rec, text);
+    LC.after(duration + .1, () => { if (G.mode === 'reel' && G.r === r) r.p.talk = 0; });
+    r.say = Math.max(rr(3.9, 5.3), duration + 1.4);
+  }
+
   function reelStep(dt) {
-    const r = G.r, st = S(), rod = pier.rod, hold = G.hold || G.keys[' '], q = r.q; r.time += dt; const kx = (G.keys.d ? 1 : 0) - (G.keys.a ? 1 : 0); r.lean = damp(r.lean, kx || (G.down ? clamp(G.nx * 1.5, -1, 1) : 0), 8, dt);
-    /* рывки: сначала предупреждает, потом дёргает */
-    if (r.surge > 0) { r.surge -= dt; if (r.surge <= 0) r.next = rr(1.8, 3.6) / (.75 + .25 * q); } else if (r.warn > 0) { r.warn -= dt; if (r.warn <= 0) { r.surge = rr(.7, 1.25) + Math.min(.6, q * .12); snd.play('surge'); snd.play('splash'); r.hg.push(rr(-2, 2), -1.2, -2.4, rr(-6, 6)); rod.twang(5); pier.splash.burst(r.hg.m.x, .05, r.hg.m.z, 14, 3.4, .08); } } else if ((r.next -= dt) < 0) { r.warn = st.charm === 'bell' ? 1.0 : .55; snd.play(st.charm === 'bell' ? 'bell' : 'scare'); }
-    const sg = r.surge > 0 ? 1 : 0; if ((r.sT -= dt) < 0) { r.sT = rr(1.3, 2.8); r.st = (r.st > 0 ? -1 : 1) * rr(.35, 1) * (chance(.2) ? -1 : 1); } r.side = damp(r.side, r.st, 1.5 + sg, dt); const help = clamp(-r.lean * r.side * 1.6, -1, 1);
-    if (hold) { r.t += dt * (.27 + .37 * q * (sg ? 1.85 : .62)) * (1 - .4 * help) * (LC.has('chair') ? .84 : 1); r.D -= dt * .15 * Math.pow(LC.val('reel'), .9) / r.len / (.72 + .28 * q) * (sg ? .3 : 1) * (1 + .4 * help); } else { r.t -= dt * (.95 - .3 * sg); r.D = Math.min(1.12, r.D + dt * (sg ? .06 + .035 * Math.min(3, q) : .012)); }
-    r.t = clamp(r.t, 0, 1.12); if (r.t > .8) r.heat += dt; r.over = r.t >= 1 ? r.over + dt : 0; r.loose = r.t < .06 ? r.loose + dt : 0; const slackMax = 2.6 * LC.val('hook');
-    /* удочка, леска, брызги */
-    rod.bend = damp(rod.bend, r.t * .95 + sg * .15, 10, dt); rod.lift = damp(rod.lift, hold ? .55 : .1 - sg * .1, 6, dt); rod.lean = r.lean * .85; rod.reeling = hold; rod.slack = lerp(1.2, .05, sat(r.t * 1.6)); if (hold && !sg) { rod.crank += dt * 8 * Math.pow(LC.val('reel'), .5); if ((r.ck += dt) > .075) { r.ck = 0; snd.play('crank'); } } snd.tension = r.t; if (r.t > .85 || sg) pier.shake = Math.max(pier.shake || 0, sg ? .25 : .3 * (r.t - .8) * 4);
-    /* тело волочится за крючком по воде и дрыгается */
-    place(r, dt); const hg = r.hg, o = hg.m; hg.at.copy(r.o); hg.f.set(-(r.vx || 0) * 2.4 + Math.sin(r.time * 9) * (sg ? 7 : 2), 0, -(1.3 + (hold ? 1 : 0) + sg * 2.2)); hg.w += Math.sin(r.time * 6.3) * dt * (sg ? 26 : 9); hg.step(dt); pier.seaU.uFoam.value.set(o.x, o.z, .42 + .12 * sg, .75); r.p.scare = sg || r.warn > 0 ? 1 : 0; if ((r.sp -= dt) < 0) { r.sp = sg ? .13 : .42; pier.splash.burst(o.x + rr(-.2, .2), .03, o.z + .1, sg ? 6 : 2, sg ? 2.6 : 1.4, .06); if (!sg && chance(.4)) snd.play('splish'); }
-    if ((r.say -= dt) < 0) { r.say = rr(2.6, 4.4); const mem = r.rec.mem || r.rec.sold, t = r.time < 2 && mem ? T.by(r.rec.sold ? 'sold' : 'again', r.rec) : chance(.45) ? T.by('pull', r.rec) : pick(T.own(r.rec, 'say')); ui.say(() => (G.r === r && r.hg ? V3().copy(r.hg.h).add(V3(0, .34, 0)) : null), t, { key: 'r' }); r.p.talk = 1; LC.after((snd.person(r.rec, t) || 1) + .1, () => { r.p.talk = 0; }); }
-    const wantL = Math.abs(r.side) > .5 && help < .12 && r.time > 2.5; ui.ropeSet(r.t, clamp(r.D, 0, 1.05), LC.time.t, r.t > .82 ? 'Отпусти!' : r.warn > 0 ? 'Сейчас дёрнет!' : r.loose > slackMax * .4 ? 'Тяни! Сорвётся!' : wantL ? (r.side > 0 ? '← Веди влево' : 'Веди вправо →') : '', rod.crank);
-    if (st.tut < 1) { if (r.t > .74 && !r.h1) { r.h1 = 1; ui.hint(T.tut.red); G.tutT = 3; } else if (wantL && !r.h2 && r.time > 6) { r.h2 = 1; ui.hint(T.tut.lean); G.tutT = 4; } if (r.over > 0 && !r.saved) r.over = Math.min(r.over, .2); if (r.t >= 1.1) r.saved = 1; }
-    if (r.over > .35) return G.lost('snap'); if (r.loose > slackMax) return G.lost('slip'); if (r.D <= 0) return G.land();
+    const r = G.r, rod = pier.rod, hold = !!(G.hold || G.keys[' ']);
+    const keys = (G.keys.d ? 1 : 0) - (G.keys.a ? 1 : 0);
+    const axis = keys || (G.down ? clamp(G.nx * 1.8, -1, 1) : 0);
+    const outcome = LC.reel.step(r, dt, hold, axis);
+    if (r.event) reelEvent(r);
+    if (outcome) {
+      const down = rod.down;
+      LC.tween(.42, (v) => { rod.down = down * (1 - v); });
+      r.p.signal = undefined; r.p.talk = r.p.scare = 0; r.p.look(0, 0);
+      if (outcome === 'land') return G.land();
+      ui.hush();
+      return G.lost(outcome);
+    }
+    const rewind = r.phase === 'rewind';
+    rod.bend = damp(rod.bend, r.t * .95 + r.pulse * .18, 10, dt);
+    // Оставляем катушку ниже лица, особенно когда тянем влево.
+    const lower = .27 + .245 * (1 - r.D) + Math.max(0, -r.lean) * .235;
+    rod.down = damp(rod.down, lower, 8, dt);
+    rod.lift = damp(rod.lift, hold ? .36 : .1 - r.pulse * .09, 6, dt);
+    rod.lean = r.lean * .78;
+    rod.reeling = hold || rewind;
+    rod.slack = lerp(1.16, .04, sat(r.t * 1.6));
+    if (rod.reeling) {
+      rod.crank += dt * (rewind ? -12 : (r.phase === 'snag' ? .72 : 7.6) * Math.sqrt(Math.min(5, r.gear)));
+      if ((r.ck += dt) > .086 && r.phase !== 'snag') { r.ck = 0; snd.play('crank'); }
+    }
+    snd.tension = r.t;
+    if (!r.reduced) pier.shake = Math.max(pier.shake || 0, .18 * r.pulse, .27 * sat((r.t - .83) * 5));
+    reelPose(r, dt);
+    if ((r.say -= dt) <= 0) reelSpeech(r);
+    ui.ropeSet(r, rod.crank);
   }
   G.restRod = () => { const rod = pier.rod; rod.reeling = rod.both = false; snd.tension = 0; LC.tween(.5, ((a, b, c) => (t) => { rod.bend = lerp(a, 0, t); rod.lift = lerp(b, 0, t); rod.lean = lerp(c, 0, t); })(rod.bend, rod.lift, rod.lean)); pier.seaU.uFoam.value.w = 0; };
   /* порвал леску и уплывает с крючком в шапке: грузило болтается сбоку */
@@ -247,7 +468,15 @@
   G.land = async function () {
     const r = G.r, p = r.p; G.mode = 'land'; ui.rope(null); ui.hint(null); ui.hush(); snd.play('splash'); snd.tension = 0; snd.setPlace('pier'); const hg = r.hg, o = r.o; pier.splash.burst(hg.m.x, .1, hg.m.z, 22, 4, .1); ring(hg.m.x, hg.m.z, .5, 1); p.setPose('dangle', 1); const rod = pier.rod; rod.reeling = rod.both = false; rod.show = true;
     const spot = G.hangSpot(p), a = o.clone(), l0 = rod.lift, b0 = rod.bend, n0 = rod.lean; pier.lookAt(spot.look, 5); hg.f.set(0, 0, 0); hg.face = faceOf(p); hg.front = .15; hg.turnMax = p.sp.long ? .6 : 0; hg.tk = 6; hg.tc = 1.5; hg.w = clamp(hg.w, -3, 3) + rr(-5, 5) * (p.sp.long ? .3 : /^(closet|face|meeting)$/.test(r.rec.sp) ? .45 : 1); rod.over = V3(spot.x, spot.y, spot.z); await tw(.62, (t, k) => { o.set(lerp(a.x, spot.x, t), lerp(a.y, spot.y, t) + Math.sin(k * Math.PI) * .32, lerp(a.z, spot.z, t)); hg.at.copy(o); hg.line = .7 * t; hg.g = lerp(4.4, LC.GMAN, t); hg.air = lerp(2.2, G.w > G.h ? .7 : 1.1, t); hg.side = lerp(3, spot.side, t); { const q = Math.min(1, k * 2.5); hg.lx = lerp(1, .32, q); hg.lz = lerp(.6, .16, q); } rod.lift = lerp(l0, 1, t); rod.bend = lerp(b0, .26, t); rod.lean = lerp(n0, 0, t); rod.slack = .04; });
-    drops(.6, .9); snd.play('fan'); r.res = LC.toAlbum(r.rec); r.rough = sat(r.heat / Math.max(3, r.time * .45)); r.kick = 3.4; r.wild = 0; r.talkT = .4; r.i = 0; G.mode = 'catch'; ui.card(r.rec, r.res, G.decide, S().tut < 1 ? T.tut.caught : ''); if (r.res.isNew || r.res.variant) snd.play('stamp'); if (r.res.bonus) LC.after(.7, () => { LC.money(r.res.bonus, 'new'); snd.play('money', r.res.bonus); });
+    drops(.6, .9); snd.play('fan'); r.res = LC.toAlbum(r.rec);
+    G.clue = LC.tide.landed(r);
+    r.rough = sat(r.heat / Math.max(3, r.time * .45)); r.kick = 3.4; r.wild = 0; r.talkT = .28; r.i = 0;
+    const ownLines = T.own(r.rec, 'say');
+    const freshLines = ownLines.filter((t) => t !== r.lastLine);
+    const voiced = freshLines.filter((t) => snd.hasLine(r.rec, t));
+    const first = pick(voiced.length && (r.res.isNew || chance(.68)) ? voiced : freshLines.length ? freshLines : ownLines);
+    r.lines = [first, ...ownLines.filter((t) => t !== first)];
+    G.mode = 'catch'; ui.card(r.rec, r.res, G.decide, S().tut < 1 ? T.tut.caught : ''); if (r.res.isNew || r.res.variant) snd.play('stamp'); if (r.res.bonus) { LC.money(r.res.bonus, 'new'); LC.after(.7, () => snd.play('money', r.res.bonus)); }
     if (S().tut < 1) S().tut = 1; if (S().caught % 3 === 1 && S().caught > 1) LC.after(2.6, () => { if (G.mode === 'catch' && !snd.speaking()) G.r && G.gena(T.by('gena', G.r.rec)); }); LC.save(true);
   };
   /* где висеть, чтобы влез в экран и не закрылся карточкой */
@@ -276,7 +505,7 @@
     if (!G.grab && (r.kick -= dt) < 0) { r.kick = rr(6, 10); r.wild = rr(1, 1.8); p.setPose('struggle'); hg.push(rr(-.7, .7), .5, rr(-.3, .3), rr(-2.4, 2.4)); rod.twang(2.2); snd.play('creak'); }
     if (r.wild > 0) { r.wild -= dt; hg.push(Math.sin(T0 * 8.6) * dt * 3.2, 0, Math.cos(T0 * 7) * dt * 1.2, Math.sin(T0 * 5) * dt * 9); if (r.wild <= 0) p.setPose('dangle', .8); } else if (p.pose === 'dangle') p.power = damp(p.power || 0, .07, .55, dt);
     rod.bend = damp(rod.bend, .2 + .055 * Math.min(4, hg.pull), 14, dt); pier.seaU.uFoam.value.w *= .95;
-    if ((r.talkT -= dt) < 0) { const L = T.own(r.rec, 'say'), x = r.i === 0 && r.rec.sold ? T.by('sold', r.rec) : r.i === 0 && r.rec.mem ? T.by('again', r.rec) : L[r.i % L.length]; r.i++; r.talkT = rr(5.5, 8.5); G.cry(x); }
+    if ((r.talkT -= dt) < 0) { const L = r.lines, x = r.i === 0 && r.rec.sold ? T.by('sold', r.rec) : r.i === 0 && r.rec.mem ? T.by('again', r.rec) : L[r.i % L.length]; r.i++; r.talkT = rr(5.5, 8.5); G.cry(x); }
   }
   G.decide = async function (what) {
     const r = G.r; if (G.mode !== 'catch' || !r) return; const st = S(), p = r.p, rec = r.rec, rod = pier.rod; G.mode = 'decide'; ui.hint(null); const wish = what === 'free' && LC.species[rec.sp].wish;
@@ -284,12 +513,12 @@
     /* снять с крючка и бросить: летит по дуге и кувыркается. Пустой крючок отскакивает */
     ui.card(null); ui.hush(); G.letGo(); const throwTo = async (to, sec, w, each) => { const fly = LC.toss(p, to, sec, w); r.hg = null; pier.load = null; pier.hookHeld = false; rod.show = false; rod.over = null; rod.twang(-4); snd.play('whoosh'); await tw(sec, (t, k) => { fly(k); if (each) each(k); }, (t) => t); }, back = () => { G.restRod(); pier.hookHeld = false; p.dispose(); G.r = null; }, a = r.hg.m.clone();
     if (what === 'free') {
-      const t = chance(.72) ? pick(T.own(rec, 'rel')) : T.by('promise', rec); G.cry(t); await wait(Math.max(1.35, snd.duration(t) + .12)); p.talk = 0; ui.hush(); p.setPose('struggle'); pier.lookAt('sea', 5); LC.after(.3, () => p.setPose('wave')); await throwTo(V3(.3, -.35, -7), 1.05, [-6.5, 0, rr(-3, 3)], (k) => { rod.lift = lerp(1, .2, k); }); pier.splash.burst(.3, .1, -7, 18, 3.6, .09); ring(.3, -7, .5, 1); snd.play('splash'); back(); const q = LC.release(rec, r.rough); snd.play('soul'); ui.toast('+' + q.soul + ' ' + LC.plural(q.soul, 'совесть', 'совести', 'совести') + T.fmt('. {Он|Она|Оно} тебя запомнил{|а|о}.', { g: LC.gen(rec) }), 'soul'); if (rec.mem.n > 2) LC.after(2, () => ui.toast('Ты отпускаешь ' + ['его', 'её', 'его'][LC.gen(rec)] + ' ' + rec.mem.n + '-й раз. Это уже отношения.')); await wait(.9);
+      const t = LC.species[rec.sp].legend ? T.own(rec, 'rel')[0] : chance(.76) ? pick(T.own(rec, 'rel')) : T.by('promise', rec); G.cry(t); await wait(Math.max(1.35, snd.duration(t) + .12)); p.talk = 0; ui.hush(); p.setPose('struggle'); pier.lookAt('sea', 5); LC.after(.3, () => p.setPose('wave')); await throwTo(V3(.3, -.35, -7), 1.05, [-6.5, 0, rr(-3, 3)], (k) => { rod.lift = lerp(1, .2, k); }); pier.splash.burst(.3, .1, -7, 18, 3.6, .09); ring(.3, -7, .5, 1); snd.play('splash'); back(); const q = LC.release(rec, r.rough); snd.play('soul'); ui.toast('+' + q.soul + ' ' + LC.plural(q.soul, 'совесть', 'совести', 'совести') + T.fmt('. {Он|Она|Оно} тебя запомнил{|а|о}.', { g: LC.gen(rec) }), 'soul'); if (rec.mem.n > 2) LC.after(2, () => ui.toast('Ты отпускаешь ' + ['его', 'её', 'его'][LC.gen(rec)] + ' ' + rec.mem.n + '-й раз. Это уже отношения.')); await wait(.9);
     } else if (what === 'bucket') {
       const b = pier.bucket.position; p.setPose('struggle'); pier.lookAt('bucket', 6); await throwTo(V3(b.x, b.y + .3, b.z), .66, [rr(-7, -4), rr(-3, 3), rr(-3, 3)], (k) => p.root.scale.setScalar(lerp(1, .4, k))); back(); LC.toBucket(rec); G.refill(); pier.bucketAdd(); pier.bucketKick(2.6); pier.splash.burst(b.x, b.y + .3, b.z, 12, 1.7, .035); snd.play('splash'); snd.play('bonk'); if (st.bucket.length >= LC.val('bucket')) ui.toast(T.full, 'bucket' + Math.min(4, st.up.bucket)); await wait(1.25);
     } else {
       const side = what === 'home' ? 1 : -1; p.setPose('struggle'); await throwTo(V3(a.x + side * 3.4, a.y + .1, a.z + (side > 0 ? -.3 : 2.3)), .62, [rr(2, 5), 0, -side * 7]); back();
-      if (what === 'home') { LC.nameOf(rec); st.tank.push(rec); LC.save(); snd.play('splish'); ui.toast(pick(['Теперь живёт у тебя. Уже ищет пульт.', 'Теперь живёт у тебя. Просит вай-фай.', 'Дома. Соседи принесли пирог. Мокрый.']), 'home'); } else { const n = Math.max(1, Math.round(LC.sellPrice(rec) * .8)); st.sold++; const q = st.album[rec.sp]; if (q) q.sold = (q.sold || 0) + 1; G.sold([rec]); LC.money(n, 'sell'); snd.play('money', n); ui.toast('Зинаида дотянулась с ларька. Дала ' + LC.num(n) + '.', 'scale', 'yellow'); } await wait(.7);
+      if (what === 'home') { LC.nameOf(rec); LC.toTank(rec); snd.play('splish'); ui.toast(pick(['Теперь живёт у тебя. Уже ищет пульт.', 'Теперь живёт у тебя. Просит вай-фай.', 'Дома. Соседи принесли пирог. Мокрый.']), 'home'); } else { const n = Math.max(1, Math.round(LC.sellPrice(rec) * .8)); st.sold++; const q = st.album[rec.sp]; if (q) q.sold = (q.sold || 0) + 1; G.sold([rec]); LC.money(n, 'sell'); snd.play('money', n); ui.toast('Зинаида дотянулась с ларька. Дала ' + LC.num(n) + '.', 'scale', 'yellow'); } await wait(.7);
     }
     LC.save(true); await G.after(true);
   };
@@ -299,27 +528,62 @@
   /* После улова: время идёт, вокруг что-то происходит                    */
   /* ------------------------------------------------------------------ */
   G.after = async function (ok) {
-    G.mode = 'after'; const st = S(), h = LC.nextHour(); if (!pier.look.spot || pier.look.spot !== 'sea') pier.lookAt('sea', 4); snd.night = h.to === 'night'; G.night = h.to === 'night';
+    G.mode = 'after';
+    const signal = LC.tide.signal(), skyBefore = G.sky;
+    G.sky = null; LC.tide.arm(null);
+    const st = S(), h = LC.nextHour(); if (!pier.look.spot || pier.look.spot !== 'sea') pier.lookAt('sea', 4); snd.night = h.to === 'night'; G.night = h.to === 'night';
     if (st.casts <= 1) { /* в первый раз небо не трогаем */ } if (h.to === 'night' && h.from !== 'night') sky(0, 'night'); else if (h.from === 'night' && h.to !== 'night') sky(1, G.moodOf()); else if (h.from !== h.to) pier.setMood(G.moodOf(), 5);
-    if (h.newDay) { pier.day = st.day; pier.gnomeAt(st.day); pier.makeGena(clamp(.1 + st.day * .045, .12, 1)); if (st.flags.tueNext) { st.flags.tueNext = 0; st.flags.tue = st.day; } LC.after(st.flags.handSeen > 1 ? 1.4 : 4.6, () => { if (G.scene === 'pier') ui.big(LC.dayName(), LC.tuesday() ? 'Его не бывает. Но всё стоит вдвое.' : st.day === 2 ? T.dayJoke[0] : pick(T.dayJoke), 2.6); }); }
+    if (h.newDay) { pier.day = st.day; pier.gnomeAt(st.day); pier.makeGena(clamp(.1 + st.day * .045, .12, 1)); if (st.flags.tueNext) { st.flags.tueNext = 0; st.flags.tue = st.day; } LC.after(st.flags.handSeen > 1 ? 1.4 : 4.6, () => { if (G.mode === 'pier' && !ui.veil && !ui.onAir) ui.big(LC.dayName(), LC.tuesday() ? 'За улов платят вдвое. Даже за знакомых.' : st.day === 2 ? T.dayJoke[0] : pick(T.dayJoke), 2.6); }); }
     if (G.pop !== undefined || (G.notes && G.notes.length)) { const L = (G.notes || []).slice(); G.notes = []; if (G.pop !== undefined) { L.push(G.pop); G.pop = undefined; } for (const i of L) { if (i < 0) continue; LC.findNote(i); await ui.paper({ title: 'Записка из бутылки', text: T.notes[i], small: 'Лежит в альбоме.', acts: [['Понятно', 'yellow', 1]] }); } }
-    G.toPier(); await wait(.35); if (G.mode === 'pier') G.event(ok);
+    if (G.clue) {
+      const s = G.clue, end = s.sp === 'tuesday';
+      const next = end && LC.tuesday() ? 'Уже вторник. Теперь он будет возвращаться каждую неделю. По вторникам за улов платят вдвое.' : s.next;
+      G.clue = null;
+      await ui.paper({ title: s.titleFound, text: s.found, img: s.token, small: next, sfx: end ? 'windClock' : 'stamp',
+        acts: [[end ? 'До завтра' : 'В журнал', 'yellow', 1]] });
+    }
+    LC.save(true); G.toPier();
+    const run = G.run;
+    await wait(.35);
+    if (G.mode !== 'pier' || G.run !== run || ui.veil || LC.expedition) return;
+    if (signal) {
+      if (!ok) {
+        ui.act([['Ещё попытка', 'yellow', () => { ui.act(null); LC.tide.arm(signal); G.cast(); }],
+          ['Отдохнуть', 'dough', () => ui.act(null)]]);
+      } else if (signal.sp === 'tuesday') {
+        LC.ether.play('Ты вернул вторник. А теперь он знает, где ты живёшь.', 'below', true);
+      } else if (!st.flags.quietRadio && !st.heard.includes('a' + LC.tide.stage())) {
+        LC.ether.play('a' + LC.tide.stage(), 'radio', true);
+      }
+      return;
+    }
+    if (skyBefore !== LC.forecast() && !st.flags.quietRadio && st.tut) {
+      LC.ether.announce();
+      if (st.caught >= 2 && !st.flags.firstWave) {
+        st.flags.firstWave = 1; LC.save();
+        ui.hint('Радио уловило сигнал. Загляни во «Вторник».'); G.tutT = 6;
+      }
+    } else G.event(ok);
   };
   function sky(day, mood) { const st = S(), n = st.flags.handSeen || 0; st.flags.handSeen = n + 1; if (n < 2) { pier.lookAt('sky', 3); LC.after(4.4, () => { if (G.mode === 'pier' && pier.look.spot === 'sky') pier.lookAt('sea', 3); }); } pier.swapSun(day, mood); }
 
   /* не больше одного происшествия за раз */
   G.event = function (ok) {
     const st = S(), f = st.flags, R = st.casts, big = !f.evAt || R - f.evAt > 2; const once = (k, c) => c && !f[k] && (f[k] = 1); LC.save();
-    if (once('gena1', st.caught >= 1)) return LC.after(.8, () => { if (G.mode === 'pier') { pier.lookAt('gena', 3.5); G.gena(T.gena.base[0]); LC.after(4, () => { if (G.mode === 'pier' && pier.look.spot === 'gena') { pier.lookAt('sea', 3.5); ui.hint(st.bucket.length ? 'Людей из ведра покупает Зинаида. Ларёк сзади.' : ''); G.tutT = 6; } }); } });
+    if (once('gena1', st.caught >= 1)) return LC.after(.8, () => { if (G.mode === 'pier' && !LC.expedition && !ui.veil) { pier.lookAt('gena', 3.5); G.gena(T.gena.base[0]); LC.after(4, () => { if (G.mode === 'pier' && pier.look.spot === 'gena') { pier.lookAt('sea', 3.5); ui.hint(st.bucket.length ? 'Людей из ведра покупает Зинаида. Ларёк сзади.' : ''); G.tutT = 6; } }); } });
     if (once('shop1', st.money >= 35 && !st.up.rod && !st.up.reel)) { ui.hint('Чешуи хватает на обновку. Загляни в «Апгрейд».'); G.tutT = 7; return; }
     if (once('below', st.soul >= 3)) return G.psst();
     if (once('order1', st.orders.length && st.sold > 1)) { ui.toast('У Зинаиды появился заказ. Платят больше.', 'shop', 'yellow'); return; }
-    if (big) { f.evAt = R; const L = [['', 3.2]]; const fr = LC.pickFriend(); if (fr) L.push(['visit', 2.4]); if (R > 4) L.push(['phone', 1.3], ['gena', 2], ['radio', 1.2]); if (st.day > 1) L.push(['shadow', .9], ['glitch', .9], ['stare', .6]); if (st.day > 3) L.push(['isle', .8]); if (st.day > 3 && st.money > 60 && R - (f.eyeAt || 0) > 16) L.push(['eye', 1.1]); const e = LC.rnd.weighted(L); if (e) return EV[e](fr, ok); f.evAt = R - 2; }
+    if (LC.expedition || ui.veil) return;
+    if (st.caught >= 2 && !f.firstWave) { f.firstWave = 1; ui.hint('В радио кто-то скребётся. Ищи вкладку «Вторник».'); G.tutT = 6; return; }
+    if (big) { f.evAt = R; const L = [['', 2.1]];
+      if (R >= 4 && LC.ether.hasEvent()) L.push(['find', R - (f.findAt || 0) >= 9 ? 25 : 4.2]); const fr = LC.pickFriend(); if (fr) L.push(['visit', 2.4]); if (R > 4) L.push(['phone', 1.3], ['gena', 2], ['radio', 1.2]); if (st.day > 1) L.push(['shadow', .9], ['glitch', .9], ['stare', .6]); if (st.day > 3) L.push(['isle', .8]); if (st.day > 3 && st.money > 60 && R - (f.eyeAt || 0) > 16) L.push(['eye', 1.1]); const e = LC.rnd.weighted(L); if (e) return EV[e](fr, ok); f.evAt = R - 2; }
     else if (chance(.3)) EV.gena();
   };
   const EV = {
     gena() { const st = S(); G.gena(pick(st.day > 12 && chance(.5) ? T.gena.late : st.day > 3 && chance(.45) ? T.gena.odd : T.gena.base)); },
-    radio() { pier.radioOn = true; G.radio(pick(T.radio)); LC.after(7, () => { pier.radioOn = false; }); },
+    radio() { if (!S().flags.quietRadio) G.radio(); },
+    find() { S().flags.findAt = S().casts; LC.ether.event(); },
     phone() { pier.ringing = true; G.ringT = 0; G.ringN = 0; ui.act([['Ответить', 'sea', G.answer]]); },
     shadow() { LC.after(1, () => { if (G.mode !== 'pier') return; snd.play('gone'); const run = G.run; if (pier.look.spot === 'sea') pier.lookAt({ yaw: 0, pitch: -.36 }, 1.6); pier.bigShadow(() => { if (G.mode === 'pier' && G.run === run && !pier.look.spot) pier.lookAt('sea', 2); }); }); },
     glitch() { LC.after(rr(1, 3), () => { if (G.mode === 'pier') { pier.lookAt('sea', 4); pier.handGlitch(); } }); },
@@ -374,9 +638,10 @@
   /* ------------------------------------------------------------------ */
   /* Дом                                                                  */
   /* ------------------------------------------------------------------ */
-  G.home = async function () {
-    if (G.mode !== 'pier') return; const st = S(); G.mode = 'go'; ui.dock(false); ui.hint(null); ui.act(null); G.hang(); pier.lookAt('home', 5); await wait(.45); await lids(1); room.enter(st.tank, Math.min(4, st.up.tank), LC.hourName() === 'night'); G.mode = 'room'; G.set('room'); ui.sync();
-    const acts = { back: G.leaveHome, feed: () => { if (st.fed === st.casts) { ui.toast('Они сыты. Смотрят на крошки молча.'); return; } if (!st.tank.length) { ui.toast(T.tank.empty); return; } st.fed = st.casts; room.feed(); snd.play('water'); const n = Math.max(1, Math.round(LC.tankRate() * 12)); st.purse += n; ui.toast(pick(T.tank.feed), 'cookie'); LC.save(); ui.home(true, acts); }, purse: () => { const n = LC.takePurse(); if (n) { snd.play('money', n); ui.sync(); } else { snd.play('no'); ui.toast('Гости пока только дышат на стекло.'); } ui.home(true, acts); } }; G.homeActs = acts; ui.home(true, acts); if (!st.tank.length) ui.toast(T.tank.empty, 'home'); else if (!st.flags.home1) { st.flags.home1 = 1; ui.toast('Гости приходят смотреть и оставляют чешую. Чем реже жилец, тем больше.', 'scale', 'yellow', 7); } await lids(0);
+  G.home = async function (storyId) {
+    if (G.mode !== 'pier') return; const st = S(); G.mode = 'go'; ui.hush(); ui.dock(false); ui.hint(null); ui.act(null); G.hang(); pier.lookAt('home', 5); await wait(.45); await lids(1); room.enter(st.tank, Math.min(4, st.up.tank), LC.hourName() === 'night'); G.mode = 'room'; G.set('room'); ui.sync();
+    const acts = { back: G.leaveHome, stories: () => LC.aquarium.open(), feed: () => { if (st.fed === st.casts) { ui.toast('Они сыты. Смотрят на крошки молча.'); return; } if (!st.tank.length) { ui.toast(T.tank.empty); return; } st.fed = st.casts; room.feed(); snd.play('water'); const n = Math.max(1, Math.round(LC.tankRate() * 12)); st.purse += n; ui.toast(pick(T.tank.feed), 'cookie'); LC.save(); ui.home(true, acts); }, purse: () => { const n = LC.takePurse(); if (n) { snd.play('money', n); ui.sync(); } else { snd.play('no'); ui.toast('Гости пока только дышат на стекло.'); } ui.home(true, acts); } }; G.homeActs = acts; ui.home(true, acts); if (!st.tank.length) ui.toast(T.tank.empty, 'home'); else if (!st.flags.home1) { st.flags.home1 = 1; ui.toast('Гости приходят смотреть и оставляют чешую. Чем реже жилец, тем больше.', 'scale', 'yellow', 7); } await lids(0);
+    if (storyId && G.mode === 'room') LC.aquarium.open(storyId);
   };
   G.leaveHome = async function () { if (G.mode !== 'room') return; G.mode = 'go'; ui.home(false); ui.guest(null); await lids(1); room.leave(); G.set('pier'); pier.look.yaw = -1.4; pier.lookAt('sea', 4); G.refill(); G.toPier(); await lids(0); };
   G.tapRoom = function (nx, ny) {
@@ -392,15 +657,17 @@
     if (kind === 'down') { G.down = true; G.hold = m === 'reel'; G.moved = 0; G.t0 = performance.now(); if (m === 'under') under.point(nx, ny); else if (m === 'catch' && G.r && G.r.hg) G.catchHold(G.r.hg, nx, ny); else if (m === 'title' && G.dh && !G.catchHold(G.dh, nx, ny) && G.titleG) G.letter = G.pickLetter(nx, ny); return; }
     if (kind === 'move') { if (!G.down) return; G.moved += Math.hypot(dx * G.w / 2, dy * G.h / 2); if (m === 'under') under.point(nx, ny); else if (m === 'pier') { if (G.moved > 8) { pier.pan(dx * .75 * Math.min(1.4, G.w / G.h + .35), -dy * .5); ui.act && 0; } } else if (m === 'room') { if (G.moved > 8 && !room.pick) { room.pan(dx); room.stir(nx, ny, dx, dy); } } else if ((m === 'catch' || m === 'title') && !G.grab && !G.letter) { const hg = m === 'title' ? G.dh : G.r && G.r.hg; if (hg) hg.w += dx * 13; } return; }
     /* up */
-    const tap = G.moved < 9 && performance.now() - G.t0 < 420; G.down = false; G.hold = false; under.point(null); if (G.letter) { const D = G.letter.o.userData; if (tap) { D.vx += rr(1.2, 2.2) * (nx > 0 ? -1 : 1); D.va += rr(-6, 6); D.vw += rr(-7, 7); snd.play('tok', .8); } else if (Math.abs(D.y) > .08) snd.play('boing', .4); G.letter = null; } const hg = G.grab && G.grab.hg; G.letGo(); if (!tap) return; if (m === 'title') { if (hg) { G.jab(hg, nx); snd.person(hg.p.info, 'Ай!'); ui.say(() => (G.dh === hg ? hg.p.lips(V3()) : null), pick(['Ай!', 'Нажми на кнопку!', 'Я тут вишу вообще-то.', 'Не раскачивай.']), { key: 'dang', who: hg.p }); hg.p.talk = 1; LC.after(.6, () => { hg.p.talk = 0; }); } return; } if (m === 'pier') G.tapPier(nx, ny); else if (m === 'room') G.tapRoom(nx, ny); else if (m === 'catch' && G.r) G.poke();
+    const tap = G.moved < 9 && performance.now() - G.t0 < 420; G.down = false; G.hold = false; under.point(null); if (G.letter) { const D = G.letter.o.userData; if (tap) { D.vx += rr(1.2, 2.2) * (nx > 0 ? -1 : 1); D.va += rr(-6, 6); D.vw += rr(-7, 7); snd.play('tok', .8); } else if (Math.abs(D.y) > .08) snd.play('boing', .4); G.letter = null; } const hg = G.grab && G.grab.hg; G.letGo(); if (!tap) return; if (m === 'title') { if (hg) { G.jab(hg, nx); const line = (chance(.6) && snd.reaction(hg.p.info)) || pick(['Ай!', 'Нажми на кнопку!', 'Я тут вишу вообще-то.', 'Не раскачивай.']); snd.person(hg.p.info, line); ui.say(() => (G.dh === hg ? hg.p.lips(V3()) : null), line, { key: 'dang', who: hg.p }); hg.p.talk = 1; LC.after(.6, () => { hg.p.talk = 0; }); } return; } if (m === 'pier') G.tapPier(nx, ny); else if (m === 'room') G.tapRoom(nx, ny); else if (m === 'catch' && G.r) G.poke();
   };
   /* мышь просто проводит: буквы разлетаются, а над тем, что можно взять, курсор — рука */
   G.hover = function (nx, ny) {
     const dx = nx - G.nx, dy = ny - G.ny, m = G.mode; G.nx = nx; G.ny = ny; let c = ''; if (m === 'title' && G.titleG) { const f = G.pickLetter(nx, ny); if (f) { c = 'grab'; const D = f.o.userData, w = dx * G.w / G.h; D.vx = clamp(D.vx + clamp(w * 9, -1.6, 1.6), -5, 5); D.vy = clamp(D.vy + clamp(dy * 7, -1.2, 1.2), -4, 4); D.va += clamp(w * 14, -2, 2) * (f.r < -.5 ? 1 : -.6); D.vw += clamp(w * 12, -2, 2); } else if (G.dh && over(G.dh, nx, ny)) c = 'grab'; } else if (m === 'catch' && G.r && G.r.hg && over(G.r.hg, nx, ny)) c = 'grab'; if (c !== G.cur) { G.cur = c; LC.cv.style.cursor = c; }
   };
-  G.poke = function () { const r = G.r, t = T.by('poke', r.rec); if (!r.hg) return; G.jab(r.hg, G.nx); G.cry(t); r.talkT = 5; };
+  G.poke = function () { const r = G.r, t = (chance(.44) && r.rec.v !== 'blank' && snd.reaction(r.rec)) || T.by('poke', r.rec); if (!r.hg) return; G.jab(r.hg, G.nx); G.cry(t); r.talkT = 5; };
   G.key = function (k, on, rep) {
-    G.keys[k] = on; if (rep) return; const m = G.mode; if (m === 'under') under.keys = [(G.keys.d ? 1 : 0) - (G.keys.a ? 1 : 0), (G.keys.w ? 1 : 0) - (G.keys.s ? 1 : 0)]; if (!on) return; if (k === 'Escape') { if (ui.veil) return; if (ui.panel) ui.close(); else if (m === 'room') { if (room.pick) G.tapRoom(0, 0); else G.leaveHome(); } else if (m === 'under') G.lift(); return; } if (k === ' ') { if (G.tapNow) G.tapNow(); else if (m === 'pier' && document.activeElement && !/BUTTON/.test(document.activeElement.tagName)) G.cast(); }
+    G.keys[k] = on; if (rep) return; const m = G.mode; if (m === 'under') under.keys = [(G.keys.d ? 1 : 0) - (G.keys.a ? 1 : 0), (G.keys.w ? 1 : 0) - (G.keys.s ? 1 : 0)]; if (!on || ui.veil) return; if (k === 'Escape') { if (ui.veil) return; if (ui.panel) ui.close(); else if (m === 'pier' && LC.expedition) { LC.tide.arm(null); ui.hint(null); ui.badges(); }
+    else if (m === 'story') LC.aquarium.close();
+    else if (m === 'room') { if (room.pick) G.tapRoom(0, 0); else G.leaveHome(); } else if (m === 'under') G.lift(); return; } if (k === ' ') { if (G.tapNow) G.tapNow(); else if (m === 'pier' && document.activeElement && !/BUTTON/.test(document.activeElement.tagName)) G.cast(); }
   };
 
   /* ------------------------------------------------------------------ */
@@ -409,15 +676,17 @@
   G.update = function (dt) {
     const W = G.world(), tick = LC.time.tick, m = G.mode; G.t += dt;
     if (G.tutT > 0 && (G.tutT -= dt) <= 0) ui.hint(null);
-    if (m === 'under') { const d = under.depthOf(under.hook.position.y); G.deepest = Math.max(G.deepest || 0, d); ui.depth(d); if ((G.friendT -= dt) < 0) { G.friendT = 1e9; const f = LC.pickFriend(); if (f) { under.friendNext = { info: f.rec, kind: f.kind }; under.spT = 0; } } if (!S().tut && under.age > 5 && ui.hn && !G.calmed && under.list.some((o) => o.st === 'come' || o.st === 'sniff')) { G.calmed = 1; ui.hint(T.tut.calm, true); G.tutT = 5; } }
-    if (m === 'under') neighbour(dt);
+    if (m === 'under') { const d = under.depthOf(under.hook.position.y); G.deepest = Math.max(G.deepest || 0, d); ui.depth(d); if ((G.friendT -= dt) < 0) { G.friendT = 1e9; const f = LC.pickFriend(null, true); if (f) { under.friendNext = { info: f.rec, kind: f.kind }; under.spT = 0; } } if (!S().tut && under.age > 5 && ui.hn && !G.calmed && under.list.some((o) => o.st === 'come' || o.st === 'sniff')) { G.calmed = 1; ui.hint(T.tut.calm, true); G.tutT = 5; } }
+    if (m === 'under' && !LC.expedition) neighbour(dt);
+    const rain = snd.ready && G.scene === 'pier' && G.weatherId() === 'rain';
+    if (G.rain !== rain) { G.rain = rain; snd.rain(rain); }
     if (m === 'reel') reelStep(dt);
     /* кто висит, тот качается: крючок потом встаёт туда, где человек */
     grabStep(dt); const hr = G.r && G.r.hg; if (hr && m !== 'reel') { if (m === 'catch') catchStep(dt); if (G.r.hg) hr.step(dt); if (m === 'catch') bumpRod(hr); }
     if (G.dh && G.dang) { const h = G.dh, tip = pier.rod.tip; h.at.set(tip.x, tip.y - h.line, tip.z); h.wind = pier.wind * 1.6; if (m === 'title' && !G.grab && (G.kick -= dt) < 0) { G.kick = rr(5, 9); h.push(rr(-.5, .5), .35, rr(-.2, .2), rr(-2.4, 2.4)); G.dang.setPose('struggle'); pier.rod.twang(2); LC.after(1.2, () => { if (G.dang && G.mode === 'title') G.dang.setPose('dangle', .5); }); } else if (G.dang.pose === 'dangle') G.dang.power = damp(G.dang.power || 0, .1, .5, dt); h.step(dt); if (m === 'title') bumpRod(h); }
     const hold = (G.r && G.r.hg) || (G.dang && G.dh); pier.load = hold ? hold.h : null; if (G.titleG) lettersStep(dt); LC.jellyStep(dt);
     if (pier.ringing && G.scene === 'pier') { if ((G.ringT -= dt) < 0) { G.ringT = 2.3; snd.play('ring'); if (++G.ringN > 7) { pier.ringing = false; if (m === 'pier') ui.act(null); } } }
-    if (tick) { if (G.r) { G.r.p.step(LC.time.sm); LC.needShadow = true; } if (G.vis) { G.vis.step(LC.time.sm); if (G.visY) G.vis.root.position.y = LC.wave(-.55, -3.1, LC.time.sm) + .42; } if (G.dang) G.dang.step(LC.time.sm); if (G.air) G.air.step(LC.time.sm); LC.tankTick(1 / 12 / 60); }
+    if (tick) { if (G.r) { G.r.p.step(LC.time.sm); LC.needShadow = true; } if (G.vis) { G.vis.step(LC.time.sm); if (G.visY) G.vis.root.position.y = LC.wave(-.55, -3.1, LC.time.sm) + .42; } if (G.dang) G.dang.step(LC.time.sm); if (G.air) G.air.step(LC.time.sm); LC.tankTick(1 / 12 / 60); if (ui.hm) ui.homePurse(); }
     if (G.stuck) { const h = pier.hook; h.quaternion.setFromEuler(cU.set(2.2 + .12 * Math.sin(LC.time.t * 5.3), 0, .6 + .2 * Math.sin(LC.time.t * 7.1))); h.position.copy(G.stuck.crown(cS)).sub(h.hangOff(cT).applyQuaternion(h.quaternion)); } pier.hook.bare(!!pier.load || !!G.stuck); W.update(dt); if (G.each) G.each();
     if (tick) W.step(); if (G.dig && ui.veil && tick && LC.time.frame % 4 === 0) { if (!under.prebuild(LC.maxDepth())) G.dig = 0; }
     ui.bubbles(dt, G.cam(), G.w, G.h); snd.step(dt);

@@ -4,6 +4,7 @@
   const LC = window.LC, S = LC.S, TAU = LC.TAU;
   const { lerp, sat, clamp, smooth, damp, Rng, noise3 } = LC;
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const habits = LC.habits;
   const under = LC.under = { live: false, list: [], pool: [], drops: [], waves: 0 };
 
   /* ------------------------------------------------------------------ */
@@ -186,7 +187,7 @@
       const Q = LC.Q; LC.Q = LC.lowEnd ? .5 : .62; const p = this.p = new LC.Person(info); LC.Q = Q; p.k *= K; p.mesh.scale.setScalar(p.k); p.center(); this.info = info; this.sp = LC.species[info.sp]; this.id = ++gid; p.mesh.castShadow = true; p.mesh.receiveShadow = true;
       this.h = p.height * p.k; this.roll = new LC.Spring(16, 2.1); this.glyph = new THREE.Mesh(glyphGeo['?'], LC.mat.still); this.glyph.visible = false; this.dot = new THREE.Mesh(glyphGeo.dot, under.dotMat[this.sp.rar]); this.dot.visible = false; this.reset(x, y, z);
     }
-    reset(x, y, z) { this.x = x; this.y = y; this.z = z; this.vx = this.vy = 0; this.yaw = r01() * 3 - 1.5; this.tx = this.tilt0(); this.st = 'roam'; this.t = 0; this.int = 0; this.cool = .6 + r01(); this.goal = null; this.gt = 0; this.talkT = 0; this.muteT = 2 + r01() * 5; this.asked = false; this.near = 0; this.boss = this.prey = this.wasFriend = null; this.mark(null); this.side = r01() < .5 ? 1 : -1; this.seen = 0; this.dead = false; this.friend = null; this.hg = null; this.roll.x = this.roll.v = 0; this.hitT = 0; const s = under.scene; s.add(this.p.root, this.glyph, this.dot); this.p.scare = 0; this.p.mood = 0; this.p.setPose(this.sp.swim); this.put(1); }
+    reset(x, y, z) { habits.reset(this); this.x = x; this.y = y; this.z = z; this.vx = this.vy = 0; this.yaw = r01() * 3 - 1.5; this.tx = this.tilt0(); this.st = 'roam'; this.t = 0; this.int = 0; this.cool = .6 + r01(); this.goal = null; this.gt = 0; this.talkT = 0; this.muteT = 2 + r01() * 5; this.asked = false; this.near = 0; this.boss = this.prey = this.wasFriend = null; this.mark(null); this.side = r01() < .5 ? 1 : -1; this.seen = 0; this.dead = false; this.friend = null; this.hg = null; this.roll.x = this.roll.v = 0; this.hitT = 0; const s = under.scene; s.add(this.p.root, this.glyph, this.dot); this.p.scare = 0; this.p.mood = 0; this.p.setPose(this.sp.swim); this.put(1); }
     tilt0() { const t = this.sp.tilt; return t === 2 ? 0 : t < 0 ? -1.3 : t * 1.22; }
     /* расположить тело: a — насколько быстро повернуть */
     put(a) {
@@ -211,7 +212,7 @@
     park() { under.scene.remove(this.p.root, this.glyph, this.dot); }
     /* плыть к точке */
     swim(x, y, z, sp, dt) { const dx = x - this.x, dy = y - this.y, d = Math.hypot(dx, dy) || 1e-3, k = Math.min(1, d / .35) * sp; this.vx = lerp(this.vx, dx / d * k, .3); this.vy = lerp(this.vy, dy / d * k, .3); this.x += this.vx * dt; this.y = Math.min(-this.h * .55, this.y + this.vy * dt); this.z += (z - this.z) * Math.min(1, dt * 1.6); return d; }
-    love() { return this.sp.bait.includes(under.bait) || under.bait === 'hope'; }
+    love() { return !!this.sp.legend || this.sp.bait.includes(under.bait) || under.bait === 'hope'; }
 
     step(T, dt) {
       const H = under.hook.position, hv = under.hv, sp = this.sp, p = this.p, dx = H.x - this.x, dy = H.y - .24 - this.y, d = Math.hypot(dx, dy), v = sp.v; this.t += dt; this.cool -= dt; this.muteT -= dt;
@@ -221,26 +222,30 @@
         /* начальник ищет планктон */
         if (sp.hunts && this.cool < 0 && !busy) { let best = null, bd = 4.2; for (const o of under.list) if (o.info.sp === sp.hunts && o.st !== 'bite' && o.st !== 'hooked' && o.st !== 'eaten') { const q = Math.hypot(o.x - this.x, o.y - this.y); if (q < bd) { bd = q; best = o; } } if (best) { this.prey = best; this.go('hunt'); } }
         if (!this.goal || (this.gt -= dt) < 0) { const L = under.lead(this); this.goal = L || [clamp(under.cam.position.x + (r01() * 2 - 1) * under.rx, -6.4, 6.4), clamp(this.y + (r01() * 2.4 - 1.2), under.cam.position.y - under.vh * .95, under.cam.position.y + under.vh * .9), -1.7 + r01() * 1.7]; this.gt = 2.5 + r01() * 4; this.rest = !L && r01() < .22; }
+        const special = habits.swim(this, T, dt, under);
+        if (!special) {
         if (sp.stare) { this.vx = this.vy = 0; this.z += (-1.3 - this.z) * .1; } else if (this.rest) { this.vx *= .8; this.vy *= .8; this.x += this.vx * dt; this.y += this.vy * dt; } else if (this.swim(this.goal[0], this.goal[1], this.goal[2], v * .62 + .1, dt) < .3) this.goal = null;
         p.setPose(this.rest && sp.tilt > 0 ? 'float' : sp.swim); p.look(this.gazeX || 0, 0);
+        }
         if (this.muteT < 0 && under.near(this, 3.2)) this.say(fresh(LC.TXT.own(this.info, 'under')), 'mumble');
-        const R = (this.love() ? 3.65 : 2.4) + under.up.lamp * .16 + (this.friend ? 3 : 0);
-        if (open && this.cool < 0 && d < R && under.suitors() < 3 && hv < 3.2) { this.go(this.friend ? 'gift' : 'notice'); this.mark(this.friend === 'bad' ? '!' : this.friend ? 'love' : '?'); LC.emit('sfx', 'notice'); if (r01() < .55 && !this.friend) this.say(LC.TXT.by(this.love() ? 'love' : 'notice', this.info), '', true); }
+        const R = habits.range(this, (this.love() ? 3.65 : 2.4) + under.up.lamp * .16 + (this.friend ? 3 : 0), under);
+        if (open && this.cool < 0 && d < R && under.suitors() < 3 && hv < 3.2 && !under.route) { this.detail = 0; this.go(this.friend ? 'gift' : 'notice'); this.mark(this.friend === 'bad' ? '!' : this.friend ? 'love' : '?'); LC.emit('sfx', 'notice'); if (this.sp.legend) this.say(pick(LC.TXT.own(this.info,'under')), '', true);
+          else if (r01() < .52 && !this.friend) this.say(LC.TXT.by(this.love() ? 'love' : 'notice', this.info), '', true); }
       } else if (this.st === 'notice') {
-        this.vx *= .6; this.vy *= .6; p.look(sign(dx) * .5, clamp(dy, -1, 1)); if (!sp.stare) p.setPose('float'); if (this.t > .55) this.go('come');
+        this.vx *= .6; this.vy *= .6; p.look(sign(dx) * .5, clamp(dy, -1, 1)); habits.notice(this, under); if (this.t > habits.pause(this)) this.go('come');
       } else if (this.st === 'come') {
         if (busy) return this.flee(false);
-        const R = .2 + this.h * .3, tx = H.x - this.side * R * (sp.tilt > 0 ? 1.1 : .95), ty = H.y - .3 - this.h * .16; if (d > 5.5) return this.flee(false);
+        const R = .2 + this.h * .3, tx = H.x - this.side * R * (sp.tilt > 0 ? 1.1 : .95), ty = H.y - .3 - this.h * .16; if (d > 5.5 && !sp.legend) return this.flee(false);
         if (sp.stare) { /* эти двигаются, когда не видишь: рывком между кадрами */
           this.vx = this.vy = 0; if (this.t > 1.05) { this.t = 0; const k = Math.min(1, .75 / Math.max(.01, Math.hypot(tx - this.x, ty - this.y))); this.x += (tx - this.x) * k; this.y += (ty - this.y) * k; this.z += (-.12 - this.z) * k; LC.emit('sfx', 'creep'); if (k >= 1 || Math.hypot(tx - this.x, ty - this.y) < .12) this.go('sniff'); }
-        } else { if (this.x < H.x - .3) this.side = 1; else if (this.x > H.x + .3) this.side = -1; if (this.swim(tx, ty, -.08, .55 + v * .55, dt) < (this.jam ? .5 : .17)) this.go('sniff'); p.setPose(sp.swim); }
+        } else { if (this.x < H.x - .3) this.side = 1; else if (this.x > H.x + .3) this.side = -1; if (habits.approach(this, tx, ty, d, dt, under) < (this.jam ? .5 : .17)) this.go('sniff'); }
         p.look(sign(dx) * .6, 0); this.fear(d, calm);
       } else if (this.st === 'sniff') {
         if (busy) return this.flee(false);
         const R = .2 + this.h * .3, tx = H.x - this.side * R * (sp.tilt > 0 ? 1.0 : .9), ty = H.y - .3 - this.h * .16; if (!sp.stare) this.swim(tx, ty, -.05, 1.6, dt); else { this.x += (tx - this.x) * .5; this.y += (ty - this.y) * .5; this.z += (-.1 - this.z) * .5; } if (d > 1.7) return this.go('come');
-        const love = this.love(), nd = (love ? 1.1 : 2.35) / under.up.hook * (under.o.weather === 'rain' ? .64 : 1); p.setPose(sp.stare ? 'stand' : 'float'); p.look(sign(dx) * .8, -.15); this.int = clamp(this.int + (hv < 1.0 ? dt / nd : -dt * .55), 0, 1); if (!this.near) { this.near = 1; LC.emit('sfx', 'sniff'); }
+        const love = this.love(), nd = (love ? 1.1 : 2.35) / under.up.hook * (under.o.weather === 'rain' ? .64 : 1); p.setPose(sp.stare ? 'stand' : 'float'); p.look(sign(dx) * .8, -.15); this.int = clamp(this.int + (hv < 1.0 ? dt / nd : -dt * .55), 0, 1); habits.sniff(this, under); if (!this.near) { this.near = 1; LC.emit('sfx', 'sniff'); }
         if (love && this.gk !== 'love' && this.int > .25) this.mark('love');
-        if (!love && !this.asked && this.int > .42) { this.asked = true; if (r01() < (LC.st.tut ? .25 : 0)) { this.say(LC.TXT.by('no', this.info, under.bait), '', true); LC.emit('sfx', 'nope'); this.mark(null); this.leave(); return; } }
+        if (!love && !this.asked && this.int > .42) { this.asked = true; if (r01() < (LC.st.tut && !this.lured ? .18 : 0)) { this.say(LC.TXT.by('no', this.info, under.bait), '', true); LC.emit('sfx', 'nope'); this.mark(null); this.leave(); return; } }
         if (this.int >= 1 && open) { this.go('lunge'); this.mark('!'); LC.emit('sfx', 'lunge'); } else this.fear(d, calm);
       } else if (this.st === 'lunge') {
         if (busy) return this.flee(false); /* опоздал: печенька уже занята */
@@ -267,8 +272,8 @@
       this.put(this.sp.stare && this.st === 'roam' ? .1 : .3); p.step(T); this.glyphs(T);
     }
     glyphs(T) { const g = this.glyph, on = under.up.charm === 'eye' && this.st !== 'bite' && this.st !== 'hooked'; if (g.visible || on) { this.head(vh); if (g.visible) { this.gs = Math.min(1, (this.gs || 0) + .34); const k = this.gs * (this.st === 'sniff' ? .8 + this.int * .55 : .85); g.scale.setScalar(k); g.position.set(vh.x, vh.y + .24 + .015 * Math.sin(T * 7), vh.z + .12); g.rotation.set(0, .25 * Math.sin(T * 3), .12 * Math.sin(T * 5)); } } this.dot.visible = on; if (on) { this.dot.position.set(vh.x + (g.visible ? .2 : 0), vh.y + .2, vh.z + .1); this.dot.scale.setScalar(.8 + this.sp.rar * .18); } }
-    fear(d, calm) { if (d < 1.9 && !calm && under.shock > under.nerve) this.flee(true); }
-    flee(fast) { if (this.st === 'flee') return; this.fast = !!fast; this.go('flee'); this.near = 0; this.side = this.x > under.hook.position.x ? 1 : -1; if (fast) { this.mark('!'); this.say(LC.TXT.by('scared', this.info), '', true); LC.emit('sfx', 'scare'); LC.emit('scared', this); } else this.mark(null); }
+    fear(d, calm) { if (d < 1.9 && !calm && under.shock > habits.fear(this, under)) this.flee(true); }
+    flee(fast) { if (this.st === 'flee') return; this.fast = !!fast; this.lured = false; this.go('flee'); this.near = 0; this.side = this.x > under.hook.position.x ? 1 : -1; if (fast) { this.mark('!'); this.say(LC.TXT.by('scared', this.info), '', true); LC.emit('sfx', 'scare'); LC.emit('scared', this); } else this.mark(null); }
     leave() { this.fast = false; this.near = 0; this.go('flee'); }
   }
   const sign = Math.sign, pick = (a) => a[Math.floor(r01() * a.length) % a.length];
@@ -282,28 +287,83 @@
   const said = new Map(); function fresh(L) { const q = L.filter((t) => !(said.get(t) > LC.time.t)); if (!q.length) return null; const t = pick(q); said.set(t, LC.time.t + 14); return t; }
   /* кого пустить: roll(зона) возвращает запись о человеке, задаёт игра */
   under.roll = (z) => { const L = LC.speciesIds.filter((i) => !LC.species[i].legend && LC.species[i].zone === Math.min(4, z)), sp = L[Math.floor(r01() * L.length)]; return { sp, seed: LC.newSeed(), v: '', kg: 60 }; };
-  const wish = () => (LC.lowEnd ? 4 : 5) + (under.vw > 2.6 ? 2 : 0) + (under.up.feeder ? 2 : 0);
+  const wish = () => (under.o.weather === 'shoal' ? 1 : 0) + (LC.lowEnd ? 4 : 5) + (under.vw > 2.6 ? 2 : 0) + (under.up.feeder ? 2 : 0);
+  /* Сигнал даёт отдельный спуск с того же пирса. По пути нельзя зацепить
+     случайного прохожего. Самого гостя не отдаём в пул обычных пловцов. */
+  function signalStep() {
+    if (under.route || under.list.length) return;
+    const h = under.hook.position, s = under.signal;
+    const x = h.x + Math.min(1.7, under.vw * .72) * (h.x > 0 ? -1 : 1);
+    const o = new Swimmer(LC.mkRec(s.sp, LC.newSeed(), ''), x, h.y - .48, -1.26);
+    o.cool = .32; o.side = x > h.x ? -1 : 1;
+    under.list.push(o);
+    under.bub.puff(x, h.y - .4, -1, 15, 1.2, .04, 1.6);
+    LC.emit('signal', s);
+  }
   function spawnStep(dt) {
+    if (under.signal) return signalStep();
+    habits.invite(under, dt);
     under.spT -= dt; const L = under.list, cy = under.hook.position.y;
-    for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.dead || (Math.abs(o.y - cy) > under.vh + 3.6 && o.st !== 'bite' && o.st !== 'hooked')) { L.splice(i, 1); if (o.dead || o.wasFriend || under.pool.length > 11) o.dispose(); else { o.park(); under.pool.push(o); } } }
+    for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; if (o.dead || (Math.abs(o.y - cy) > under.vh + 3.6 && o.st !== 'bite' && o.st !== 'hooked')) { L.splice(i, 1); if (o.dead || o.wasFriend || o.info.mem || o.sp.legend || under.pool.length > 11) o.dispose(); else { o.park(); under.pool.push(o); } } }
     let here = 0; for (const o of L) if (Math.abs(o.y - cy) < under.vh + .4 || (o.y - cy) * under.vy > 0) here++; if (under.spT > 0 || here >= wish() || L.length > 10) return; under.spT = LC.lowEnd ? .5 : .3;
     const dn = under.vy < -.4 ? 1 : under.vy > .6 ? -1 : 0, z = under.zoneAt(cy - dn * 5), low = z < 5 ? -z * ZH - ZH + .6 : -1e9, maxY = -under.maxY;
     let y = dn ? cy - dn * (under.vh + .7 + r01() * 2.4) : cy + (r01() * 2 - 1) * (under.vh * .8), x = under.cam.position.x + (r01() * 2 - 1) * under.rx; if (!dn) x = under.cam.position.x + (r01() < .5 ? -1 : 1) * (under.vw + .7 + r01() * .8); x = clamp(x, -6.4, 6.4);
     void maxY; y = clamp(y, Math.max(low, z === 4 ? BOT + .5 : low), -.7); y = Math.max(y, under.minY + .15, under.passT ? -1e9 : BOT + .55); const zz = under.zoneAt(y); let q = null;
-    const pi = under.pool.findIndex((o) => under.fits(o.info, zz) && !LC.st.recent.includes(o.info.sp) && !L.some((a) => a.info.sp === o.info.sp)); if (under.friendNext) { const f = under.friendNext; under.friendNext = null; q = new Swimmer(f.info, x, y, -2.6); q.friend = f.kind; q.wasFriend = f; q.cool = 0; L.push(q); return; }
-    if (under.follow && under.follow.n > 0 && !under.follow.b.dead) { const f = under.follow; f.n--; q = new Swimmer(under.mate(f.b.info), clamp(f.b.x + (r01() - .5) * 1.4, -6.8, 6.8), f.b.y - .5 + r01(), -2.2); q.boss = f.b; q.ox = (r01() - .5) * 1.7; q.oy = (r01() - .5) * 1.2; q.oz = (r01() - .5) * .8; L.push(q); return; }
-    if (pi >= 0 && r01() < .32) { q = under.pool.splice(pi, 1)[0]; q.reset(x, y, -2.8); } else q = new Swimmer(under.roll(zz), x, y, -2.8 - r01());
-    if (q.sp.school && !q.boss) under.follow = { b: q, n: 1 + Math.floor(r01() * 3) }; L.push(q);
+    const pi = under.pool.findIndex((o) => under.fits(o.info, zz) && !LC.st.recent.includes(o.info.sp) && !L.some((a) => a.info.sp === o.info.sp)); if (under.friendNext && L.some((o) => o.info.id === under.friendNext.info.id)) under.friendNext = null;
+    if (under.friendNext) { const f = under.friendNext; under.friendNext = null; q = new Swimmer(f.info, x, y, -2.6); q.friend = f.kind; q.wasFriend = f; q.cool = 0; L.push(q); return; }
+    if (under.follow && under.follow.n > 0 && L.includes(under.follow.b) && !under.follow.b.dead && (under.follow.b.info.z === 5) === (zz === 5)) { const f = under.follow; f.n--; q = new Swimmer(under.mate(f.b.info), clamp(f.b.x + (r01() - .5) * 1.4, -6.8, 6.8), f.b.y - .5 + r01(), -2.2); q.boss = f.b; q.ox = (r01() - .5) * 1.7; q.oy = (r01() - .5) * 1.2; q.oz = (r01() - .5) * .8; L.push(q); return; }
+    if (pi >= 0 && r01() < .32) { q = under.pool.splice(pi, 1)[0]; if (zz === 5) q.info.dep = Math.round(under.depthOf(cy)); q.reset(x, y, -2.8); } else q = new Swimmer(under.roll(zz), x, y, -2.8 - r01());
+    if (!q.boss && (q.sp.school || (under.o.weather === 'shoal' && !q.sp.wish && !q.sp.stare && r01() < .38)))
+      under.follow = { b: q, n: 1 + Math.floor(r01() * (q.sp.school ? 2 : 1.5)) }; L.push(q);
   }
-  under.fits = (info, z) => { const s = LC.species[info.sp]; return s.zone === z || (z === 5 && s.zone >= 2); };
-  under.mate = (info) => LC.mkRec(info.sp, LC.newSeed(), ''); /* попутчик: такой же настоящий, с весом и ценой */
+  under.fits = (info, z) => { const s = LC.species[info.sp]; return !s.legend && (info.z === 5) === (z === 5) && (s.zone === z || (z === 5 && s.zone >= 2)); };
+  under.mate = (info) => {
+    const rec = LC.mkRec(info.sp, LC.newSeed(), '', info.z);
+    if (info.z === 5) rec.dep = info.dep;
+    return rec;
+  };
 
   /* пузыри с чешуёй и бутылки с записками */
   class Drop {
-    constructor(kind, x, y) { this.kind = kind; this.x = x; this.y = y; this.m = LC.model(kind === 'note' ? 'bottle' : kind === 'gold' ? 'star' : 'scale'); this.m.scale.setScalar(kind === 'note' ? 1.5 : 1.15); this.m.castShadow = true; this.ph = r01() * 6; this.g = new THREE.Group(); this.g.add(this.m); this.shell = new THREE.Mesh(under.shellGeo || (under.shellGeo = new THREE.SphereGeometry(.27, 20, 14)), under.shellMat || (under.shellMat = LC.flatMaterial({ side: THREE.FrontSide, uniforms: {}, vertPars: 'varying vec3 vN;', vert: 'vN = normalize(mat3(modelMatrix) * normal);', fragPars: 'varying vec3 vN;', frag: 'vec3 V = normalize(cameraPosition - vWP); float f = pow(1. - max(dot(normalize(vN), V), 0.), 2.2); float s = smoothstep(.93, .97, dot(normalize(vN), normalize(vec3(-.5, .7, .6)))); gl_FragColor = vec4(lcOut(mix(uFogHigh, vec3(1.), .55)), clamp(f * .8 + s * .8 + .07, 0., 1.));' }))); this.g.add(this.shell); under.scene.add(this.g); this.g.position.set(x, y, 0); }
-    step(T, dt) { this.y += dt * .22 * (under.zoneAt(this.y) === 5 ? -1 : 1); if (this.y > -.4) this.dead = true; this.g.position.set(this.x + .12 * Math.sin(T * .8 + this.ph), this.y, .02); this.m.rotation.y = T * 1.1 + this.ph; const s = .04 * Math.sin(T * 3 + this.ph); this.shell.scale.set(1 + s, 1 - s, 1 + s); if (Math.abs(this.y - under.hook.position.y) > 9) this.dead = true; if (!this.dead && under.open && Math.hypot(this.g.position.x - under.hook.position.x, this.y - under.hook.position.y + .12) < .42) { this.dead = true; under.bub.puff(this.g.position.x, this.y, 0, 10, .8, .045, 1); LC.emit('drop', this.kind, this.g.position.clone(), under.depthOf(this.y)); } if (this.dead) under.scene.remove(this.g); return !this.dead; }
+    constructor(kind, x, y) { this.kind = kind; this.x = x; this.y = y; const find = LC.tide.curios[kind];
+      this.m = LC.model(find ? find[1] : kind === 'note' ? 'bottle' : kind === 'gold' ? 'star' : 'scale');
+      this.m.scale.setScalar(find ? ['palm', 'bell', 'clock'].includes(find[1]) ? 3.1 : 1.5 : kind === 'note' ? 1.5 : 1.15);
+      if (find) {
+        this.m.position.y = this.m.scale.x > 2 ? .14 : 0;
+        this.halo = new THREE.Mesh(under.findGeo || (under.findGeo = new THREE.TorusGeometry(.298, .014, 6, 30)), under.findMat || (under.findMat = new THREE.MeshBasicMaterial({ color: '#ffc85b' })));
+      } this.m.castShadow = true; this.ph = r01() * 6; this.g = new THREE.Group(); this.g.add(this.m); if (this.halo) this.g.add(this.halo); this.shell = new THREE.Mesh(under.shellGeo || (under.shellGeo = new THREE.SphereGeometry(.27, 20, 14)), under.shellMat || (under.shellMat = LC.flatMaterial({ side: THREE.FrontSide, uniforms: {}, vertPars: 'varying vec3 vN;', vert: 'vN = normalize(mat3(modelMatrix) * normal);', fragPars: 'varying vec3 vN;', frag: 'vec3 V = normalize(cameraPosition - vWP); float f = pow(1. - max(dot(normalize(vN), V), 0.), 2.2); float s = smoothstep(.93, .97, dot(normalize(vN), normalize(vec3(-.5, .7, .6)))); gl_FragColor = vec4(lcOut(mix(uFogHigh, vec3(1.), .55)), clamp(f * .8 + s * .8 + .07, 0., 1.));' }))); this.g.add(this.shell); under.scene.add(this.g); this.g.position.set(x, y, 0); }
+    step(T, dt) { this.y += dt * (this.halo ? .12 : .22) * (under.zoneAt(this.y) === 5 ? -1 : 1); if (this.y > -.4) this.dead = true; this.g.position.set(this.x + .12 * Math.sin(T * .8 + this.ph), this.y, .02); this.m.rotation.y = this.halo ? .52 * Math.sin(T * 2) : T * 1.1 + this.ph; if (this.halo) this.halo.rotation.y = .32 * Math.sin(T * 4); const s = .04 * Math.sin(T * 3 + this.ph); this.shell.scale.set(1 + s, 1 - s, 1 + s); if (Math.abs(this.y - under.hook.position.y) > 9) this.dead = true; if (!this.dead && under.open && Math.hypot(this.g.position.x - under.hook.position.x, this.y - under.hook.position.y + .12) < (this.halo ? .57 : .42)) { this.dead = true; under.bub.puff(this.g.position.x, this.y, 0, 10, .8, .045, 1); LC.emit('drop', this.kind, this.g.position.clone(), under.depthOf(this.y)); } if (this.dead) under.scene.remove(this.g); return !this.dead; }
   }
-  function dropStep(T, dt) { under.dropT -= dt; if (under.dropT < 0 && under.drops.length < 3) { under.dropT = 3.2 + r01() * 4.5; const kind = under.noteReady && under.noteReady(under.zoneAt(under.hook.position.y)) && r01() < .3 ? 'note' : r01() < .05 ? 'gold' : 'scale', dn = under.vy <= .3 ? -1 : 1, y = under.hook.position.y + dn * (under.vh + .6 + r01() * 2); if (y < -1 && !(under.hook.position.y > BOT && y < BOT + .6)) under.drops.push(new Drop(kind, clamp(under.hook.position.x + (r01() * 2 - 1) * Math.max(1.3, under.vw * .9), -6, 6), y)); } under.drops = under.drops.filter((q) => q.step(T, dt)); }
+  function dropStep(T, dt) {
+    const H = under.hook.position, weather = under.o.weather, z = under.zoneAt(H.y);
+    // Вещица в медном ободке появляется сбоку и чуть ниже. Можно пропустить.
+    if (LC.st.tut && !under.sentFind && under.age > 1.25 && under.drops.length < 3) {
+      const id = LC.tide.bubble(z, weather);
+      if (id && (z > 0 || under.hv < 1.35)) {
+        const x = H.x + (H.x > 0 ? -1 : 1) * Math.min(1.34, under.vw * .57);
+        const y = Math.max(under.minY, H.y - Math.min(1.4, under.vh * .49));
+        under.drops.push(new Drop(id, x, y));
+        under.sentFind = id;
+        if (!LC.st.flags.seenFind) {
+          LC.st.flags.seenFind = 1;
+          LC.emit('findHint');
+        }
+      }
+    }
+    under.dropT -= dt;
+    if (under.dropT < 0 && under.drops.length < 3) {
+      under.dropT = (weather === 'mail' ? 2 : 3.2) + r01() * 3.3;
+      const mail = weather === 'mail';
+      const kind = under.noteReady && under.noteReady(z) && r01() < (mail ? .7 : .32) ? 'note' : r01() < .05 ? 'gold' : 'scale';
+      const dn = under.vy <= .3 ? -1 : 1, off = kind === 'note' || under.calm ? under.vh * .64 : under.vh + .6 + r01() * 2;
+      const y = H.y + dn * off;
+      if (y < -1 && !(H.y > BOT && y < BOT + .6)) {
+        const x = clamp(H.x + (r01() * 2 - 1) * Math.min(3.2, under.vw * .84), -6, 6);
+        under.drops.push(new Drop(kind, x, Math.max(under.minY, y)));
+      }
+    }
+    under.drops = under.drops.filter((q) => q.step(T, dt));
+  }
 
   /* «Стоящий»: видно вдалеке, подплываешь — никого */
   function standStep(T, dt) {
@@ -317,13 +377,13 @@
   /* ------------------------------------------------------------------ */
   /* o: up {hook,sink,lamp,line…}, bait, maxDepth, nerve */
   under.start = function (o) {
-    under.o = o; under.up = { hook: o.hookVal || 1, sink: o.sinkVal || 1, lamp: o.lampVal || 0, feeder: o.feeder, charm: o.charm }; under.bait = o.bait || 'cookie'; under.hook.setGear(o.up || {}); under.hook.setBait(under.bait); if (o.lineC) { under.line.paint(o.lineC); under.hook.setLine(o.lineC); }
+    under.o = o; under.signal = o.signal || null; under.route = !!o.signal; under.stillTime = 0; under.sentFind = false; under.up = { hook: o.hookVal || 1, sink: o.sinkVal || 1, lamp: o.lampVal || 0, feeder: o.feeder, charm: o.charm }; under.bait = o.bait || 'cookie'; under.hook.setGear(o.up || {}); under.hook.setBait(under.bait); if (o.lineC) { under.line.paint(o.lineC); under.hook.setLine(o.lineC); }
     under.maxDepth = o.maxDepth || 20; under.minY = Math.max(under.yOf(under.maxDepth), under.passed ? -1e9 : BOT + .42) + .1; under.maxY = -under.minY; under.nerve = 2.7 * (o.brave || 1); under.night = !!o.night;
     under.hook.position.set(o.x || 0, .4, 0); under.vx = 0; under.vy = -3; under.hv = 0; under.shock = 0; under.calm = true; under.ptr = null; under.keys = [0, 0]; under.biter = null; under.open = true; under.spT = 0; under.dropT = 2.5; under.zoom = 0; under.lock = null; under.live = true; under.endT = 0; under.swing = 0; under.anchor = null; for (const q of [sw, lag, jx, jy]) q.x = q.v = 0; baitS.on = false; under.hook.bare(false); under.age = 0; under.zone = -1; under.follow = null; under.passT = 0; under.atHatch = false;
     const c = under.cam; under.fit(c.aspect); c.position.set(under.hook.position.x, -1.2, under.D); if (under.bones) under.bones();
     showChunks(); under.step(); LC.emit('zone', 0);
   };
-  under.stop = function () { under.live = false; for (const o of under.list) { if (o.dead || o.wasFriend || o === under.biter || under.pool.length > 9) { if (o !== under.keep) o.dispose(); } else { o.park(); under.pool.push(o); } } under.list = []; under.drops.forEach((d) => under.scene.remove(d.g)); under.drops = []; under.biter = null; if (under.stand && under.stand.on) { under.scene.remove(under.stand.p.root); under.stand.on = false; } under.friendNext = null; };
+  under.stop = function () { under.live = false; under.route = false; under.signal = null; for (const o of under.list) { if (o.dead || o.sp.legend || o.wasFriend || o.info.mem || o === under.biter || under.pool.length > 9) { if (o !== under.keep) o.dispose(); } else { o.park(); under.pool.push(o); } } under.list = []; under.drops.forEach((d) => under.scene.remove(d.g)); under.drops = []; under.biter = null; if (under.stand && under.stand.on) { under.scene.remove(under.stand.p.root); under.stand.on = false; } under.friendNext = null; };
   under.fit = (a) => { const c = under.cam; c.aspect = a; under.fov = a < 1 ? 62 : 50; under.D = a < 1 ? lerp(5.9, 5.0, sat((a - .45) / .55)) : 4.7; c.fov = under.fov; c.updateProjectionMatrix(); under.vh = Math.tan(under.fov * Math.PI / 360) * under.D; under.vw = under.vh * a; under.rx = Math.max(1.9, under.vw * .95); };
   /* палец в координатах экрана −1..1 → точка в воде */
   under.point = (nx, ny) => { under.ptr = nx === null ? null : { x: nx, y: ny }; };
@@ -341,8 +401,14 @@
       if (under.ptr) { const x = c.position.x + under.ptr.x * under.vw, y = c.position.y + under.ptr.y * under.vh, dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy), k = Math.min(vmax, d * 2.6); if (d > .06) { ax = dx / d * k; ay = dy / d * k; } }
       if (under.keys[0] || under.keys[1]) { const d = Math.hypot(under.keys[0], under.keys[1]); ax = under.keys[0] / d * vmax * .9; ay = under.keys[1] / d * vmax * .9; }
       if (under.age < .7) { ay = -3.4; ax = 0; }
+      if (under.signal) {
+        const to = under.yOf(under.signal.depth), dy = to - p.y;
+        if (under.route && dy > -.24) { under.route = false; under.vy *= .25; }
+        ay = clamp(dy * (under.route ? 3.4 : 2), -(4.5 + under.signal.depth ** .55 * .28 + 2 * under.up.sink), 3);
+        ax = clamp(ax, -1.6, 1.6);
+      }
     }
-    const drift = under.open && !ax && !ay ? -.05 : 0, ox = under.vx, oy = under.vy; under.vx = damp(under.vx, ax, 5, dt); under.vy = damp(under.vy, ay + drift, 5, dt);
+    const drift = under.open && !under.signal && !ax && !ay ? -.05 : 0, ox = under.vx, oy = under.vy; under.vx = damp(under.vx, ax, 5, dt); under.vy = damp(under.vy, ay + drift, 5, dt);
     if (!under.lock) { p.x = clamp(p.x + under.vx * dt, -6.2, 6.2); p.y += under.vy * dt; }
     if (under.passT && !under.lock && p.y > BOT - 2.45) {
       p.y = BOT - 2.45; under.vy = Math.min(0, under.vy);
@@ -400,7 +466,7 @@
   /* кукольный кадр */
   under.step = function () {
     const T = LC.time.sm, dt = 1 / LC.time.fps; LC.U.uSm.value = T; LC.U.uBoil.value = Math.floor(T * 6) * .37; const t0 = under.slow || 1;
-    showChunks(); if (under.live && under.open) { spawnStep(dt); dropStep(T, dt); standStep(T, dt); }
+    showChunks(); if (under.live && under.open) { spawnStep(dt); if (!under.signal) { dropStep(T, dt); standStep(T, dt); } }
     bumps(dt * t0); for (const o of under.list.slice()) o.step(T, dt * t0); crowd();
     if (under.hv > .8 && r01() < .5) under.bub.puff(under.hook.position.x, under.hook.position.y + .1, 0, 1, .12, .018, 1.3); if (under.zone < 5 && r01() < .06) under.bub.puff(under.cam.position.x + (r01() * 2 - 1) * under.vw, under.cam.position.y - under.vh * .9, -1.5 + r01(), 3, .2, .04, 3);
     if (under.sleeper && under.sleeper.parent.visible) { const q = Math.sin(T * .9); under.sleeper.scale.set(1 + .02 * q, 1 + .03 * q, 1 + .1 * q); if (q > .55 && r01() < .5) for (const s of [1, -1]) under.bub.puff(s * .34, under.sleeper.position.y - .5, -2.2, 1, .3, .06, 2.4); LC.breath = q; }

@@ -19,7 +19,8 @@ img { display: block; -webkit-user-drag: none; }
 :focus { outline: none; }
 :focus-visible { outline: 3px solid #fff6d6; outline-offset: 3px; box-shadow: 0 0 0 6px var(--ink) !important; }
 
-#ui { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+/* Закрывшийся док уезжает за край. Фокус на нём не должен прокручивать весь экран. */
+#ui { position: fixed; inset: 0; pointer-events: none; overflow: hidden; overflow: clip; }
 #ui > * { position: absolute; }
 
 /* ----------------------------- кусок пластилина ----------------------------- */

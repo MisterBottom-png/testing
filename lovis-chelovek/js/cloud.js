@@ -16,7 +16,7 @@
   /* всё, кроме часов, звука и счётчика людей: по этому видно, что пора записывать */
   const bare = (o) => JSON.stringify(Object.assign({}, o, { seen: 0, mute: 0, id: 0 })), pack = () => bare(S());
   /* только то, что игрок сделал сам: пока его не было, аквариум и второй Геннадий тоже что-то накапали, это не в счёт */
-  const deeds = () => { const s = S(); return JSON.stringify([s.casts, s.caught, s.released, s.sold, s.snaps, s.money, s.soul, s.up, Object.keys(s.baits).length, Object.keys(s.decor).length, Object.keys(s.charms).length, s.tank.map((r) => r.id), s.notes.length]); };
+  const deeds = () => { const s = S(); return JSON.stringify([s.casts, s.caught, s.released, s.sold, s.snaps, s.money, s.soul, s.up, Object.keys(s.baits).length, Object.keys(s.decor).length, Object.keys(s.charms).length, s.tank.map((r) => r.id), s.notes.length, s.heard.length, s.finds.length, s.tales.length, s.awards.length, s.flags.calendar, s.fed]); };
   const played = () => S().casts > 0 || S().caught > 0 || S().money > 0;
   const mine = () => played() && deeds() !== mark;
   const note = (r, m) => { rev = r; mark = m === undefined ? deeds() : m; try { localStorage.setItem(KEY, JSON.stringify({ me, rev, mark })); } catch (e) { /* негде помнить — спросим ещё раз */ } };
