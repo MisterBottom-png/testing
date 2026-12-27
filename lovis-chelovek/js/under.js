@@ -67,7 +67,7 @@
     for (let i = 0; i < (kit.weed || 0); i++) { const x = r.range(-8, 8), y = r.range(y0 + .5, y1 - 1.5); LC.PROPS.weed(sc, x, y, wallZ(x, y) + .3, r); }
     /* по бокам, подальше: силуэты, чтобы было куда всматриваться */
     if (n === NW - 1) floor(sc, r);
-    if (n === NW) otherPier(sc, r, g);
+    if (n === NW) otherSide(sc, r, g);
     const m = sc.mesh(LC.mat.big2 || (LC.mat.big2 = LC.clayMaterial({ boil: 0, tex: .62, bump: .95 })), { cell: .16, ao: .7 }); m.castShadow = false; m.receiveShadow = true; g.add(m); g.rel = LC.relief(m.geometry, -9, 9, y0 - .7, y1 + .7);
     if (zi === 3 && half) sleeper(g, y0 + 4.4);
     g.visible = false; under.scene.add(g); chunks[n] = g; return g;
@@ -97,14 +97,17 @@
     const bm = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 6), LC.flatMaterial({ blending: THREE.AdditiveBlending, frag: 'float e = smoothstep(0., .3, vUv.x) * smoothstep(1., .7, vUv.x) * pow(1. - vUv.y, 1.4) * smoothstep(0., .3, vUv.y); float n = texture2D(uClayTex, vec2(vWP.x * .2 + uSm * .03, vWP.y * .12)).b; gl_FragColor = vec4(vec3(1., .93, .7) * e * (.55 + n * .7) * .62, 1.);' })), bp = bm.geometry.attributes.position; for (let i = 0; i < bp.count; i++) { const v = bp.getY(i) + .5; bp.setXYZ(i, bp.getX(i) * lerp(1.2, 2.5, v), v * 3.1, 0); } bm.position.set(1.7, BOT - .3, -.3); bm.visible = false; under.scene.add(bm);
     g.add(sc.mesh(LC.mat.still, { cell: .05 })); const li = l.mesh(LC.mat.still, { cell: .05 }), lt = s.mesh(LC.mat.still, { ao: 0 }); li.position.set(0, .085, -.48); lt.castShadow = false; g.add(li, lt); g.position.set(1.7, BOT + .12, -.75); g.rotation.x = .82; g.userData = { li, lt, bm }; under.scene.add(g); return g;
   }
-  /* по ту сторону: такой же пирс, только вверх ногами */
-  function otherPier(sc, r, g) {
+  /* по ту сторону сосед сидит прямо на ладони */
+  function otherSide(sc, r, g) {
     const y = BOT - 7.2, z = -1.9, wood = LC.marble('#8a5f42', '#6d4630', 3); sc.add(S.box(40, .6, 14, .2, 10), { at: [0, BOT - 1.6, -4], color: LC.marble('#9fd8dc', '#6fb8c4', .5), lump: .16, freq: .5 });
-    for (let i = 0; i < 9; i++) sc.add(S.plank(2.6, .08, .22, .03, 5), { at: [2.6, y, z - 1.0 + i * .235], color: wood }); for (const x of [1.5, 3.7]) sc.add(S.tube([[x, y - .1, z + .7], [x, y + 3, z + .7], [x, BOT, z + .7]], .11, { radial: 9, segs: 9 }), { color: wood });
-    for (const x of [1.5, 3.7]) sc.add(S.torus(.19, .055, 22, 8), { at: [x, HOLE, z + .7], color: '#eefaf4', lump: .03, freq: 5 });
-    const bx = [3.2, y - .16, z + .3]; sc.add(S.box(.4, .3, .34, .03, 2), { at: bx, color: '#7a4a34' });
-    const q = LC.Q; LC.Q = .8; const p = under.him = new LC.Person({ sp: 'you', seed: 3, v: '' }); LC.Q = q; p.k *= 1.45; p.mesh.scale.setScalar(p.k); p.feet(); p.setPose('sit'); p.root.position.set(2.35, y - .04, z + .72); p.root.rotation.set(0, -.55, Math.PI); g.add(p.root); p.step(0);
-    const rod = new LC.Sculpt(1311, { lump: .003 }); rod.add(S.tube([[0, 0, 0], [-.5, -.42, .35], [-1.35, -.66, .85]], [.03, .02, .008], { radial: 7, segs: 10 }), { color: wood }); const m = rod.mesh(LC.mat.still, { ao: 0 }); m.position.set(2.2, y - .42, z + 1.0); g.add(m); under.himTip = V3(.85, y - 1.08, z + 1.85);
+    const hand = under.perch = LC.makeBigHand({ arm: 9, skin: '#bd8b75', sleeve: '#537979', dirt: .32 });
+    hand.root.position.set(2.78, y + .17, z - .12);
+    hand.root.rotation.set(.05, -.14, .09);
+    hand.mesh.frustumCulled = false;
+    hand.set(.15, .12);
+    g.add(hand.root);
+    const q = LC.Q; LC.Q = .8; const p = under.him = new LC.Person({ sp: 'you', seed: 3, v: '' }); LC.Q = q; p.k *= 1.45; p.mesh.scale.setScalar(p.k); p.pivot([0, p.m.hip, 0]); p.setPose('sit'); p.root.position.set(2.35, y - .22, z + .41); p.root.rotation.set(0, -.55, Math.PI); g.add(p.root); p.step(0);
+    const rod = new LC.Sculpt(1311, { lump: .003 }); rod.add(S.tube([[0, 0, 0], [-.5, -.42, .35], [-1.35, -.66, .85]], [.03, .02, .008], { radial: 7, segs: 10 }), { color: wood }); const m = rod.mesh(LC.mat.still, { ao: 0 }); m.position.set(2.2, y - .42, z + .75); g.add(m); under.himTip = V3(.85, y - 1.08, z + 1.6);
     const ho = new LC.Sculpt(1312, { lump: .02, freq: 7 }); ho.add(S.torus(.13, .045, 20, 8), { color: '#eefaf4' }); const hm = under.hole = ho.mesh(LC.mat.still, { ao: 0 }); hm.castShadow = false; hm.position.y = HOLE; g.add(hm);
     void r;
   }
@@ -316,7 +319,7 @@
   under.start = function (o) {
     under.o = o; under.up = { hook: o.hookVal || 1, sink: o.sinkVal || 1, lamp: o.lampVal || 0, feeder: o.feeder, charm: o.charm }; under.bait = o.bait || 'cookie'; under.hook.setGear(o.up || {}); under.hook.setBait(under.bait); if (o.lineC) { under.line.paint(o.lineC); under.hook.setLine(o.lineC); }
     under.maxDepth = o.maxDepth || 20; under.minY = Math.max(under.yOf(under.maxDepth), under.passed ? -1e9 : BOT + .42) + .1; under.maxY = -under.minY; under.nerve = 2.7 * (o.brave || 1); under.night = !!o.night;
-    under.hook.position.set(o.x || 0, .4, 0); under.vx = 0; under.vy = -3; under.hv = 0; under.shock = 0; under.calm = true; under.ptr = null; under.keys = [0, 0]; under.biter = null; under.open = true; under.spT = 0; under.dropT = 2.5; under.zoom = 0; under.lock = null; under.live = true; under.endT = 0; under.swing = 0; under.anchor = null; for (const q of [sw, lag, jx, jy]) q.x = q.v = 0; baitS.on = false; under.hook.bare(false); under.age = 0; under.zone = -1; under.follow = null; under.passT = 0;
+    under.hook.position.set(o.x || 0, .4, 0); under.vx = 0; under.vy = -3; under.hv = 0; under.shock = 0; under.calm = true; under.ptr = null; under.keys = [0, 0]; under.biter = null; under.open = true; under.spT = 0; under.dropT = 2.5; under.zoom = 0; under.lock = null; under.live = true; under.endT = 0; under.swing = 0; under.anchor = null; for (const q of [sw, lag, jx, jy]) q.x = q.v = 0; baitS.on = false; under.hook.bare(false); under.age = 0; under.zone = -1; under.follow = null; under.passT = 0; under.atHatch = false;
     const c = under.cam; under.fit(c.aspect); c.position.set(under.hook.position.x, -1.2, under.D); if (under.bones) under.bones();
     showChunks(); under.step(); LC.emit('zone', 0);
   };
@@ -341,6 +344,9 @@
     }
     const drift = under.open && !ax && !ay ? -.05 : 0, ox = under.vx, oy = under.vy; under.vx = damp(under.vx, ax, 5, dt); under.vy = damp(under.vy, ay + drift, 5, dt);
     if (!under.lock) { p.x = clamp(p.x + under.vx * dt, -6.2, 6.2); p.y += under.vy * dt; }
+    if (under.passT && !under.lock && p.y > BOT - 2.45) {
+      p.y = BOT - 2.45; under.vy = Math.min(0, under.vy);
+    }
     if (p.y > -.55 && under.age > .8) { p.y = -.55; under.vy = Math.min(0, under.vy); }
     if (p.y < under.minY) { p.y = under.minY; if (under.vy < -.3 && under.endT <= 0) { under.endT = 6; LC.emit('lineEnd', under.depthOf(under.minY - .1)); } under.vy = Math.max(0, under.vy); } under.endT -= dt;
     under.hv = Math.hypot(under.vx, under.vy); const jerk = Math.hypot(under.vx - ox, under.vy - oy) / Math.max(dt, 1e-3); under.shock = damp(under.shock, under.hv + Math.min(2, jerk * .035), 9, dt); under.calm = under.hv < .9;
@@ -398,7 +404,7 @@
     bumps(dt * t0); for (const o of under.list.slice()) o.step(T, dt * t0); crowd();
     if (under.hv > .8 && r01() < .5) under.bub.puff(under.hook.position.x, under.hook.position.y + .1, 0, 1, .12, .018, 1.3); if (under.zone < 5 && r01() < .06) under.bub.puff(under.cam.position.x + (r01() * 2 - 1) * under.vw, under.cam.position.y - under.vh * .9, -1.5 + r01(), 3, .2, .04, 3);
     if (under.sleeper && under.sleeper.parent.visible) { const q = Math.sin(T * .9); under.sleeper.scale.set(1 + .02 * q, 1 + .03 * q, 1 + .1 * q); if (q > .55 && r01() < .5) for (const s of [1, -1]) under.bub.puff(s * .34, under.sleeper.position.y - .5, -2.2, 1, .3, .06, 2.4); LC.breath = q; }
-    if (under.him && chunks[NW] && chunks[NW].visible) { const p = under.him; p.step(T); p.look(-.4, .3); under.line2.mesh.visible = !!under.linked; if (under.linked) { const a = under.himTip, h = under.hook.position; under.line2.set((t) => [lerp(a.x, h.x, t), lerp(a.y, h.y + .3, t) + .5 * Math.sin(t * Math.PI), lerp(a.z, 0, t)], () => .009); } } else under.line2.mesh.visible = false;
+    if (under.him && chunks[NW] && chunks[NW].visible) { const p = under.him; under.perch.set((p.pose === 'wave' ? .5 : .16) + .05 * Math.sin(T * 1.15), .12); p.step(T); p.look(-.4, .3); under.line2.mesh.visible = !!under.linked; if (under.linked) { const a = under.himTip, h = under.hook.position; under.line2.set((t) => [lerp(a.x, h.x, t), lerp(a.y, h.y + .3, t) + .5 * Math.sin(t * Math.PI), lerp(a.z, 0, t)], () => .009); } } else under.line2.mesh.visible = false;
     const H = under.hatch.userData; H.li.rotation.x = damp(H.li.rotation.x, under.passed ? -1.9 : under.knock ? -.05 * Math.abs(Math.sin(T * 19)) : 0, 6, dt); H.lt.visible = !!under.passed || under.knock || under.atHatch; H.bm.visible = !!under.passed && H.li.rotation.x < -.6 && under.cam.position.y > BOT - 1; under.hatch.visible = under.cam.position.y < BOT + 12 && under.cam.position.y > BOT - 1;
     under.bub.step(dt); under.dust.step(dt); stepSpecks(T); LC.needShadow = true;
   };
