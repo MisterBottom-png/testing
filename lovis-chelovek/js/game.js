@@ -91,8 +91,9 @@
   }
   /* пальцем за букву */
   G.pickLetter = function (nx, ny) { const q = G.ray(nx, ny, -5.9); let best = null, bd = 1; for (const o of G.titleG.userData.L) { if (!o.userData.line) continue; const D = o.userData, k = o.scale.x, dx = (q.x - o.position.x) / Math.max(.3, D.hw * k + .12), dy = (q.y - o.position.y) / (.62 * k), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = o; } } if (!best) return null; const D = best.userData; return { o: best, x: q.x - D.x, y: q.y - D.y, r: clamp((q.y - best.position.y - D.top * best.scale.x) / best.scale.x, -1, 0), t: 0 }; };
+  G.titleUi = (saved) => ui.title(true, saved, () => { snd.init(); snd.play('tap'); G.begin(); }, () => ui.paper({ title: 'Всё сначала?', text: 'Улов, деньги и все знакомые уплывут.' + (LC.cloud.on ? ' На всех твоих устройствах.' : ''), acts: [['Не надо', 'yellow', 0], ['Начать заново', 'red', 1]] }).then((v) => { if (!v) return; LC.wipe(); G.awayInfo = null; G.dress(); ui.sync(); G.titleUi(false); }));
   G.toTitle = function (saved) {
-    G.mode = 'title'; G.set('pier'); pier.lookAt({ yaw: 0, pitch: .06 }, 99); pier.look.free = false; G.buildTitle(); ui.title(true, saved, () => { snd.init(); snd.play('tap'); G.begin(); }, () => ui.paper({ title: 'Всё сначала?', text: 'Улов, деньги и все знакомые уплывут.', acts: [['Не надо', 'yellow', 0], ['Начать заново', 'red', 1]] }).then((v) => { if (!v) return; LC.wipe(); G.dress(); ui.sync(); ui.title(true, false, () => { snd.init(); G.begin(); }); }));
+    G.mode = 'title'; G.set('pier'); pier.lookAt({ yaw: 0, pitch: .06 }, 99); pier.look.free = false; G.buildTitle(); G.titleUi(saved);
     const Q = LC.Q; LC.Q = .85; const p = G.dang = new LC.Person({ sp: pick(['plankton', 'dachnik', 'student', 'courier']), seed: 1 + LC.rnd.int(0, 9999), v: '', k: 1 }); LC.Q = Q; p.k *= .92; p.mesh.scale.setScalar(p.k); p.setPose('dangle', .35); pier.scene.add(p.root); p.mesh.castShadow = true; rig(p); G.dh = new LC.Hang(p, { line: .52, face: faceOf(p) }); G.dh.at.copy(pier.rod.tip); G.dh.at.y -= .52; G.dh.reset(); G.kick = 2.5;
   };
   G.begin = async function () {

@@ -192,7 +192,7 @@
   };
 
   /* ------------------------------ ЗАСТАВКА ------------------------------ */
-  ui.title = function (on, saved, go, wipe) { if (ui.tl) { ui.tl.remove(); ui.tl = null; } if (!on) return; ui.tl = h('div#title', null, h('p', null, R().pick(T.title)), h('button.btn.clay.go.red', { on: go }, h('span.head', null, saved ? 'Рыбачить дальше' : 'Рыбачить')), saved ? h('button.link', { on: wipe }, 'Начать заново') : h('div', { css: 'height:10px' })); ui.root.append(ui.tl); };
+  ui.title = function (on, saved, go, wipe) { if (ui.tl) { ui.tl.remove(); ui.tl = null; } if (!on) return; ui.tl = h('div#title', null, h('p', null, R().pick(T.title)), h('button.btn.clay.go.red', { on: go }, h('span.head', null, saved ? 'Рыбачить дальше' : 'Рыбачить')), h('div.links', null, saved ? h('button.link', { on: wipe }, 'Начать заново') : null, h('claude-share', { hidden: true }, h('button.link', null, 'Позвать друзей')))); if (!saved) ui.tl.lastChild.classList.add('lone'); ui.root.append(ui.tl); };
   /* маленькая кнопка-ответ над доком: телефон, шёпот снизу, крючок с неба */
   ui.act = function (list, low) { if (ui.ac) { ui.ac.remove(); ui.ac = null; } if (!list) return; ui.ac = h('div#up', { css: 'bottom:calc(' + (low ? 34 : 200) + 'px + var(--b))' }, list.map(([t, c, f]) => btn(t, c, f))); ui.root.append(ui.ac); };
 })();

@@ -316,7 +316,7 @@
 
     boss: {
       zone: 1, rar: 1, price: 46, kg: [110, 180], pull: 1.25, bait: ['money', 'coffee'], size: .74, swim: 'frog', tilt: 1, v: 1.2, hunts: 'plankton',
-      look: (r) => mk(r, { hair: 'comb', hairC: r.pick(['#4b3324', '#8a8580']), top: '#f1ece0', sleeveC: '#2f3550', cuff: '#f1ece0', bottom: '#2a2f42', collar: 1, fat: r.range(1.85, 2.25), leg: .86, hs: 1.12, chin2: 1, jaw: .5, blush: 1, nose: 'big', noseR: .7, brow: 1.7, smile: -.9, teeth: 8, shoe: 'polish', acc: [['tie', { c: '#b3202a', len: .9 }], ['coat', { c: '#2f3550', hem: .5, gap: .95 }], ['belt', {}], ['hand', { t: 'mug', s: -1, c: '#b3202a' }]] })
+      look: (r) => mk(r, { hair: 'comb', hairC: r.pick(['#4b3324', '#8a8580']), top: '#f1ece0', sleeveC: '#2f3550', cuff: '#f1ece0', bottom: '#2a2f42', collar: 1, fat: r.range(1.85, 2.25), leg: .86, hs: 1.12, chin2: 1, jaw: .5, blush: 1, nose: 'big', noseR: .7, brow: 1.7, smile: -.9, teeth: 8, shoe: 'polish', acc: [['tie', { c: '#b3202a', len: .76 }], ['coat', { c: '#2f3550', hem: .5, gap: .95 }], ['belt', {}], ['hand', { t: 'mug', s: -1, c: '#b3202a' }]] })
     },
     buh: {
       zone: 1, rar: 0, price: 28, kg: [55, 85], pull: .8, bait: ['money', 'stamp'], size: .56, swim: 'frog', tilt: 1, v: .8,

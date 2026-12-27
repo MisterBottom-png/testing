@@ -51,7 +51,7 @@
     (sc, r, L) => { sofa(sc, -2.4, .1, -2.0, '#a3444a'); tv(sc, 1.5, .1, -2.3, 1.15); flamp(sc, -4.2, .1, -2.4); LC.PROPS.weed(sc, 4.2, .1, -2.2, r); LC.PROPS.weed(sc, 3.7, .1, -2.5, r); LC.PROPS.cooler(sc, 3.0, .1, -2.4, r); sc.add(S.ball(22, 6), { at: [-1, .1, -1.3], scale: [2.6, .05, .9], color: (x, y, z) => LC.rgb(Math.floor(Math.hypot((x + 1) / 2.6, (z + 1.3) / .9) * 5) % 2 ? '#c9a23a' : '#7a3a5a') }); void L; return [{ x: -3.05, y: .74, z: -1.85, p: 'sit', w: .55 }, { x: -2.4, y: .74, z: -1.85, p: 'sit', w: .6 }, { x: -1.75, y: .74, z: -1.85, p: 'sit', w: .65 }, { x: -.2, y: .12, z: -1.3, p: 'sit', w: .9 }, { x: .6, y: 0, z: -1.0, p: 'dance' }, { x: 3.4, y: 0, z: -1.2, p: 'idle' }]; },
     (sc, r, L) => {
       const f2 = 3.7, wall = (x0, x1, y0, y1, a, b, k) => sc.add(S.box(x1 - x0, y1 - y0, .14, .04, 6), { at: [(x0 + x1) / 2, (y0 + y1) / 2, -L.D + .12], color: (x, y) => LC.rgb(Math.floor((k ? x + y : x) * 2.2 + 99) % 2 ? a : b), lump: .015 }); wall(-6.4, -.1, .1, f2, '#d9b98a', '#cda877'); wall(.1, 6.4, .1, f2, '#8fb8b4', '#7fa8a6', 1); wall(-6.4, -2.1, f2 + .1, 7, '#c99aa8', '#bb8b9a'); wall(-1.9, 6.4, f2 + .1, 7, '#a9b87a', '#9aaa6c');
-      box(sc, 0, f2, -1.75, 13, .2, 2.8, '#8a6440'); box(sc, 0, f2 / 2, -2.0, .2, f2, 2.3, '#e0d3b4'); box(sc, -2, f2 + 1.75, -2.0, .2, 3.3, 2.3, '#e0d3b4'); sofa(sc, -4.0, .1, -2.2, '#3f7f88'); tv(sc, -1.2, .1, -2.4, 1); flamp(sc, -6, .1, -2.5);
+      box(sc, 0, f2, -2.15, 13, .2, 2.2, '#8a6440'); box(sc, 0, f2 / 2, -2.0, .2, f2, 2.3, '#e0d3b4'); box(sc, -2, f2 + 1.75, -2.0, .2, 3.3, 2.3, '#e0d3b4'); sofa(sc, -4.0, .1, -2.2, '#3f7f88'); tv(sc, -1.2, .1, -2.4, 1); flamp(sc, -6, .1, -2.5);
       sc.add(S.lathe([[0, 0], [.7, .02], [.86, .5], [.94, .52], [.8, .1], [0, .12]], 20), { at: [2.0, .12, -2.0], scale: [1.35, 1.2, .85], color: '#f0ece2', gloss: .6 }); tube(sc, [[3.3, .1, -2.4], [3.3, 2.5, -2.4], [2.9, 2.62, -2.2]], .04, '#c9ccd0', { gloss: .6 }); box(sc, 5.2, .75, -2.4, 1.7, 1.4, .8, '#dfe2d8'); for (const s of [-.4, .4]) ball(sc, 5.2 + s, 1.48, -2.3, .26, .04, .24, '#33302c'); ball(sc, 4.8, 1.68, -2.3, .26, .2, .26, '#c23a32', { gloss: .5 }); say(sc, 'СУП', 4.8, 1.68, -2.02, .13, '#fff2d8', .4);
       box(sc, -4.4, f2 + .5, -2.1, 2.6, .4, 1.2, '#7a5138'); box(sc, -4.4, f2 + .76, -2.1, 2.5, .2, 1.15, '#d8d0e0', { lump: .04 }); box(sc, -5.4, f2 + .95, -2.1, .5, .2, .8, '#f4efe2'); box(sc, .2, f2 + .95, -2.3, 1.7, .1, .8, '#a3764a'); for (const s of [-.6, .6]) box(sc, .2 + s, f2 + .5, -2.3, .12, .8, .6, '#8a6440'); box(sc, .2, f2 + 1.35, -2.5, .8, .6, .08, '#2a2e34'); box(sc, .2, f2 + 1.35, -2.45, .7, .5, .03, '#8fdcff', { glow: .8, lump: 0 }); for (let i = 0; i < 8; i++) box(sc, 4.9, .3 + i * .45, -.9, .8, .09, .1, '#c9a23a'); for (const s of [-.4, .4]) tube(sc, [[4.9 + s, .1, -.9], [4.9 + s, f2 + .7, -.9]], .05, '#c9a23a', { segs: 2 }); say(sc, 'ТИХИЙ ЧАС', -4.3, 6.3, -L.D + .24, .32, '#7a3a5a', 3.4); LC.PROPS.clock(sc, 3.4, 5.9, -L.D + .3, r); LC.PROPS.weed(sc, 6, f2 + .1, -2.4, r);
       return [{ x: -4.65, y: .74, z: -2.05, p: 'sit', w: .5 }, { x: -4.0, y: .74, z: -2.05, p: 'sit', w: .55 }, { x: -3.35, y: .74, z: -2.05, p: 'sit', w: .6 }, { x: 1.75, y: .5, z: -1.9, p: 'sit', w: .2 }, { x: 2.4, y: .5, z: -1.9, p: 'sit', w: -.3 }, { x: 5.1, y: 0.1, z: -1.5, p: 'idle' }, { x: -4.6, y: f2 + .84, z: -1.8, p: 'sit', w: .1 }, { x: -3.6, y: f2 + .84, z: -1.8, p: 'sit', w: -.1 }, { x: .2, y: f2 + .1, z: -1.5, p: 'idle', back: 1 }, { x: 2.6, y: f2 + .1, z: -1.4, p: 'dance' }, { x: 4, y: f2 + .1, z: -1.2, p: 'dance' }, { x: -1.0, y: f2 + .1, z: -1.2, p: 'stand' }];
@@ -69,10 +69,10 @@
     /* внутри */
     const sc = new LC.Sculpt(410 + lv, { lump: .01 }), sand = LC.marble('#d8b87e', '#b98f57', 2.2);
     if (L.jar) { sc.add(S.lathe([[0, 0], [1.95, .02], [2.0, .14], [1.2, .2], [0, .16]], 26), { at: [0, 0, -1.8], scale: [1, 1, .9], color: sand, lump: .04 }); } else { sc.add(S.box(W - .1, .3, D - .1, .08, 10), { at: [0, -.05, -D / 2], color: sand, lump: .06, freq: 1.4 }); sc.add(S.box(W - .1, H, .1, .03, 8), { at: [0, H / 2, -D], color: LC.marble('#2f8f94', '#1c6470', .5), lump: .03 }); for (let i = 0; i < W * 3; i++) ball(sc, r.range(-W / 2 + .2, W / 2 - .2), .12, r.range(-D + .3, -.15), r.range(.05, .14), r.range(.04, .08), r.range(.05, .12), r.pick(['#e8d8b8', '#a89a8a', '#c98a6a', '#7f9a94'])); }
-    room.spots = INSIDE[lv](sc, r, L).map((s) => Object.assign({ who: null }, s)); const m = sc.mesh(LC.mat.still, { cell: .1, ao: .7 }); m.castShadow = true; g.add(m);
+    room.spots = INSIDE[lv](sc, r, L).map((s) => Object.assign({ who: null }, s)); const m = sc.mesh(LC.mat.still, { cell: .1, ao: .7 }); m.castShadow = true; g.add(m); room.rel = LC.relief(m.geometry, -W / 2, W / 2, 0, H, (y, z) => y < .36 || z < -D + .2);
     /* рама, тумба, стена, лампа, сапог в рамке */
     const f = new LC.Sculpt(430 + lv, { lump: .012 }), wood = LC.marble('#7a4c36', '#5c3626', 2.2 / q);
-    if (L.jar) { f.add(S.lathe([[0, 0], [1.72, 0], [1.76, .1], [1.76, .42], [1.6, .5], [0, .52]], 28), { at: [0, H - .12, -1.8], scale: [1, 1, .9], color: '#c9a23a', gloss: .5 }); for (let i = 0; i < 6; i++) { const a = TAU * i / 6; ball(f, Math.cos(a) * .9, H + .41, -1.8 + Math.sin(a) * .8, .13, .03, .13, '#2a1c14'); } f.add(S.box(1.9, .84, .05, .02, 6), { at: [.1, .92, .17], color: '#efe2c2', lump: .008 }); say(f, 'ОГУРЦЫ', .1, 1.1, .22, .26, '#5f7f35', 1.5); tube(f, [[-.75, 1.05, .25], [0, 1.16, .26], [.95, 1.1, .25]], .024, '#c23a32'); say(f, 'ЛЮДИ', .1, .76, .22, .24, '#c23a32', 1.2); }
+    if (L.jar) { f.add(S.lathe([[0, 0], [1.72, 0], [1.76, .1], [1.76, .42], [1.6, .5], [0, .52]], 28), { at: [0, H - .12, -1.8], scale: [1, 1, .9], color: '#c9a23a', gloss: .5 }); for (let i = 0; i < 6; i++) { const a = TAU * i / 6; ball(f, Math.cos(a) * .9, H + .41, -1.8 + Math.sin(a) * .8, .13, .03, .13, '#2a1c14'); } /* этикетка низко: ноги прячет, лица — нет */ f.add(S.box(1.5, .62, .05, .02, 6), { at: [.1, .5, .17], color: '#efe2c2', lump: .008 }); say(f, 'ОГУРЦЫ', .1, .64, .22, .2, '#5f7f35', 1.2); tube(f, [[-.57, .6, .25], [.02, .69, .26], [.77, .64, .25]], .02, '#c23a32'); say(f, 'ЛЮДИ', .1, .37, .22, .19, '#c23a32', 1); }
     else { const t = .14 * q; for (const y of [0, H]) { box(f, 0, y - (y ? 0 : .08 * q), 0, W + t * 2, t * 1.3, t, '#33302e'); box(f, 0, y - (y ? 0 : .08 * q), -D, W + t * 2, t * 1.3, t, '#33302e'); } for (const s of [-1, 1]) { box(f, s * (W / 2 + t / 2), H / 2, 0, t, H, t, '#33302e'); box(f, s * (W / 2 + t / 2), H / 2, -D / 2, t * .5, H, D, '#24474a'); } box(f, 0, H + t * 1.4, -D * .5, W * .7, t * 1.6, D * .5, '#3f3a38'); box(f, 0, H + t * .6, -D * .5, W * .62, t * .3, D * .3, '#eafff0', { glow: 1, lump: 0 }); box(f, W * .33, .34 * q, .1 * q, 1.0 * q, .24 * q, .03 * q, '#efe2c2', { rot: [0, 0, -.04] }); say(f, 'НЕ СТУЧАТЬ', W * .33, .38 * q, .13 * q, .1 * q, '#a3262a', .85 * q, { rot: [0, 0, -.04] }); say(f, 'ОНИ ОТВЕЧАЮТ', W * .33, .28 * q, .13 * q, .06 * q, '#33302c', .85 * q, { rot: [0, 0, -.04] }); }
     const ty = L.jar ? 0 : -.18 * q; box(f, 0, ty - .12 * q, -D / 2, Math.max(W * 1.12, 2.4 * q), .24 * q, D + .9 * q, wood, { lump: .03 * q }); box(f, 0, ty - 1.3 * q, -D / 2 - .1 * q, Math.max(W * 1.05, 2.2 * q), 2.2 * q, D + .5 * q, LC.marble('#6a4130', '#4f2d20', 1.8 / q), { lump: .03 * q }); for (const s of [-1, 1]) { const w = Math.max(W * 1.05, 2.2 * q) / 2; box(f, s * w / 2, ty - 1.2 * q, .3 * q, w * .9, 1.7 * q, .06 * q, '#7f5038'); ball(f, s * .12 * q, ty - 1.1 * q, .38 * q, .06 * q, .06 * q, .06 * q, '#d9b04a', { gloss: .7 }); }
     const wz = -D - 1.5 * q, ww = Math.max(W * 2.2, 11 * q); f.add(S.box(ww, 9 * q, .3, .05, 30), { at: [0, 1.4 * q, wz], color: (x, y) => { const a = x / q * 1.6, b = Math.floor(a), u = a - b - .5; let c = LC.rgb(b % 2 ? '#6d3f4e' : '#633848'); const yy = (y / q * 1.3 + (b % 2) * .5) % 1 - .5; if (Math.hypot(u * 1.3, (yy < -.5 ? yy + 1 : yy) * 2.2) < .27) c = LC.rgb('#a3606a'); return c; }, lump: .02 * q });
@@ -110,20 +110,23 @@
       const Q = LC.Q; LC.Q = LC.lowEnd ? .4 : .5; const p = this.p = new LC.Person(rec); LC.Q = Q; this.rec = rec; this.sp = LC.species[rec.sp]; p.k *= 1.85; p.mesh.scale.setScalar(p.k); p.center(); this.h = p.height * p.k; p.mesh.castShadow = true; p.mesh.receiveShadow = true;
       const b = p.b.hips; this.hip = b && b.userData.rest && !p.built.anim ? b.userData.rest.y * p.k : this.h * .5; this.x = rr(-1, 1) * (room.L.W / 2 - .7) * (room.L.jar ? .6 : 1); this.y = room.wl + .6; this.z = -room.L.D * rr(.3, .7); this.vx = 0; this.vy = -2.4; this.st = 'drop'; this.t = 0; this.tilt = 0; this.yaw = rr(-1, 1); this.ph = rr(0, 6); this.say = rr(3, 16); this.talk = 0; this.scare = 0; this.spot = null; p.setPose('struggle'); room.scene.add(p.root); this.o = V3(); this.ov = V3(); this.rl = new LC.Spring(9, 1.2); this.tw = new LC.Spring(6, 1.1); this.fright = 0;
       /* новенький падает сверху, а кто давно живёт — уже на месте */
-      if (rec.in) { this.go(); this.x = this.gx; this.y = this.gy; this.z = this.gz; this.st = 'do'; this.vy = 0; this.t = rr(0, 5); } else rec.in = 1;
+      if (rec.in) { this.go(); this.x = this.gx; this.y = this.gy; this.z = this.gz; this.st = 'do'; this.vy = 0; this.t = rr(0, 5); this.fresh = 8; } else rec.in = 1;
     }
     get X() { return this.x + this.o.x; }
     get Y() { return this.y + this.o.y; }
+    get Z() { return this.z + this.o.z; }
     /* толкнули: отлетает, крутится в воде и медленно плывёт обратно. Кто сидит — только качнётся */
     push(x, y, w) { const v = this.ov; v.x += x; v.y += y; const l = Math.hypot(v.x, v.y); if (l > 3.4) v.multiplyScalar(3.4 / l); this.rl.kick(w || 0); this.tw.kick((w || 0) * .8); if (l > .9) this.fright = Math.max(this.fright, .5); return this; }
     drift(dt) {
-      const o = this.o, v = this.ov, k = this.st === 'do' && this.to && this.to.y !== null && !this.to.glass ? 30 : 2.4, n = 3, h = dt / n; this.fright -= dt; for (let i = 0; i < n; i++) { v.x += (-k * o.x - 1.7 * v.x) * h; v.y += (-k * o.y - 1.7 * v.y) * h; o.addScaledVector(v, h); }
+      const o = this.o, v = this.ov, k = this.st === 'do' && this.to && this.to.y !== null && !this.to.glass ? 30 : 2.4, n = 3, h = dt / n; this.fright -= dt; for (let i = 0; i < n; i++) { v.x += (-k * o.x - 1.7 * v.x) * h; v.y += (-k * o.y - 1.7 * v.y) * h; o.addScaledVector(v, h); } v.z = 0; o.z *= 1 - Math.min(1, 1.6 * dt);
+      /* вытолкнули — тут и обживаемся, а не лезем обратно в толпу */
+      if (this.st === 'do' && !this.spot && this.to && !this.to.glass) { const q = .12; this.gx += o.x * q; this.x += o.x * q; o.x -= o.x * q; this.gz += o.z * q; this.z += o.z * q; o.z -= o.z * q; if (this.to.y === null) { this.gy += o.y * q; this.y += o.y * q; o.y -= o.y * q; } }
       const X = room.L.jar ? 1.25 : room.L.W / 2 - .35, a = this.h * .3, lim = (q, lo, hi) => { if (this[q] + o[q] < lo) { o[q] = lo - this[q]; v[q] = Math.abs(v[q]) * .5; } else if (this[q] + o[q] > hi) { o[q] = hi - this[q]; v[q] = -Math.abs(v[q]) * .5; } }; if (this.st !== 'drop') { lim('x', -X, X); lim('y', a, room.wl - a); } this.rl.step(dt); this.tw.step(dt);
     }
     free() { if (this.spot) { this.spot.who = null; this.spot = null; } }
     go() {
       this.free(); this.t = 0; const L = room.L, m = this.h * .5, X = L.jar ? 1.15 : L.W / 2 - .5, r = rnd(); let s = null;
-      if (this.sp.long || this.p.built.anim) { s = { x: rr(-X, X) * .8, y: rnd() < .5 ? .1 : null, z: -L.D * .5, p: 'idle' }; } else if (r < .45) { const F = room.spots.filter((q) => !q.who); if (F.length) { s = pick(F); s.who = this; this.spot = s; } }
+      if (this.sp.long || this.p.built.anim) { s = { x: rr(-X, X) * .8, y: rnd() < .5 ? .1 : null, z: -L.D * .5, p: 'idle' }; } else if (r < .45) { const w = this.p.wide(), F = room.spots.filter((q) => !q.who && room.spots.every((e) => !e.who || Math.abs(e.y - q.y) > 1 || Math.hypot(e.x - q.x, e.z - q.z) > (e.who.p.wide() + w) * .98)); if (F.length) { s = pick(F); s.who = this; this.spot = s; } }
       if (!s && r < .66) s = { x: rr(-X, X), y: rnd() < .5 ? .1 : null, z: L.jar ? -.55 : -.36, p: pick(['glass', 'knock', 'wave', 'glass']), glass: 1 };
       if (!s) s = { x: rr(-X, X), y: null, z: -L.D * rr(.25, .75), p: 'float' };
       const Y = () => (s.y === null ? rr(m + .4, Math.max(m + .5, room.wl - m - .25)) : s.p === 'sit' ? s.y - this.hip + m + .1 * this.p.k : s.y + m); let ty = Y();
@@ -137,14 +140,14 @@
       else if (this.st === 'swim') {
         const dx = this.gx - this.x, dy = this.gy - this.y, d = Math.hypot(dx, dy), v = (this.scare > 0 ? 3 : .7 + sp.v * .4) * Math.min(1, d / .4); this.vx = lerp(this.vx, dx / (d || 1) * v, .3); this.vy = lerp(this.vy, dy / (d || 1) * v, .3); this.x += this.vx * dt; this.y += this.vy * dt; this.z += (this.gz - this.z) * Math.min(1, dt * 1.4);
         const t = sp.tilt; want = d < .8 ? 0 : t === 2 ? 0 : t < 0 ? -1.2 : t * 1.1; if (d > .5) tw = Math.atan2(this.vx, .3) * (t < 0 ? -1 : 1); p.setPose(d < .5 ? 'float' : sp.swim); if (d < .09 || this.t > 14) { this.st = 'do'; this.t = 0; }
-      } else if (this.st === 'do') { this.x += (this.gx - this.x) * .3; this.y += (this.gy - this.y) * .3; this.z += (this.gz - this.z) * .3; tw = this.to.back ? 2.7 : (this.to.w || 0) * 1.3 + (this.to.glass ? 0 : .15 * Math.sin(T * .3 + this.ph)); p.setPose(this.to.p); if (this.t > this.left) this.go(); }
+      } else if (this.st === 'do') { const near = (q) => clamp(q * .3, -.14, .14); this.x += near(this.gx - this.x); this.y += near(this.gy - this.y); this.z += near(this.gz - this.z); tw = this.to.back ? 2.7 : (this.to.w || 0) * 1.3 + (this.to.glass ? 0 : .15 * Math.sin(T * .3 + this.ph)); p.setPose(this.to.p); if (this.t > this.left) this.go(); }
       else if (this.st === 'eat' && !room.food) this.go(); /* крошки кончились */
       else if (this.st === 'eat') { const q = room.food, dx = q.x + Math.sin(this.ph * 9) * Math.min(1.1 + room.folk.length * .05, room.L.jar ? .8 : 2.4) - this.x, dy = q.y + Math.cos(this.ph * 7) * .8 - this.y; this.x += clamp(dx, -2.2, 2.2) * dt * 1.6; this.y += clamp(dy, -2, 2) * dt * 1.6; this.z += (-room.L.D * .45 - this.z) * .1; tw = dx > 0 ? .8 : -.8; p.setPose(Math.abs(dx) > .5 ? 'crawl' : 'float'); want = Math.abs(dx) > .5 && sp.tilt > 0 ? .7 : 0; this.talk = .2; if (this.t > 5 + this.ph * .3) this.go(); }
       else if (this.st === 'stare') { this.x += (this.gx - this.x) * .16; this.y += (this.gy - this.y) * .16; this.z += (this.gz - this.z) * .16; tw = Math.atan2(room.cam.position.x - this.x, room.cam.position.z - this.z); p.setPose('stand'); a = .2; }
       if (room.pick === this) { tw = Math.atan2(room.cam.position.x - this.x, room.cam.position.z - this.z); if (!this.spot) want = 0; }
       if (this.fright > 0 && this.st !== 'stare') p.setPose('struggle'); this.y = clamp(this.y, this.h * .3, this.st === 'drop' ? 99 : room.wl - this.h * .3); this.drift(dt); this.yaw += LC.angDiff(this.yaw, tw) * a; this.tilt += (want - this.tilt) * .25; p.talk = this.talk > 0 ? 1 : 0; p.scare = this.scare > 0 || this.fright > 0 || this.st === 'drop' ? 1 : 0;
       const see = room.pick === this || this.st === 'stare' || this.to && this.to.glass; p.look(see ? 0 : .7 * Math.sin(T * .37 + this.ph), 0);
-      const fl = this.st === 'do' && this.to.y !== null ? 0 : .04 * Math.sin(T * 1.4 + this.ph); p.root.position.set(this.X, this.Y + fl, this.z); p.root.rotation.set(0, this.yaw + this.tw.x, 0); p.tilt.rotation.set(this.tilt, 0, (sp.tilt === 2 && this.st === 'swim' ? Math.PI : .03 * Math.sin(T + this.ph)) + this.rl.x); p.step(T);
+      const fl = this.st === 'do' && this.to.y !== null ? 0 : .04 * Math.sin(T * 1.4 + this.ph); p.root.position.set(this.X, this.Y + fl, this.Z); p.root.rotation.set(0, this.yaw + this.tw.x, 0); p.tilt.rotation.set(this.tilt, 0, (sp.tilt === 2 && this.st === 'swim' ? Math.PI : .03 * Math.sin(T + this.ph)) + this.rl.x); p.step(T);
       if (this.say < 0 && !room.stare && !room.pick) { this.say = rr(9, 26); if (Math.abs(this.x - room.x) < room.vw * .85 && room.quiet <= 0) { room.quiet = 2.6; const L = LC.TXT.own(this.rec, 'live'); if (L && L.length) this.speak(pick(L)); } }
     }
     speak(t) { this.talk = Math.min(1.8, .4 + t.length * .045); LC.emit('live', this, t); }
@@ -169,20 +172,40 @@
   /* провёл пальцем — закрутил воду, а с ней и жильцов */
   room.stir = function (nx, ny, dx, dy) {
     if (room.stare) return; const c = room.cam, f = Math.tan(c.fov * Math.PI / 360); let hit = 0;
-    for (const g of room.folk) { v3.set(g.X, g.Y, g.z).project(c); const T = 1 / ((c.position.z - g.z) * f), qx = (v3.x - nx) * c.aspect, qy = v3.y - ny, d = Math.hypot(qx, qy) / Math.max(.1, g.h * .7 * T); if (d > 1.3) continue; const k = (1.3 - d) * 3.4 / T; g.push(dx * c.aspect * k, dy * k, (dx * c.aspect * qy - dy * qx) * T * k * 5); hit = Math.max(hit, Math.hypot(dx * c.aspect, dy) * k); if (rnd() < .12) room.bub.puff(g.X, g.Y, g.z, 2, .3, .04, 1); }
+    for (const g of room.folk) { v3.set(g.X, g.Y, g.Z).project(c); const T = 1 / ((c.position.z - g.Z) * f), qx = (v3.x - nx) * c.aspect, qy = v3.y - ny, d = Math.hypot(qx, qy) / Math.max(.1, g.h * .7 * T); if (d > 1.3) continue; const k = (1.3 - d) * 3.4 / T; g.push(dx * c.aspect * k, dy * k, (dx * c.aspect * qy - dy * qx) * T * k * 5); hit = Math.max(hit, Math.hypot(dx * c.aspect, dy) * k); if (rnd() < .12) room.bub.puff(g.X, g.Y, g.Z, 2, .3, .04, 1); }
     if (hit > .35 && (room.st = room.st || 0) < LC.time.t) { room.st = LC.time.t + .35; LC.emit('sfx', 'splish'); }
   };
-  /* стукаются друг о друга */
-  function bumps() {
-    const F = room.folk; if (room.stare) return; for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
-      const a = F[i], b = F[j]; if (a.sp.long || b.sp.long || a.st === 'drop' || b.st === 'drop' || Math.abs(a.z - b.z) > .5) continue; const dx = b.X - a.X, dy = b.Y - a.Y, R = (a.p.wide() + b.p.wide()) * .9, d = Math.hypot(dx, dy * .55) || .01; if (d >= R) continue; const x = dx / d, y = dy * .55 / d, s = (R - d) / R * .5, v = Math.max(0, (a.ov.x - b.ov.x) * x + (a.ov.y - b.ov.y) * y) * .7; a.ov.x -= x * (s + v); a.ov.y -= y * (s + v); b.ov.x += x * (s + v); b.ov.y += y * (s + v); if (v > .5) { a.rl.kick(-v * 2); b.rl.kick(v * 2); a.fright = b.fright = .4; if ((room.bt || 0) < LC.time.t) { room.bt = LC.time.t + .2; LC.emit('sfx', 'bonk'); } }
+  /* теснота: друг сквозь друга, сквозь мебель и сквозь стекло никто не проходит */
+  const N = V3(), move = (g, x, y, z) => { g.dx += x; g.dy += y; g.dz += z; LC.shove(g.B, x, y, z); };
+  function walls(g) {
+    const L = room.L, seat = g.home; let dz = 0, zmax = 0, dy = 0, px = 0, pz = 0;
+    for (const s of g.B) {
+      if (L.jar) { const q = Math.hypot(s.x, (s.z + 1.8) / .96), R = 1.93 - s.r; if (q > R && q > .01) { const k = (R - q) / q; if (Math.abs(s.x * k) > Math.abs(px)) px = s.x * k; if (Math.abs((s.z + 1.8) * k) > Math.abs(pz)) pz = (s.z + 1.8) * k; } }
+      else { const X = L.W / 2 - .06 - s.r; if (s.x > X && X - s.x < px) px = X - s.x; if (s.x < -X && -X - s.x > px) px = -X - s.x; const over = s.z + s.r + .05; if (over > zmax && !/^hand/.test(s.name)) zmax = over; if (s.z - s.r < -L.D + .1) dz = Math.max(dz, -L.D + .1 - s.z + s.r); }
+      if (!seat && room.rel) { let f = room.rel.front(s.x, s.y, s.r * .9); if (g.st === 'swim' || g.st === 'eat') f = Math.max(f, room.rel.front(s.x + g.vx * .6, s.y + g.vy * .6, s.r * .9)); if (f > s.z) dz = Math.max(dz, f - s.z); } if (!seat && s.y - s.r < .05) dy = Math.max(dy, .05 - s.y + s.r); else if (s.y + s.r > L.H - .12) dy = Math.min(dy, L.H - .12 - s.y - s.r);
     }
+    if (zmax > 0) dz = -zmax; if (px || dy || dz || pz) move(g, px, dy, dz + pz);
+  }
+  function crowd() {
+    const F = room.folk, n = F.length; let loud = 0;
+    for (const g of F) { g.p.root.updateMatrixWorld(true); g.B = LC.blobs(g.p); g.dx = g.dy = g.dz = 0; g.home = !!g.spot && (g.st === 'do' || Math.hypot(g.gx - g.x, g.gy - g.y) < .9); g.hard = g.home && g.st === 'do' && g.to.y !== null; }
+    for (let it = 0; it < 4; it++) {
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const a = F[i], b = F[j]; if (Math.hypot(b.X - a.X, b.Y - a.Y) > (a.h + b.h) * (a.sp.long || b.sp.long ? 1.2 : .72)) continue; const D = LC.apart(a.B, b.B, N); if (!D) continue;
+        /* оба сидят рядом — чуть отодвигаются вдоль лавки */
+        if (a.hard && b.hard) { const s = (b.X >= a.X ? 1 : -1) * D * .4; if (Math.abs(a.o.x + a.dx - s) < .2) move(a, -s, 0, 0); if (Math.abs(b.o.x + b.dx + s) < .2) move(b, s, 0, 0); continue; } const ka = a.hard ? 0 : b.hard ? 1 : .5, kb = 1 - ka, q = D * .75;
+        move(a, -N.x * q * ka, -N.y * q * ka, -N.z * q * ka); move(b, N.x * q * kb, N.y * q * kb, N.z * q * kb); if (it) continue; const v = (a.ov.x - b.ov.x) * N.x + (a.ov.y - b.ov.y) * N.y; if (v > 0) { a.ov.x -= N.x * v * ka; a.ov.y -= N.y * v * ka; b.ov.x += N.x * v * kb; b.ov.y += N.y * v * kb; if (v > .6) { a.rl.kick(-v * 2); b.rl.kick(v * 2); a.fright = b.fright = .4; loud = 1; } }
+      }
+      for (const g of F) if (g.st !== 'drop') walls(g);
+    }
+    for (const g of F) { g.fresh--; if (!g.dx && !g.dy && !g.dz) continue; const l = Math.hypot(g.dx, g.dy, g.dz), k = l > .17 && !(g.fresh > 0) ? .17 / l : 1; g.o.x += g.dx * k; g.o.y += g.dy * k; g.o.z += g.dz * k; const r = g.p.root; r.position.x += g.dx * k; r.position.y += g.dy * k; r.position.z += g.dz * k; }
+    if (loud && (room.bt || 0) < LC.time.t) { room.bt = LC.time.t + .2; LC.emit('sfx', 'bonk'); }
   }
 
   /* палец на экране (−1..1): кого тронули */
   room.tap = function (nx, ny) {
     room.idle = 0; if (room.stare) { room.wake(); return null; } let best = null, bd = 1; const a = room.cam.aspect;
-    for (const g of room.folk) { v3.set(g.X, g.Y, g.z).project(room.cam); const T = 1 / ((room.cam.position.z - g.z) * Math.tan(room.cam.fov * Math.PI / 360)), dx = (v3.x - nx) / Math.max(.09, g.h * .34 * T / a * (g.sp.long ? 2.4 : 1)), dy = (v3.y - ny) / Math.max(.08, g.h * .6 * T), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = g; } }
+    for (const g of room.folk) { v3.set(g.X, g.Y, g.Z).project(room.cam); const T = 1 / ((room.cam.position.z - g.Z) * Math.tan(room.cam.fov * Math.PI / 360)), dx = (v3.x - nx) / Math.max(.09, g.h * .34 * T / a * (g.sp.long ? 2.4 : 1)), dy = (v3.y - ny) / Math.max(.08, g.h * .6 * T), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = g; } }
     if (best) { room.pick = best; best.t = 0; best.push(rr(-.25, .25), .35, rr(-1.4, 1.4)); return best; }
     /* постучал по стеклу */
     const x = room.cam.position.x + nx * room.vw; for (const g of room.folk) if (Math.abs(g.X - x) < 2.2) { g.scare = 1; g.push(clamp((g.X - x) * 1.2, -1.1, 1.1), rr(-.2, .5), rr(-1.6, 1.6)); if (rnd() < .6) g.go(); } return null;
@@ -192,14 +215,14 @@
   room.update = function (dt) {
     const c = room.cam, T = LC.time.t, L = room.L; room.idle += dt; room.quiet -= dt; if (room.queue.length && (room.qt = (room.qt || 0) - dt) < 0) { room.qt = LC.lowEnd ? .22 : .13; room.one(); }
     room.x = damp(room.x, room.tx, 7, dt); let x = room.x, y = room.cy, D = room.D; const g = room.pick; room.zoom = damp(room.zoom, g ? 1 : 0, 4.5, dt);
-    if (g) { room.zx = g.X; room.zy = g.Y; room.zz = g.z; room.zh = g.h; } if (room.zoom > .01 && room.zh) { const p = c.aspect < 1, low = !p && LC.game.h < 480, d = (room.zh * (p ? 1.35 : low ? 1.2 : 1.05)) / Math.tan(c.fov * Math.PI / 360) + room.zz; x = lerp(x, room.zx + (p ? 0 : room.zh * .75), room.zoom); y = lerp(y, room.zy + room.zh * (p ? -.36 : low ? .1 : -.05), room.zoom); D = lerp(D, Math.max(.7, d), room.zoom); }
+    if (g) { room.zx = g.X; room.zy = g.Y; room.zz = g.Z; room.zh = g.h; } if (room.zoom > .01 && room.zh) { const p = c.aspect < 1, low = !p && LC.game.h < 480, d = (room.zh * (p ? 1.35 : low ? 1.2 : 1.05)) / Math.tan(c.fov * Math.PI / 360) + room.zz; x = lerp(x, room.zx + (p ? 0 : room.zh * .75), room.zoom); y = lerp(y, room.zy + room.zh * (p ? -.36 : low ? .1 : -.05), room.zoom); D = lerp(D, Math.max(.7, d), room.zoom); }
     c.position.set(x + Math.sin(T * .5) * .02, y + Math.sin(T * .8) * .02, D); c.rotation.set(.004 * Math.sin(T * .7), .006 * Math.sin(T * .4), .004 * Math.sin(T * .43));
     /* отражение едет вместе с тобой, но чуть отстаёт */
     const k = room.me.userData.k || 1; room.me.position.set(damp(room.me.position.x, x * .5 + (c.aspect < 1 ? 0 : -room.vw * .28), 3, dt), y - k * (c.aspect < 1 ? .5 : .8), .06); room.glassMat.opacity = (room.night ? .22 : .13) * (1 - room.zoom); room.me.visible = room.glassMat.opacity > .01;
     if (!room.stare && room.night && room.idle > 9 && !g && room.folk.length > 1 && !room.queue.length) room.look(); void L;
   };
   room.step = function () {
-    const T = LC.time.sm, dt = 1 / LC.time.fps, U = LC.U; U.uSm.value = T; U.uBoil.value = Math.floor(T * 6) * .37; bumps(); for (const g of room.folk) g.step(T, dt);
+    const T = LC.time.sm, dt = 1 / LC.time.fps, U = LC.U; U.uSm.value = T; U.uBoil.value = Math.floor(T * 6) * .37; for (const g of room.folk) g.step(T, dt); crowd();
     /* улыбается, если долго стоять */
     const sm = room.idle > 14 && Math.sin(T * .35) > -.2; if (sm !== room.sm) { room.sm = sm; room.faces[0].root.visible = !sm; room.faces[1].root.visible = sm; } const f = room.faces[sm ? 1 : 0]; f.gx = sm ? [0, 0] : [.3 * Math.sin(T * .5), .3 * Math.sin(T * .5 + .4)]; f.gy = [0, 0]; f.step(T);
     if (rnd() < .3) { const x = pick([-.3, .34]) * room.L.W * (room.L.jar ? .4 : 1); room.bub.puff(x, .3, -room.L.D * .8, 2, .3, .04, 3); } room.bub.step(dt); room.crumb.step(dt); LC.needShadow = true;

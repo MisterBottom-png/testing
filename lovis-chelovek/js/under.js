@@ -68,7 +68,7 @@
     /* по бокам, подальше: силуэты, чтобы было куда всматриваться */
     if (n === NW - 1) floor(sc, r);
     if (n === NW) otherPier(sc, r, g);
-    const m = sc.mesh(LC.mat.big2 || (LC.mat.big2 = LC.clayMaterial({ boil: 0, tex: .62, bump: .95 })), { cell: .16, ao: .7 }); m.castShadow = false; m.receiveShadow = true; g.add(m);
+    const m = sc.mesh(LC.mat.big2 || (LC.mat.big2 = LC.clayMaterial({ boil: 0, tex: .62, bump: .95 })), { cell: .16, ao: .7 }); m.castShadow = false; m.receiveShadow = true; g.add(m); g.rel = LC.relief(m.geometry, -9, 9, y0 - .7, y1 + .7);
     if (zi === 3 && half) sleeper(g, y0 + 4.4);
     g.visible = false; under.scene.add(g); chunks[n] = g; return g;
   }
@@ -220,7 +220,7 @@
         if (!this.goal || (this.gt -= dt) < 0) { const L = under.lead(this); this.goal = L || [clamp(under.cam.position.x + (r01() * 2 - 1) * under.rx, -6.4, 6.4), clamp(this.y + (r01() * 2.4 - 1.2), under.cam.position.y - under.vh * .95, under.cam.position.y + under.vh * .9), -1.7 + r01() * 1.7]; this.gt = 2.5 + r01() * 4; this.rest = !L && r01() < .22; }
         if (sp.stare) { this.vx = this.vy = 0; this.z += (-1.3 - this.z) * .1; } else if (this.rest) { this.vx *= .8; this.vy *= .8; this.x += this.vx * dt; this.y += this.vy * dt; } else if (this.swim(this.goal[0], this.goal[1], this.goal[2], v * .62 + .1, dt) < .3) this.goal = null;
         p.setPose(this.rest && sp.tilt > 0 ? 'float' : sp.swim); p.look(this.gazeX || 0, 0);
-        if (this.muteT < 0 && under.near(this, 3.2)) this.say(pick(LC.TXT.own(this.info, 'under')), 'mumble');
+        if (this.muteT < 0 && under.near(this, 3.2)) this.say(fresh(LC.TXT.own(this.info, 'under')), 'mumble');
         const R = (this.love() ? 3.4 : 2.5) + under.up.lamp * .16 + (this.friend ? 3 : 0);
         if (open && this.cool < 0 && d < R && under.suitors() < 3 && hv < 3.2) { this.go(this.friend ? 'gift' : 'notice'); this.mark(this.friend === 'bad' ? '!' : this.friend ? 'love' : '?'); LC.emit('sfx', 'notice'); if (r01() < .55 && !this.friend) this.say(LC.TXT.by(this.love() ? 'love' : 'notice', this.info), '', true); }
       } else if (this.st === 'notice') {
@@ -230,7 +230,7 @@
         const R = .2 + this.h * .3, tx = H.x - this.side * R * (sp.tilt > 0 ? 1.1 : .95), ty = H.y - .3 - this.h * .16; if (d > 5.5) return this.flee(false);
         if (sp.stare) { /* эти двигаются, когда не видишь: рывком между кадрами */
           this.vx = this.vy = 0; if (this.t > 1.05) { this.t = 0; const k = Math.min(1, .75 / Math.max(.01, Math.hypot(tx - this.x, ty - this.y))); this.x += (tx - this.x) * k; this.y += (ty - this.y) * k; this.z += (-.12 - this.z) * k; LC.emit('sfx', 'creep'); if (k >= 1 || Math.hypot(tx - this.x, ty - this.y) < .12) this.go('sniff'); }
-        } else { if (this.x < H.x - .3) this.side = 1; else if (this.x > H.x + .3) this.side = -1; if (this.swim(tx, ty, -.08, .55 + v * .55, dt) < .17) this.go('sniff'); p.setPose(sp.swim); }
+        } else { if (this.x < H.x - .3) this.side = 1; else if (this.x > H.x + .3) this.side = -1; if (this.swim(tx, ty, -.08, .55 + v * .55, dt) < (this.jam ? .5 : .17)) this.go('sniff'); p.setPose(sp.swim); }
         p.look(sign(dx) * .6, 0); this.fear(d, calm);
       } else if (this.st === 'sniff') {
         if (busy) return this.flee(false);
@@ -274,6 +274,8 @@
   /* планктон плавает за вожаком */
   under.lead = (o) => { if (!o.boss || o.boss.dead || o.boss === o) return null; const b = o.boss; return [b.x + o.ox, b.y + o.oy, b.z + o.oz]; };
 
+  /* одну и ту же фразу двое подряд не бормочут */
+  const said = new Map(); function fresh(L) { const q = L.filter((t) => !(said.get(t) > LC.time.t)); if (!q.length) return null; const t = pick(q); said.set(t, LC.time.t + 14); return t; }
   /* кого пустить: roll(зона) возвращает запись о человеке, задаёт игра */
   under.roll = (z) => { const L = LC.speciesIds.filter((i) => LC.species[i].zone === Math.min(4, z)), sp = L[Math.floor(r01() * L.length)]; return { sp, seed: LC.newSeed(), v: '', kg: 60 }; };
   const wish = () => (LC.lowEnd ? 4 : 5) + (under.vw > 2.6 ? 2 : 0) + (under.up.feeder ? 2 : 0);
@@ -375,11 +377,24 @@
     }
   }
 
+  /* теснота: друг сквозь друга, сквозь скалы и дома никто не плывёт */
+  const nw = V3(), shift = (o, x, y, z) => { o.ax += x; o.ay += y; o.az += z; LC.shove(o.B, x, y, z); };
+  function crowd() {
+    const L = under.list.filter((o) => !o.dead && o.st !== 'hooked'), n = L.length; for (const o of L) { o.p.root.updateMatrixWorld(true); o.B = LC.blobs(o.p); o.ax = o.ay = o.az = 0; o.fix = firm(o); o.jam = Math.max(0, (o.jam || 0) - .1); }
+    for (let it = 0; it < 3; it++) {
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const a = L[i], b = L[j]; if (a.fix && b.fix || a.prey === b || b.prey === a || Math.hypot(b.x - a.x, b.y - a.y) > (a.h + b.h) * (a.sp.long || b.sp.long ? 1.2 : .75)) continue; const D = LC.apart(a.B, b.B, nw); if (!D) continue; const ka = a.fix ? 0 : b.fix ? 1 : .5, kb = 1 - ka, q = D * .75; shift(a, -nw.x * q * ka, -nw.y * q * ka, -nw.z * q * ka); shift(b, nw.x * q * kb, nw.y * q * kb, nw.z * q * kb); if (ka) a.jam = 1; if (kb) b.jam = 1;
+      }
+      for (const o of L) { if (o.fix) continue; let dz = 0, zm = 0; for (const s of o.B) { const c = chunks[Math.floor(-s.y / CH)]; if (c && c.rel) { const f = c.rel.front(s.x, s.y, s.r * .9); if (f - s.z > dz) dz = f - s.z; } if (s.z > zm) zm = s.z; } if (zm + dz > .8) dz = Math.max(0, .8 - zm); if (dz) shift(o, 0, 0, dz); }
+    }
+    for (const o of L) { const l = Math.hypot(o.ax, o.ay, o.az); if (!l) continue; const k = l > .13 ? .13 / l : 1, r = o.p.root.position; o.x += o.ax * k; o.y += o.ay * k; o.z += o.az * k; r.x += o.ax * k; r.y += o.ay * k; r.z += o.az * k; }
+  }
+
   /* кукольный кадр */
   under.step = function () {
     const T = LC.time.sm, dt = 1 / LC.time.fps; LC.U.uSm.value = T; LC.U.uBoil.value = Math.floor(T * 6) * .37; const t0 = under.slow || 1;
     showChunks(); if (under.live && under.open) { spawnStep(dt); dropStep(T, dt); standStep(T, dt); }
-    bumps(dt * t0); for (const o of under.list.slice()) o.step(T, dt * t0);
+    bumps(dt * t0); for (const o of under.list.slice()) o.step(T, dt * t0); crowd();
     if (under.hv > .8 && r01() < .5) under.bub.puff(under.hook.position.x, under.hook.position.y + .1, 0, 1, .12, .018, 1.3); if (under.zone < 5 && r01() < .06) under.bub.puff(under.cam.position.x + (r01() * 2 - 1) * under.vw, under.cam.position.y - under.vh * .9, -1.5 + r01(), 3, .2, .04, 3);
     if (under.sleeper && under.sleeper.parent.visible) { const q = Math.sin(T * .9); under.sleeper.scale.set(1 + .02 * q, 1 + .03 * q, 1 + .1 * q); if (q > .55 && r01() < .5) for (const s of [1, -1]) under.bub.puff(s * .34, under.sleeper.position.y - .5, -2.2, 1, .3, .06, 2.4); LC.breath = q; }
     if (under.him && chunks[NW] && chunks[NW].visible) { const p = under.him; p.step(T); p.look(-.4, .3); under.line2.mesh.visible = !!under.linked; if (under.linked) { const a = under.himTip, h = under.hook.position; under.line2.set((t) => [lerp(a.x, h.x, t), lerp(a.y, h.y + .3, t) + .5 * Math.sin(t * Math.PI), lerp(a.z, 0, t)], () => .009); } } else under.line2.mesh.visible = false;

@@ -180,6 +180,7 @@ img { display: block; -webkit-user-drag: none; }
 /* заставка и загрузка */
 #title { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 16px calc(26px + var(--b)); gap: 12px; text-align: center; }
 #title p { padding: 6px 16px 9px; background: var(--paper); border-radius: 5px 9px 4px 11px / 9px 5px 11px 4px; transform: rotate(-1.6deg); box-shadow: 0 3px 0 rgba(43, 26, 30, .35); font-size: 18px; font-weight: 700; max-width: 21em; }
+#title .links { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 6px; } #title .links.lone { min-height: 10px; }
 #title .go { min-height: 74px; padding: 10px min(44px, 6.4vw) 15px; } #title .go .head { font-size: min(29px, 7.2vw); white-space: nowrap; }
 /* на широком экране человек висит посередине, поэтому надпись и кнопка стоят слева */
 @media (min-aspect-ratio: 1/1) { #title { align-items: flex-start; text-align: left; padding-left: max(5vw, calc(16px + env(safe-area-inset-left, 0px))); } #title p { max-width: 17em; } }

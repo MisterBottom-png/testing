@@ -24,7 +24,7 @@
     };
     m.y = (v) => hip - .08 + v * (.67 * tor);
     m.v = (y) => sat((y - hip + .08) / (.67 * tor));
-    m.push = pot ? (v) => m.belly * .85 * Math.exp(-Math.pow((v - .42) / (v < .42 ? .24 : .36), 2)) : (v) => m.belly * Math.exp(-Math.pow((v - .32) / .26, 2));
+    m.push = pot ? (v) => m.belly * .85 * Math.exp(-Math.pow((v - .42) / (v < .42 ? .24 : .36), 2)) : (v) => { const a = Math.exp(-Math.pow((v - .32) / .26, 2)); return m.belly * (f > 1.3 ? lerp(a, Math.exp(-Math.pow(Math.abs(v - .38) / (v < .38 ? .38 : .34), 3)), smooth(1.3, 1.8, f)) : a); }; /* у толстого живот круглый, без острия */
     m.rz = (v) => m.rx(v) * .82;
     m.front = (y, x) => { const v = m.v(y), a = m.rx(v), k = Math.sqrt(Math.max(.05, 1 - Math.pow((x || 0) / a, 2))); return m.rz(v) * k + m.push(v); };
     m.back = (y) => -m.rz(m.v(y));
@@ -355,10 +355,10 @@
     },
     coat(sc, r, m, B, o) {
       const y1 = o.hem === undefined ? .34 : o.hem, fold = drape(B, m, y1), c = o.c || '#6b5b45', gap = o.gap === undefined ? .4 : o.gap, U = 20, R = [];
-      const fl = o.flare || (m.f > 1.5 ? 1.2 : 1.38), prof = [[m.neck - .012, 1.16], [m.y(.87), 1.1], [m.y(.72), 1.12], [m.y(.58), 1.135], [m.y(.45), 1.15], [m.y(.32), 1.16], [m.y(.2), 1.17], [lerp(m.y(.2), y1, .5), lerp(1.17, fl, .55)], [y1, fl]];
-      /* у толстого пиджак ниже живота висит с живота, а не облегает ноги */
-      const fatK = smooth(1.3, 1.7, m.f), wY = m.y(.37), wR = m.rx(.37) * 1.155, wP = m.push(.32) * 1.05;
-      const ringAt = (y, k, inn) => { const v = m.v(Math.max(y, m.hip - .03)), dn = fatK * smooth(0, .06, wY - y), hq = sat((wY - y) / .3), a = Math.max(m.rx(v) * k, wR * dn * lerp(1, .93, hq)) * (inn ? .92 : 1), pu = Math.max(m.push(v) * 1.05, wP * dn * lerp(1, .8, hq)), ring = []; for (let i = 0; i < U; i++) { const q = Math.PI / 2 + gap / 2 + (TAU - gap) * i / (U - 1), z = Math.sin(q); ring.push([Math.cos(q) * a, y, z * a * .86 + (z > 0 ? pu * Math.min(1, z * 2) : 0)]); } return ring; };
+      const fl = o.flare || (m.f > 1.5 ? 1.2 : 1.38), prof = [[m.neck - .012, 1.16], [m.y(.87), 1.1], [m.y(.74), 1.12], [m.y(.62), 1.13], [m.y(.52), 1.14], [m.y(.43), 1.15], [m.y(.34), 1.155], [m.y(.26), 1.16], [m.y(.18), 1.17], [lerp(m.y(.18), y1, .34), lerp(1.17, fl, .4)], [lerp(m.y(.18), y1, .7), lerp(1.17, fl, .75)], [y1, fl]];
+      /* у толстого пиджак ниже живота висит с живота, а не облегает ноги; короткий ещё и подбирается к поясу, а полы спереди скруглены */
+      const fatK = smooth(1.3, 1.7, m.f), wY = m.y(.37), wR = m.rx(.37) * 1.155, wP = m.push(.32) * 1.05, short = fatK * smooth(.3, .14, m.hip - y1);
+      const ringAt = (y, k, inn) => { const v = m.v(Math.max(y, m.hip - .03)), dn = fatK * smooth(0, .06, wY - y), hq = sat((wY - y) / .3), hc = Math.pow(hq, 1.5), a = Math.max(m.rx(v) * lerp(k, 1.1, short * hq), wR * dn * lerp(1, lerp(.93, .7, short), hc)) * (inn ? .92 : 1), pu = Math.max(m.push(v) * lerp(1.05, 1, fatK), wP / 1.05 * dn * lerp(1, lerp(.8, .3, short), hc)), /* спереди полы лежат прямо на животе */ zf = lerp(a * .86, Math.max(m.rz(v) * 1.07, m.rz(.37) * 1.07 * dn * lerp(1, lerp(.93, .7, short), hc)) * (inn ? .94 : 1), fatK), gp = gap + short * .7 * hq * hq, ring = []; for (let i = 0; i < U; i++) { const q = Math.PI / 2 + gp / 2 + (TAU - gp) * i / (U - 1), z = Math.sin(q); ring.push([Math.cos(q) * a, y, z > 0 ? z * lerp(a * .86, zf, z) + pu * Math.min(1, z * 2) : z * a * .86]); } return ring; };
       const outer = prof.map(([y, k]) => ringAt(y, k)), inner = prof.map(([y, k]) => ringAt(y, k, 1)), P = [], I = [], T = [];
       for (const L of [outer, inner]) L.forEach((g, gi) => g.forEach((q) => { P.push(q[0], q[1], q[2]); T.push(gi / (prof.length - 1)); }));
       const n = prof.length, id = (l, a, b) => (l * n + a) * U + b; m.coatN = n * U;
