@@ -388,14 +388,33 @@
     return studio.shot(p.root, { w, h, yaw: .32, pitch: .06, r: Math.max((x1 - x0) * h / w, y1 - y0) * .5, fit: 1.05, at: [(x0 + x1) / 2, (y0 + y1) / 2, 0] }); };
   /* icon('rod:3') / icon('person:boss:77:gold') / icon('cookie') → в img, когда дойдёт очередь */
   LC.icon = function (id, img, front) {
+    if (img) img.dataset.model = id;
     const c = studio.cache[id]; if (c) { if (img) img.src = c; return c; }
     let q = studio.queue.find((x) => x.id === id); if (!q) { q = { id, imgs: [] }; if (front) studio.queue.unshift(q); else studio.queue.push(q); } if (img) q.imgs.push(img); return null;
   };
   LC.iconNow = function (id) {
     if (studio.cache[id]) return studio.cache[id]; const i = id.indexOf(':'), kind = i < 0 ? id : id.slice(0, i), rest = i < 0 ? '' : id.slice(i + 1); let u = '';
     try { u = kind === 'gena2' ? make.gena(0) : make[kind] ? make[kind](kind === 'rod' ? +rest : rest) : studio.shot(LC.model(id), VIEW[id.replace(/\d+$/, '')] || { yaw: .3, pitch: .12 }); } catch (e) { if (window.console) console.warn('картинка', id, e); }
-    return (studio.cache[id] = u || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==');
+    studio.cache[id] = u || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+    // Панель могла появиться ещё до прогрева студии.
+    const queued = studio.queue.findIndex((q) => q.id === id);
+    if (queued >= 0) {
+      const q = studio.queue.splice(queued, 1)[0];
+      for (const im of q.imgs) if (im.dataset.model === id) im.src = studio.cache[id];
+    }
+    return studio.cache[id];
   };
   /* вызывать раз в кадр: снимает не больше одной картинки, чтобы не дёргалось */
-  studio.pump = function () { const q = studio.queue.shift(); if (!q) return false; const u = LC.iconNow(q.id); for (const im of q.imgs) im.src = u; return true; };
+  studio.pump = function () {
+    // Старые страницы альбома больше не ждут портретов.
+    while (studio.queue.length) {
+      const q = studio.queue[0];
+      if (!q.imgs.length || q.imgs.some((im) => im.isConnected && im.dataset.model === q.id)) {
+        LC.iconNow(q.id);
+        return true;
+      }
+      studio.queue.shift();
+    }
+    return false;
+  };
 })();

@@ -74,8 +74,20 @@
     o.tank = checked(o.tank, person);
     o.friends = checked(o.friends, (f) => f && person(f.rec));
     if (o.flags.gone != null) o.flags.gone = checked(o.flags.gone, person);
+    // Закрытие страницы на карточке улова не должно ни съесть человека,
+    // ни второй раз выдать премию за запись в альбоме.
+    if (o.onHook != null) {
+      const t = o.onHook;
+      if (!object(t) || !person(t.rec) || !o.album[t.rec.sp] ||
+          !Number.isFinite(t.rough) || t.rough < 0 || t.rough > 1 ||
+          [...o.bucket, ...o.tank].some((r) => r.id === t.rec.id && r.sp === t.rec.sp && r.seed === t.rec.seed)) {
+        lost = true;
+        delete o.onHook;
+      }
+    }
     // Ранние попутчики из косяка сохранялись без номера, размера и глубины.
     const all = [...o.bucket, ...o.tank, ...o.friends.map((f) => f.rec), ...(o.flags.gone || [])];
+    if (o.onHook) all.push(o.onHook.rec);
     o.id = count(o.id) && o.id ? o.id : 1;
     for (const r of all) if (count(r.id)) o.id = Math.max(o.id, r.id + 1);
     for (const r of all) {
@@ -87,9 +99,10 @@
     // В старой игре повторно пойманный мог ещё числиться на свободе.
     const identity = (r) => r.id + ':' + r.sp + ':' + r.seed;
     const home = new Set([...o.bucket, ...o.tank].map(identity));
+    if (o.onHook) home.add(identity(o.onHook.rec));
     o.friends = o.friends.filter((f) => !home.has(identity(f.rec)));
     o.orders = checked(o.orders, (q) => object(q) && count(q.till) && count(q.pay) &&
-      (q.text == null || typeof q.text === 'string') &&
+      (q.text == null || typeof q.text === 'string') && (q.z == null || (count(q.z) && q.z < 5)) &&
       (q.sp ? own(LC.species, q.sp) : q.v ? own(LC.variants, q.v) : count(q.kg)));
     o.notes = checked(o.notes, (n) => count(n) && n < T.notes.length);
     o.calls = checked(o.calls, (n) => count(n) && n < T.calls.length);
@@ -221,7 +234,7 @@
   LC.toAlbum = function (r) {
     const a = st.album[r.sp], out = { isNew: !a, rec: false, bonus: 0, variant: '' }, p = LC.price(r); st.caught++;
     // Повторный улов забирает знакомого из моря, даже если его решат поселить дома.
-    if (r.mem) st.friends = st.friends.filter((f) => f.rec.id !== r.id);
+    st.friends = st.friends.filter((f) => f.rec.id !== r.id || f.rec.seed !== r.seed || f.rec.sp !== r.sp);
     st.recent = [r.sp, ...st.recent].slice(0, 4);
     const q = a || (st.album[r.sp] = { n: 0, kg: 0, v: {}, rel: 0, sold: 0, seed: r.seed, day: st.day }); q.n++; if (r.kg > q.kg) { if (a) out.rec = true; q.kg = r.kg; q.kgSeed = r.seed; } if (r.v && !q.v[r.v]) { q.v[r.v] = r.seed || 1; out.variant = r.v; }
     if (r.kg > st.best.kg) { st.best.kg = r.kg; st.best.kgN = LC.kindOf(r); } if (p > st.best.price) st.best.price = p;
@@ -232,11 +245,31 @@
   /* Отпустить. Он запомнит                                               */
   /* ------------------------------------------------------------------ */
   LC.soulFor = (r) => Math.round(([1, 2, 3, 5, 8][LC.species[r.sp].rar] + (r.v ? 1 : 0) + (r.z === 5 ? 2 : 0)) * (LC.charmOn('button') ? 1.5 : 1));
+  // Подводная касса возмещает часть цены каждого трёхместного рейса.
+  // Считаем по цене самих людей. Тех, кто исполняет желания или приходит
+  // по вызову, касса обслуживать отказывается.
+  LC.returnFee = (r) => {
+    const s = LC.species[r.sp];
+    return s.legend || s.wish ? 0 : Math.max(1, Math.round(LC.price(r) * .4));
+  };
+  function fare(r) {
+    const n = LC.returnFee(r);
+    if (!n) return 0;
+    const f = st.flags;
+    f.passengers = ((f.passengers | 0) + 1) % 3;
+    f.fares = (f.fares | 0) + n;
+    if (f.passengers) return 0;
+    const total = f.fares;
+    f.fares = 0;
+    f.trips = (f.trips | 0) + 1;
+    LC.money(total, 'fare');
+    return total;
+  }
   /* rough 0..1 — насколько грубо тащили */
   LC.release = function (r, rough) {
     const n = LC.soulFor(r); st.released++; const a = st.album[r.sp]; if (a) a.rel = (a.rel || 0) + 1; st.friends = st.friends.filter((f) => f.rec.id !== r.id);
     const times = (r.mem ? r.mem.n : 0) + 1, bad = LC.rnd.chance(clamp(.12 + .5 * (rough || 0) + .14 * (times - 1), 0, .85) * (LC.has('mat') ? .5 : 1)); r.mem = { n: times, day: st.day }; LC.nameOf(r);
-    st.friends.push({ rec: r, kind: bad ? 'bad' : 'good', day: st.day, at: st.casts, rough: rough > .5 ? 1 : 0 }); if (st.friends.length > 60) st.friends.shift(); LC.soul(n); return { soul: n, bad };
+    st.friends.push({ rec: r, kind: bad ? 'bad' : 'good', day: st.day, at: st.casts, rough: rough > .5 ? 1 : 0 }); if (st.friends.length > 60) st.friends.shift(); LC.soul(n); return { soul: n, bad, fare: fare(r) };
   };
   /* кто-нибудь из отпущенных, кто успел соскучиться */
   LC.pickFriend = function (kind, diving = false) { const L = st.friends.filter((f) => st.casts - f.at >= 2 && (!diving || !LC.species[f.rec.sp].legend) && (!kind || f.kind === kind)); return L.length ? LC.rnd.pick(L) : null; };
@@ -279,7 +312,12 @@
   };
   const avgPrice = (z) => [11, 34, 135, 480, 1700][z];
   LC.fillOrders = function () { st.orders = st.orders.filter((o) => o.till >= st.day && !o.done); if (st.sold < 2) return; const n = st.caught < 8 ? 1 : st.caught < 20 ? 2 : 3; while (st.orders.length < n) st.orders.push(LC.newOrder()); LC.save(); };
-  LC.fits = (o, r) => (o.sp ? r.sp === o.sp : o.v ? r.v === o.v : o.kg ? r.kg >= o.kg && LC.species[r.sp].zone >= Math.min(o.z, 9) : false);
+  LC.fits = (o, r) => {
+    if (o.sp) return r.sp === o.sp;
+    if (LC.species[r.sp].legend || LC.species[r.sp].wish) return false;
+    if (o.v) return r.v === o.v;
+    return !!o.kg && r.kg >= o.kg && LC.species[r.sp].zone >= (o.z || 0);
+  };
   LC.orderMatch = (o) => { const L = st.bucket.filter((r) => LC.fits(o, r)).sort((a, b) => LC.price(a) - LC.price(b)); return L[0] || null; };
   LC.giveOrder = function (o) { const r = LC.orderMatch(o); if (!r) return null; st.bucket.splice(st.bucket.indexOf(r), 1); o.done = 1; st.orders = st.orders.filter((x) => x !== o); st.sold++; if (st.album[r.sp]) st.album[r.sp].sold++; LC.money(o.pay, 'order'); LC.save(); return r; };
 

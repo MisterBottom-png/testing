@@ -339,7 +339,7 @@
     // Вещица в медном ободке появляется сбоку и чуть ниже. Можно пропустить.
     if (LC.st.tut && !under.sentFind && under.age > 1.25 && under.drops.length < 3) {
       const id = LC.tide.bubble(z, weather);
-      if (id && (z > 0 || under.hv < 1.35)) {
+      if (id && under.hv < 1.35) {
         const x = H.x + (H.x > 0 ? -1 : 1) * Math.min(1.34, under.vw * .57);
         const y = Math.max(under.minY, H.y - Math.min(1.4, under.vh * .49));
         under.drops.push(new Drop(id, x, y));

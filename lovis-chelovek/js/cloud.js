@@ -20,7 +20,7 @@
   const played = () => S().casts > 0 || S().caught > 0 || S().money > 0;
   const mine = () => played() && deeds() !== mark;
   const note = (r, m) => { rev = r; mark = m === undefined ? deeds() : m; try { localStorage.setItem(KEY, JSON.stringify({ me, rev, mark })); } catch (e) { /* негде помнить — спросим ещё раз */ } };
-  const calm = () => (G.mode === 'title' || G.mode === 'pier') && !ui.veil && !ui.panel && !ui.ac && !asking;
+  const calm = () => (G.mode === 'title' || G.mode === 'pier') && !LC.expedition && !ui.veil && !ui.panel && !ui.ac && !asking;
 
   /* ------------------------------ записать ------------------------------ */
   async function push() {
@@ -36,7 +36,7 @@
   /* ------------------------------ взять чужое ------------------------------ */
   function take(d) {
     let o = null; try { o = JSON.parse(d.s); } catch (e) { o = null; } const mute = S().mute; if (!o || !LC.use(o)) { note(d.rev); return; }
-    S().mute = mute; note(d.rev); sent = pack(); LC.save(true); G.awayInfo = LC.away(); LC.fillOrders(); G.dress(); ui.sync(); ui.badges(); if (G.mode === 'title') G.titleUi(S().casts > 0); else ui.toast('Приплыл твой улов с другого устройства.', 'home');
+    S().mute = mute; note(d.rev); sent = pack(); LC.save(true); G.awayInfo = LC.away(); LC.fillOrders(); G.dress(); ui.sync(); ui.badges(); if (G.mode === 'title') G.titleUi(S().casts > 0); else if (S().onHook) G.resumeCatch(); else ui.toast('Приплыл твой улов с другого устройства.', 'home');
   }
   const about = (day, money, kinds) => 'день ' + day + ', ' + LC.num(money) + ' чешуи, ' + kinds + ' ' + LC.plural(kinds, 'вид', 'вида', 'видов') + ' людей';
   async function settle() {

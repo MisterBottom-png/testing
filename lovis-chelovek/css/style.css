@@ -128,7 +128,7 @@ img { display: block; -webkit-user-drag: none; }
 .row > img, .row .pic { width: 74px; height: 74px; flex: none; }
 .row .pic { position: relative; } .row .pic img { width: 100%; height: 100%; }
 .row.man > img { width: 70px; height: 80px; object-fit: contain; }
-.row .t { flex: 1; min-width: 0; }
+.row .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .row .k { font-size: 13px; font-weight: 600; color: #7d4a35; }
 .row h3 { font-size: 17.5px; font-weight: 800; line-height: 1.12; }
 .row p { font-size: 14px; line-height: 1.24; margin-top: 2px; }
@@ -225,5 +225,19 @@ img { display: block; -webkit-user-drag: none; }
 @media (max-height: 340px) and (min-width: 560px) { #card { max-height: calc(100% - 56px); padding-top: 9px; padding-bottom: 11px; } #card .facts { margin: 4px 0 4px; } #card .about { font-size: 14px; line-height: 1.22; margin-bottom: 7px; } }
 /* телефон боком: заставка в три низких ряда, кнопка не закрывает того, кто висит */
 @media (max-height: 420px) and (min-aspect-ratio: 1/1) { #title { gap: 5px; padding-bottom: calc(8px + var(--b)); } #title p { max-width: none; font-size: min(17px, 2.5vw); padding: 4px 13px 7px; } #title .go { min-height: 60px; padding: 8px 3.8vw 13px; } #title .go .head { font-size: min(28px, 3.5vw); } }
+/* Меньше резких теней на бумаге под мелким текстом. */
+.sheet .row, .sheet .set, .page, .slip, .report, .casefile, #card, .transfer {
+  background-image: linear-gradient(100deg, #fff2d52e, #fff1d16b 24%, #fff1d17a 75%, #fff3d935), var(--clay);
+  background-size: 100% 100%, 255px;
+}
+.archive .record { background-image: linear-gradient(90deg, transparent, #ffedc235 30%, #ffedc250), var(--clay); background-size: 100% 100%, 255px; }
+@media (max-width: 359px) {
+  .tabs { gap: 3px; padding-inline: 3px; }
+  .tabs .btn { flex: 1 1 auto; min-width: 36px; font-size: 12px; padding-inline: 2px; }
+  .row.man { gap: 6px; padding-inline: 6px; }
+  .row.man > img { width: 52px; height: 66px; }
+  .row.man .btn { font-size: 14px; padding-inline: 7px; }
+  .row.man h3 { font-size: 16px; }
+}
 @media (max-width: 350px) { .chip { font-size: 16px; padding-right: 10px; } .chip img { width: 30px; height: 30px; } .nav { letter-spacing: -.03em; min-width: 52px; } .row > img, .row .pic { width: 58px; height: 58px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }

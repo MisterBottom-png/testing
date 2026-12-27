@@ -59,7 +59,7 @@
     const c = LC.st.casts + tide.changeIn(), next = tide.weather[LC.forecast(c)];
     const signal = tide.signal();
     const text = h('p', { 'aria-live': 'polite' }), needle = h('i.needle');
-    const station = h('div.frequency', null, h('span', null, '88'), '96', '104', h('span', null, '108'), needle);
+    const station = h('div.frequency', null, h('span', null, '88'), h('span', null, '96'), h('span', null, '104'), h('span', null, '108'), needle);
     const change = (id, tune) => {
       if (tune) snd.play('dial');
       P.now = id;
@@ -95,7 +95,7 @@
   }
   function mystery(b, P) {
     const st = LC.st, stage = tide.stage();
-    let i = P.signalIndex ?? Math.min(stage, 3);
+    const i = P.signalIndex ?? Math.min(stage, 3);
     const s = tide.signals[i], a = st.album[s.sp], ready = stage >= i;
     const target = LC.expedition === s.sp;
     const slots = h('div.wave-buttons', { 'aria-label': 'Частоты' });
@@ -124,7 +124,7 @@
       label('Сигнал ' + (i + 1) + ' из 4  ·  ' + s.depth + ' м' + (a?.bestTime ? '  ·  рекорд ' + (a.bestTime / 10).toFixed(1).replace('.', ',') + ' с' : '')),
       h('h3.head', null, a ? s.titleFound : s.title),
       h('p', null, a ? s.found : s.lead),
-      a ? h('p.footnote', null, s.next) : null,
+      a ? h('p.footnote', null, s.sp === 'tuesday' ? 'По вторникам за улов платят вдвое. Теперь они приходят каждую неделю.' : s.next) : null,
       h('div.rules', null, h('b', null, 'Сложная поклёвка'), h('p', null, LC.reel.hints[s.sp])),
       reason ? h('p.locked', null, reason) : null);
     const button = btn(target ? 'Снять сигнал' : a ? 'Повторить встречу' : 'Настроить на ' + s.depth + ' м', target ? 'dough' : 'yellow', () => {
@@ -143,7 +143,6 @@
     }
     if (reason && st.caught >= 2) clue.append(btn('К снастям', 'yellow', () => { ui.close(); LC.game.open('shop', 'gear'); }));
     if (LC.expedition && !target) clue.append(btn('Снять прежний сигнал', 'dough', () => { tide.arm(null); ui.close(); }));
-    b.append(clue);
     const freq = 'a' + i;
     const radio = h('div.archive.grid');
     const add = (title, id, voice, im) => {
@@ -152,6 +151,9 @@
       }));
     };
     add('Радио «Омут»', freq, 'radio', 'receiver');
+    const transmission = radio.firstChild;
+    const headline = h('div.archive.headline', { 'aria-live': 'polite' }, transmission);
+    b.append(headline, clue);
     if (!a && i === 0) {
       add('Зинаида в прямом эфире', T.counter[1], 'zina', 'shop');
       add('Сдача', T.counter[2], 'zina', 'scale');
@@ -159,10 +161,10 @@
     }
     if (a) add('Зинаида', T.counter[4 + i], 'zina', 'shop');
     if (a && i === 3) add('Из-под досок', 'Ты вернул вторник. А теперь он знает, где ты живёшь.', 'below', 'palm');
-    b.append(radio);
-    if (st.caught >= 2) { E.play(freq); radio.firstChild.classList.add('speaking'); }
+    if (radio.childElementCount) b.append(radio);
+    if (st.caught >= 2) { E.play(freq); transmission.classList.add('speaking'); }
   }
-  E.open = (bye, tab) => {
+  E.open = (bye, tab, focus) => {
     const id = tab || (LC.expedition || tide.available() ? 'mystery' : 'air');
     ui.sheet({ id: 'radio', title: 'Радио «Омут»', cls: 'tall.ether', tab: id,
       tabs: () => [['air', 'Сводка'], ['mystery', 'Вторник', tide.available() ? '!' : ''], ['archive', 'Эфир']],
@@ -171,7 +173,8 @@
         E.stop(); snd.hush();
         if (t === 'air') return dial(b, P);
         if (t === 'mystery') {
-          if (P.signalIndex == null && LC.expedition) P.signalIndex = tide.signals.indexOf(tide.signal());
+          const first = tide.signal(focus || LC.expedition);
+          if (P.signalIndex == null && first) P.signalIndex = tide.signals.indexOf(first);
           return mystery(b, P);
         }
         const heard = LC.st.heard.filter((s) => tide.news[s]);
@@ -240,8 +243,9 @@
       if (!choice) LC.soul(1);
       else LC.money(n, 'find');
       snd.play(choice ? 'stamp' : 'soul');
-      ui.toast(name + ' · +' + n * (choice ? 2 : 1) + ' чешуи' + (choice ? '' : ' · +1 совесть'), img, 'yellow');
-      await ui.paper({ title: name, text: choice ? a : b, small: 'Находка теперь в альбоме.' });
+      const reward = '+' + n * (choice ? 2 : 1) + ' чешуи' + (choice ? '' : ' · +1 совести');
+      LC.save(true);
+      await ui.paper({ title: name, img, text: choice ? a : b, small: 'Находка теперь в альбоме. ' + reward });
       G.toPier();
     }], ['Потом', 'dough', () => ui.act(null)]]);
   };

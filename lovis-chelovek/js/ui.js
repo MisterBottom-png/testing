@@ -18,7 +18,7 @@
 
   ui.init = function () {
     const root = ui.root = $('#ui'); document.documentElement.style.setProperty('--clay', 'url(' + LC.clayCssImage(230, .34, 1) + ')');
-    ui.talk = h('div#talk', { 'aria-hidden': 'true' }); ui.toasts = h('div#toasts', { role: 'status' }); root.append(ui.talk);
+    ui.talk = h('div#talk'); ui.toasts = h('div#toasts', { role: 'status' }); root.append(ui.talk);
     ui.mon = h('div.chip.clay.dough', { title: 'Чешуя — деньги' }, icon('scale', true), h('span', null, '0')); ui.sou = h('button.chip.clay.dough', { title: 'Совесть', disabled: true, on: () => {
       if (LC.game.mode !== 'pier') return;
       if (LC.st.flags.below || LC.st.soul >= 3) { LC.st.flags.below = 1; LC.game.open('below'); }
@@ -28,7 +28,20 @@
     LC.on('money', (n) => bump(ui.mon, n)); LC.on('soul', (n) => bump(ui.sou, n));
   };
   let shown = { m: 0, s: 0 }; const bump = (e, n) => { e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); void n; };
-  ui.sync = () => { shown.m = LC.st.money; shown.s = LC.st.soul; ui.mon.lastChild.textContent = LC.num(shown.m); ui.sou.lastChild.textContent = LC.num(Math.floor(shown.s)); };
+  ui.sync = () => {
+    shown.m = LC.st.money; shown.s = LC.st.soul;
+    const compact = (n) => {
+      if (n < 1000000 || innerWidth >= 540 && n < 1000000000) return LC.num(n);
+      const ix = Math.min(5, Math.floor(Math.log10(n) / 3));
+      return String(Math.floor(n / 1000 ** ix * 10) / 10).replace('.', ',') + ['',' тыс.',' млн',' млрд',' трлн',' квдр.'][ix];
+    };
+    const f = Math.floor(shown.s);
+    ui.mon.lastChild.textContent = compact(shown.m); ui.sou.lastChild.textContent = compact(f);
+    ui.mon.title = 'Чешуя · ' + LC.num(shown.m); ui.sou.title = 'Совесть · ' + LC.num(f);
+    const digits = String(shown.m).length + String(f).length;
+    ui.top.classList.toggle('tight', digits > 5);
+    ui.top.classList.toggle('crowded', digits > 9);
+  };
   ui.muteIcon = (m) => { ui.snd.replaceChildren(icon(m ? 'mute' : 'sound')); ui.snd.setAttribute('aria-pressed', m ? 'true' : 'false'); };
 
   /* ------------------------------ низ: кнопки на пирсе ------------------------------ */
@@ -52,16 +65,19 @@
   };
 
   /* ------------------------------ слова на экране ------------------------------ */
-  ui.hint = function (t, high) { if (!t) { if (ui.hn) { ui.hn.remove(); ui.hn = null; } return; } if (!ui.hn) { ui.hn = h('div#hint.clay.yellow', { role: 'status' }); ui.root.append(ui.hn); } if (ui.hn.textContent !== t) { ui.hn.textContent = t; ui.hn.style.animation = 'none'; void ui.hn.offsetWidth; ui.hn.style.animation = 'in .3s steps(5)'; } ui.hn.classList.toggle('high', !!high); ui.hn.classList.toggle('top', high === 'top'); };
+  ui.hint = function (t, high) { if (t && ui.ac && LC.game.mode === 'pier') return; if (!t) { if (ui.hn) { ui.hn.remove(); ui.hn = null; } return; } if (!ui.hn) { ui.hn = h('div#hint.clay.yellow', { role: 'status' }); ui.root.append(ui.hn); } if (ui.hn.textContent !== t) { ui.hn.textContent = t; ui.hn.style.animation = 'none'; void ui.hn.offsetWidth; ui.hn.style.animation = 'in .3s steps(5)'; } ui.hn.classList.toggle('high', !!high); ui.hn.classList.toggle('top', high === 'top'); };
   ui.toast = function (t, ic, cls, sec) { const e = h('div.toast.clay.' + (cls || 'dough'), null, ic ? icon(ic, true) : null, h('span', null, t)); while (ui.toasts.children.length > 2) ui.toasts.firstChild.remove(); ui.toasts.append(e); setTimeout(() => { e.classList.add('bye'); setTimeout(() => e.remove(), 260); }, (sec || Math.min(6, 1.9 + t.length * .045)) * 1000); return e; };
   ui.big = function (a, b, sec) { if (ui.bg) ui.bg.remove(); clearTimeout(ui.bgT); if (!a) { ui.bg = null; return; } const e = ui.bg = h('div#big.in', { role: 'status' }, h('h2.head', null, a), b ? h('p', null, b) : null); ui.root.append(e); ui.bgT = setTimeout(() => { e.classList.remove('in'); e.classList.add('bye'); setTimeout(() => e.remove(), 300); }, (sec || 1.9) * 1000); };
 
   /* пузырь с речью у точки в мире: at() → Vector3 или null */
   const says = ui.says = []; const V = new THREE.Vector3();
-  ui.say = function (at, text, o) { o = o || {}; for (let i = says.length - 1; i >= 0; i--) if (says[i].key && says[i].key === o.key) { says[i].e.remove(); says.splice(i, 1); } const e = h('div.say' + (o.kind ? '.' + o.kind : ''), null, h('i'), h('b', null, text)); e.style.visibility = 'hidden'; ui.talk.append(e); if (o.flip) e.classList.add('flip'); let tl = null; if (o.who) { e.classList.add('who'); e.firstChild.innerHTML = '<svg width="1" height="1"><path class="sh"/><path/></svg>'; tl = e.querySelectorAll('path'); } const s = { e, at, flip: !!o.flip, who: o.who || null, tl, key: o.key, t: Math.max(o.sec || Math.min(6.5, 1.5 + text.length * .06), LC.snd.duration(text) + .25), text, w: 0, x: 0, y: 0, born: 0 }; says.push(s); if (says.length > 5) { const q = says.find((x) => x.e.classList.contains('dim')) || says[0]; q.e.remove(); says.splice(says.indexOf(q), 1); } return s; };
+  ui.say = function (at, text, o) { o = o || {}; for (let i = says.length - 1; i >= 0; i--) if (says[i].key && says[i].key === o.key) { says[i].e.remove(); says.splice(i, 1); } const e = h('div.say' + (o.kind ? '.' + o.kind : ''), { role: 'status' }, h('i'), h('b', null, text)); e.style.visibility = 'hidden'; ui.talk.append(e); if (o.flip) e.classList.add('flip'); let tl = null; if (o.who) { e.classList.add('who'); e.firstChild.innerHTML = '<svg width="1" height="1"><path class="sh"/><path/></svg>'; tl = e.querySelectorAll('path'); } const s = { e, at, flip: !!o.flip, who: o.who || null, tl, key: o.key, t: Math.max(o.sec || Math.min(6.5, 1.5 + text.length * .06), LC.snd.duration(text) + .25), text, w: 0, x: 0, y: 0, born: 0 }; says.push(s); if (says.length > 5) { const q = says.find((x) => x.e.classList.contains('dim')) || says[0]; q.e.remove(); says.splice(says.indexOf(q), 1); } return s; };
   /* сколько места слева, когда лист или карточка стоят сбоку */
   ui.free = () => { for (const e of [ui.panel && ui.panel.e, ui.cd]) if (e && e.offsetLeft > 60) return e.offsetLeft; return ui.root.clientWidth; };
-  ui.fit = () => { const e = ui.panel && ui.panel.e, l = e ? e.offsetLeft : 0; ui.root.style.setProperty('--free', l > 60 ? l + 'px' : '100%'); ui.root.classList.toggle('split', l > 60); };
+  ui.fit = () => { const e = ui.panel && ui.panel.e, l = e ? e.offsetLeft : 0; ui.root.style.setProperty('--free', l > 60 ? l + 'px' : '100%'); ui.root.classList.toggle('split', l > 60);
+    for (const s of says) s.born = s.w = 0;
+    if (ui.top && LC.st) ui.sync();
+  };
   ui.hush = () => { LC.ether.stop(); LC.snd.hush(); for (const s of says) s.e.remove(); says.length = 0; };
   /* тот, кто висит на крючке: пузырь сбоку от головы, а хвостик тянется ко рту и едет за ним */
   const M2 = new THREE.Vector3();
@@ -77,13 +93,28 @@
   }
   ui.bubbles = function (dt, cam, w, H) {
     if (says.length) cam.updateMatrixWorld(); const side = says.length ? ui.free() : w; /* правее уже лист или карточка */
+    const ceiling = ui.panel && ui.panel.e.offsetLeft < 60 ? ui.panel.e.offsetTop - 14 : H;
     const cdy = ui.cd && ui.cd.offsetLeft < 60 ? ui.cd.offsetTop - 30 : H; let low = Math.min(cdy, says.length && ui.ac ? ui.ac.offsetTop - 16 : H - 70); /* ниже этого места уже кнопки */
     let hi = says.length && ui.toasts.lastElementChild ? ui.toasts.offsetTop + ui.toasts.offsetHeight + 8 : 62; if (says.length && ui.rp) hi = Math.max(hi, ui.rp.offsetTop + ui.rp.offsetHeight - (ui.rpq.w ? 0 : 20)); /* выше — счётчики и записки, под них реплика не залезает */
     const tp = says.length && ui.cd && ui.cd.querySelector('#tip'); if (tp && tp.offsetLeft < 0) low = Math.min(low, ui.cd.offsetTop + tp.offsetTop - 8);
     const hr = says.length && ui.hn ? ui.hn.getBoundingClientRect() : null, rr0 = hr && ui.root.getBoundingClientRect(); /* где подсказка: реплику под ней не показываем */
     for (let i = says.length - 1; i >= 0; i--) {
       const s = says[i]; s.t -= dt; const p = s.t > 0 && s.at(V); if (!p) { s.e.remove(); says.splice(i, 1); continue; } if (s.who) { beside(s, cam, w, H, side, low, hi); continue; } if (!s.w) { s.w = s.e.offsetWidth; s.h = s.e.offsetHeight; }
-      V.copy(p).project(cam); let x = (V.x * .5 + .5) * w, y = (.5 - V.y * .5) * H; const off = V.z > 1 || x < -90 || x > w + 90 || y < -60 || y > H + 90; const want = s.flip ? y + 14 + s.h : y - 12, Y = clamp(want, s.h + hi, Math.max(s.h + hi, low)), push = w > H && !s.flip ? clamp((Y - want) / 46, 0, 1) : 0, X = clamp(x + push * (x < side / 2 ? 1 : -1) * (s.w / 2 + 56), s.w / 2 + 8, Math.max(s.w / 2 + 8, side - s.w / 2 - 8)); /* сверху тесно — пузырь отъезжает вбок, чтобы не закрыть лицо */ if (!s.born) { s.x = X; s.y = Y; s.born = 1; } else { s.x = lerp(s.x, X, .4); s.y = lerp(s.y, Y, .4); }
+      V.copy(p).project(cam); let x = (V.x * .5 + .5) * w, y = (.5 - V.y * .5) * H; const off = V.z > 1 || x < -90 || x > w + 90 || y < -60 || y > H + 90;
+      // Разговор на пирсе остаётся слышен и за краем кадра. Подпись не прячем под магазином.
+      const fixed = /^(zina|gena|below|phone)$/.test(s.key) && (off || ceiling < H || x > side);
+      if (fixed) {
+        const bottom = Math.min(ceiling, low);
+        const top = Math.max(4, Math.min(hi, bottom - s.h));
+        s.x = side / 2; s.y = top + s.h;
+        s.e.firstChild.hidden = true;
+        s.e.style.visibility = 'visible';
+        s.e.style.transform = 'translate(' + Math.round((side - s.w) / 2) + 'px,' + Math.round(top) + 'px)';
+        s.e.style.opacity = s.t < .25 ? s.t * 4 : '';
+        continue;
+      }
+      s.e.firstChild.hidden = false;
+      const want = s.flip ? y + 14 + s.h : y - 12, Y = clamp(want, s.h + hi, Math.max(s.h + hi, low)), push = w > H && !s.flip ? clamp((Y - want) / 46, 0, 1) : 0, X = clamp(x + push * (x < side / 2 ? 1 : -1) * (s.w / 2 + 56), s.w / 2 + 8, Math.max(s.w / 2 + 8, side - s.w / 2 - 8)); /* сверху тесно — пузырь отъезжает вбок, чтобы не закрыть лицо */ if (!s.born) { s.x = X; s.y = Y; s.born = 1; } else { s.x = lerp(s.x, X, .4); s.y = lerp(s.y, Y, .4); }
       const un = hr && s.x + s.w / 2 > hr.left - rr0.left - 6 && s.x - s.w / 2 < hr.right - rr0.left + 6 && s.y + 10 > hr.top - rr0.top && s.y - s.h < hr.bottom - rr0.top + 4; s.e.style.visibility = off || un ? 'hidden' : 'visible'; s.e.style.transform = `translate(${(s.x - s.w / 2).toFixed(1)}px,${(s.y - s.h).toFixed(1)}px)`; s.e.firstChild.style.left = clamp(50 + (x - s.x) / s.w * 100, 14, 86) + '%'; s.e.style.opacity = s.t < .25 ? s.t * 4 : '';
     }
   };
@@ -174,7 +205,25 @@
 
   /* ------------------------------ бумажка по центру ------------------------------ */
   ui.paper = function (o) {
-    return new Promise((ok) => { const done = (v) => { e.remove(); ui.veil = null; ok(v); }, bs = (o.acts || [['Ладно', 'yellow', 1]]).map(([t, c, v]) => btn(t, c, () => done(v))), e = ui.veil = h('div.veil', { role: 'dialog', 'aria-modal': 'true' }, h('div.paper', null, o.img ? icon(o.img, true) : null, o.title ? h('h2.head', null, o.title) : null, h('p', null, o.text), o.small ? h('small', null, o.small) : null, h('div.acts', null, bs))); ui.root.append(e); bs[0].focus({ preventScroll: true }); LC.snd.play(o.sfx || 'page'); });
+    return new Promise((ok) => {
+      const was = document.activeElement;
+      const behind = Array.from(ui.root.children).filter((node) => !node.inert);
+      for (const node of behind) node.inert = true;
+      const done = (v) => {
+        if (ui.veil !== e) return;
+        e.remove(); ui.veil = null;
+        for (const node of behind) node.inert = false;
+        if (was?.isConnected && was !== document.body) was.focus({ preventScroll: true });
+        ok(v);
+      };
+      const bs = (o.acts || [['Ладно', 'yellow', 1]]).map(([t, c, v]) => btn(t, c, () => done(v)));
+      const e = ui.veil = h('div.veil', { role: 'dialog', 'aria-modal': 'true', 'aria-label': o.title || 'Записка' },
+        h('div.paper', null, o.img ? icon(o.img, true) : null, o.title ? h('h2.head', null, o.title) : null,
+          h('p', null, o.text), o.small ? h('small', null, o.small) : null, h('div.acts', null, bs)));
+      ui.root.append(e);
+      bs[0].focus({ preventScroll: true });
+      LC.snd.play(o.sfx || 'page');
+    });
   };
 
   /* ------------------------------ лист: общий вид ------------------------------ */
@@ -211,7 +260,10 @@
         b.append(h('p.lead', null, 'Обстановка для пирса. Красиво и помогает.')); const g = h('div.grid'); for (const id of LC.decorOrder) { const q = LC.DECOR[id]; g.append(row(id, '', q.name, q.fx, q.joke, st.decor[id] ? h('div.stamp', null, 'Стоит') : buyB(q.cost, st.money >= q.cost, () => { if (!LC.buyDecor(id)) { LC.snd.play('no'); say(Z.poor); return; } LC.snd.play('buy'); LC.game.geared('decor'); say(Z.buy); ui.toast(q.name + '. Уже на пирсе.', id, 'yellow'); P().draw(true); }))); } b.append(g);
       },
       order(b) {
-        if (!st.orders.length) { b.append(h('div.none', null, st.sold < 2 ? 'Заказов нет. Продай кого-нибудь, и о тебе узнают.' : 'Заказов нет. Завтра кто-нибудь чего-нибудь захочет.')); return; } b.append(h('p.lead', null, 'За нужного человека платят больше.')); const g = h('div.grid'); for (const o of st.orders) { const r = LC.orderMatch(o), left = o.till - st.day; g.append(h('div.row.clay.man', null, icon(o.sp ? (st.album[o.sp] ? 'person:' + o.sp + ':' + st.album[o.sp].seed + ':' : 'dark:' + o.sp) : 'note'), h('div.t', null, h('div.k', null, o.who), h('h3', null, o.sp ? T.sp[o.sp].n : o.v ? LC.variants[o.v].name.charAt(0).toUpperCase() + LC.variants[o.v].name.slice(1) + ' человек' : 'От ' + o.kg + '\u00a0кг'), h('p', null, o.text), h('p', null, left <= 0 ? 'Ждут только сегодня.' : 'Ждут ещё ' + left + ' ' + LC.plural(left, 'день', 'дня', 'дней') + '.')), r ? h('button.btn.clay.yellow', { on: () => { const q = LC.giveOrder(o); if (!q) return; LC.snd.play('money', o.pay); LC.game.sold([q]); say(Z.order); P().draw(true); } }, h('span', null, 'Отдать', h('br'), price(o.pay))) : h('div.price', { css: 'font-weight:800' }, icon('scale'), LC.num(o.pay)))); } b.append(g);
+        if (!st.orders.length) { b.append(h('div.none', null, st.sold < 2 ? 'Заказов нет. Продай кого-нибудь, и о тебе узнают.' : 'Заказов нет. Завтра кто-нибудь чего-нибудь захочет.')); return; } b.append(h('p.lead', null, 'Сверь цену с ларьком. Предлагай только того, кого готов отдать.')); const g = h('div.grid'); for (const o of st.orders) { const r = LC.orderMatch(o), left = o.till - st.day; g.append(h('div.row.clay.man', null, icon(r ? pid(r) : o.sp ? (st.album[o.sp] ? 'person:' + o.sp + ':' + st.album[o.sp].seed + ':' : 'dark:' + o.sp) : 'note'), h('div.t', null, h('div.k', null, o.who), h('h3', null, o.sp ? T.sp[o.sp].n : o.v ? LC.variants[o.v].name.charAt(0).toUpperCase() + LC.variants[o.v].name.slice(1) + ' человек' : 'От ' + o.kg + '\u00a0кг'), h('p', null, o.text),
+          o.kg && o.z ? h('p', null, 'Из слоя «' + LC.zones[o.z].name + '» или глубже.') : null,
+          r ? h('p', null, 'Подходит ' + LC.nameOf(r) + ' · ' + LC.kindOf(r) + ' · ' + String(r.kg).replace('.', ',') + ' кг. В ларьке дадут ' + LC.num(LC.sellPrice(r)) + '.') : null,
+          h('p', null, left <= 0 ? 'Ждут только сегодня.' : 'Ждут ещё ' + left + ' ' + LC.plural(left, 'день', 'дня', 'дней') + '.')), r ? h('button.btn.clay.yellow', { on: () => { const q = LC.giveOrder(o); if (!q) return; LC.snd.play('money', o.pay); LC.game.sold([q]); say(Z.order); P().draw(true); } }, h('span', null, 'Отдать', h('br'), price(o.pay))) : h('div.price', { css: 'font-weight:800' }, icon('scale'), LC.num(o.pay)))); } b.append(g);
       }
     };
     ui.sheet({ id: 'shop', title: 'У Зинаиды', tabs, tab: tab || 'sell', draw: (b, t) => draw[t](b), bye });
@@ -252,7 +304,7 @@
       if (t === 'sets') return LC.ether.collection(b, P);
       if (t === 'tank') return LC.aquarium.archive(b);
       if (t === 'notes') { b.append(h('p.lead', null, 'Из бутылок · ' + st.notes.length + ' из ' + T.notes.length)); if (!st.notes.length) b.append(h('div.none', null, 'Пока ни одной. Бывает, что под водой плавают бутылки.')); const g = h('div.grid'); st.notes.slice().sort((x, y) => x - y).forEach((i) => g.append(h('div.slip.clay', null, h('small', null, 'Записка №' + (i + 1)), T.notes[i]))); b.append(g); return; }
-      if (t === 'stat') { const D = [['День', st.day + ', ' + LC.dayName().toLowerCase()], ['Поймано', st.caught], ['Продано', st.sold], ['Отпущено', st.released], ['Порвано лесок', st.snaps], ['Самый тяжёлый', st.best.kg ? st.best.kgN + ', ' + String(st.best.kg).replace('.', ',') + '\u00a0кг' : 'никто'], ['Самый дорогой', st.best.price ? LC.num(st.best.price) : 'никто'], ['Глубже всего', LC.num(Math.round(st.best.depth)) + ' м'], ['Помнят тебя', st.friends.length + ' ' + LC.plural(st.friends.length, 'человек', 'человека', 'человек')]]; b.append(h('div.page.clay', null, h('h2.head', null, 'Ты'), h('div.lat', null, 'Piscis piscator, наверное'), h('p', null, 'Рыба. Жёлтый плащ. Тень с ногами — это не к нам.'), h('dl', null, D.map(([a, c]) => [h('dt', null, a), h('dd', null, String(c))])))); LC.port.controls(b); return; }
+      if (t === 'stat') { const D = [['День', st.day + ', ' + LC.dayName().toLowerCase()], ['Поймано', st.caught], ['Продано', st.sold], ['Отпущено', st.released], ['Рейсов до дна', st.flags.trips || 0], ['В маршрутке', (st.flags.passengers || 0) + ' из 3 · ' + LC.num(st.flags.fares || 0) + ' чешуи'], ['Порвано лесок', st.snaps], ['Самый тяжёлый', st.best.kg ? st.best.kgN + ', ' + String(st.best.kg).replace('.', ',') + '\u00a0кг' : 'никто'], ['Самый дорогой', st.best.price ? LC.num(st.best.price) : 'никто'], ['Глубже всего', LC.num(Math.round(st.best.depth)) + ' м'], ['Помнят тебя', st.friends.length + ' ' + LC.plural(st.friends.length, 'человек', 'человека', 'человек')]]; b.append(h('div.page.clay', null, h('h2.head', null, 'Ты'), h('div.lat', null, 'Piscis piscator, наверное'), h('p', null, 'Рыба. Жёлтый плащ. Тень с ногами — это не к нам.'), h('dl', null, D.map(([a, c]) => [h('dt', null, a), h('dd', null, String(c))])))); LC.port.controls(b); return; }
       if (open) {
         const s = LC.species[open], x = T.sp[open], a = st.album[open];
         b.append(btn('← Назад', 'dough', () => { open = null; P.draw(); }));
@@ -274,7 +326,7 @@
         b.append(h('div.page.clay', { css: 'margin-top:10px' }, im, h('h2.head', null, x.n),
           h('div.lat', null, x.lat), h('p', null, x.about), h('p.habit', null, LC.habits.notes[open]),
           h('dl', null, facts.map(([key, value]) => [h('dt', null, key), h('dd', null, String(value))])),
-          signal ? btn('К приёмнику', 'yellow', () => { ui.close(); LC.game.open('radio', 'mystery'); }) : variants));
+          signal ? btn('К приёмнику', 'yellow', () => { ui.close(); LC.game.open('radio', 'mystery', open); }) : variants));
         return;
       }
       b.append(h('p.lead', null, 'Поймано ' + Object.keys(st.album).length + ' из ' + all + ' видов. Нажми на портрет, чтобы увидеть повадки и разновидности.'));
@@ -312,5 +364,5 @@
   /* ------------------------------ ЗАСТАВКА ------------------------------ */
   ui.title = function (on, saved, go, wipe) { if (ui.tl) { ui.tl.remove(); ui.tl = null; } if (!on) return; ui.tl = h('div#title', null, h('p', null, R().pick(T.title)), h('button.btn.clay.go.red', { on: go }, h('span.head', null, saved ? 'Рыбачить дальше' : 'Рыбачить')), h('div.links', null, saved ? h('button.link', { on: wipe }, 'Начать заново') : null, h('claude-share', { hidden: true }, h('button.link', null, 'Позвать друзей')))); if (!saved) ui.tl.lastChild.classList.add('lone'); ui.root.append(ui.tl); };
   /* маленькая кнопка-ответ над доком: телефон, шёпот снизу, крючок с неба */
-  ui.act = function (list, low) { if (ui.ac) { ui.ac.remove(); ui.ac = null; } if (!list) return; ui.ac = h('div#up.' + (low ? 'low' : 'mid'), null, list.map(([t, c, f]) => btn(t, c, f))); ui.root.append(ui.ac); };
+  ui.act = function (list, low) { if (ui.ac) { ui.ac.remove(); ui.ac = null; } if (!list) return; if (LC.game.mode === 'pier') ui.hint(null); ui.ac = h('div#up.' + (low ? 'low' : 'mid'), null, list.map(([t, c, f]) => btn(t, c, f))); ui.root.append(ui.ac); };
 })();

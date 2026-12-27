@@ -3,12 +3,20 @@
   'use strict';
   const LC = window.LC, $ = (s) => document.querySelector(s), G = LC.game, ui = LC.ui;
   const q = new URLSearchParams(location.search), debug = q.has('test');
-  const fail = (t) => { const l = $('#load'); l.classList.remove('bye'); l.innerHTML = ''; const p = document.createElement('p'); p.className = 'fail'; p.textContent = t; l.append(p); };
+  const fail = (t) => {
+    const l = $('#load') || document.body.appendChild(document.createElement('div'));
+    l.id = 'load'; l.classList.remove('bye');
+    const p = document.createElement('p'); p.className = 'fail'; p.textContent = t;
+    l.replaceChildren(p);
+  };
 
   let r = null; const cv = LC.cv = $('#gl');
   try { r = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: debug }); } catch (e) { r = null; }
   if (!r) return fail('Не получилось включить 3D. Открой игру в другом браузере или на другом телефоне.');
-  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); LC.save(true); fail('Картинка пропала. Обнови страницу: улов сохранён.'); });
+  // Пока идёт лепка, pagehide может прийти ещё до чтения старого улова.
+  // В этот момент слот в браузере должен остаться нетронутым.
+  const saveReady = () => { if (on) LC.save(true); };
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); saveReady(); on = false; fail('Картинка пропала. Обнови страницу, чтобы продолжить.'); });
 
   /* слабый телефон: меньше точек и треугольников */
   const nav = navigator, phone = /Android|iPhone|iPad|Mobile/i.test(nav.userAgent) || (nav.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900);
@@ -41,18 +49,26 @@
     if (ms < 250 && !LC.studio.queue.length && ++n > 40) { const P = LC.post; if (ms > 30) slow++; else if (ms < 19) fast++; if (n > 130) { if (slow > 55 && P.scale > .55) { P.scale = Math.max(.55, P.scale - .13); P.resize(P.w, P.h); } else if (fast > 85 && P.scale < 1) { P.scale = Math.min(1, P.scale + .07); P.resize(P.w, P.h); } n = 41; slow = fast = 0; } }
   }
   function start() {
-    G.toTitle(G.saved); LC.cloud.start(); on = true; last = performance.now(); if (!debug) requestAnimationFrame(loop); else { frame(.016); LC.ready = true; } const l = $('#load'); l.classList.add('bye'); setTimeout(() => l.remove(), 600);
+    G.toTitle(G.saved); LC.cloud.start(); on = true; last = performance.now(); if (!debug) requestAnimationFrame(loop); else { frame(.016); LC.ready = true; } const l = $('#load'); l.classList.add('bye'); setTimeout(() => { if (l.classList.contains('bye')) l.remove(); }, 600);
   }
 
   /* ------------------------------ управление ------------------------------ */
   let pid = null; const xy = (e) => [e.clientX / W * 2 - 1, 1 - e.clientY / H * 2];
   cv.addEventListener('pointerdown', (e) => { if (!on || pid !== null) return; if (e.pointerType === 'mouse' && e.button) return; pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (x) { /* бывает */ } if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); const p = xy(e); G.nx = p[0]; G.ny = p[1]; G.pointer('down', p[0], p[1]); });
   cv.addEventListener('pointermove', (e) => { const p = xy(e); if (e.pointerId === pid) G.pointer('move', p[0], p[1]); else if (pid === null && on && e.pointerType === 'mouse') G.hover(p[0], p[1]); });
-  const up = (e) => { if (e.pointerId !== pid) return; pid = null; const p = xy(e); G.pointer('up', p[0], p[1]); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', (e) => e.preventDefault());
+  const up = (e) => { if (e.pointerId !== pid) return; pid = null; const p = xy(e); G.pointer('up', p[0], p[1]); }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { if (e.pointerId === pid) releaseInput(); });
+  cv.addEventListener('lostpointercapture', (e) => { if (e.pointerId === pid) releaseInput(); }); cv.addEventListener('contextmenu', (e) => e.preventDefault());
   const KEY = { ArrowLeft: 'a', ArrowRight: 'd', ArrowUp: 'w', ArrowDown: 's', KeyA: 'a', KeyD: 'd', KeyW: 'w', KeyS: 's', Space: ' ', Escape: 'Escape' };
   addEventListener('keydown', (e) => { const k = KEY[e.code]; if (!k || !on || e.ctrlKey || e.metaKey) return; if (/^(a|d|w|s| )$/.test(k) && busy()) e.preventDefault(); G.key(k, true, e.repeat); }); addEventListener('keyup', (e) => { const k = KEY[e.code]; if (k) G.key(k, false); });
-  addEventListener('blur', () => { G.keys = {}; G.hold = false; G.down = false; LC.under.keys = [0, 0]; }); addEventListener('resize', () => { if (on) size(); });
-  document.addEventListener('visibilitychange', () => { const h = document.hidden; LC.snd.sleep(h); if (h) { LC.save(true); LC.cloud.flush(); } else { last = performance.now(); } }); addEventListener('pagehide', () => LC.save(true));
+  // Смена вкладки или жест системы не должны зажимать леску до следующей поклёвки.
+  function releaseInput() {
+    pid = null; G.keys = {}; G.hold = G.down = false;
+    G.letter = null; G.letGo();
+    LC.under.keys = [0, 0]; LC.under.point(null);
+  }
+  addEventListener('blur', releaseInput);
+  addEventListener('resize', () => { if (on) size(); });
+  document.addEventListener('visibilitychange', () => { const h = document.hidden; LC.snd.sleep(h); if (h) { releaseInput(); saveReady(); LC.cloud.flush(); } else { last = performance.now(); } }); addEventListener('pagehide', saveReady);
 
   build(0);
 })();
