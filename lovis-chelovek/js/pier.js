@@ -460,6 +460,8 @@ float bigMan(vec2 p, float t){
   const vA = V3(), vB = V3(), vC = V3(), vD = V3(), vE = V3(), vF = V3(), vG = V3(), UP = V3(0, 1, 0);
   /* наживка болтается на крючке, талисман на удочке, а сам крючок с наживкой — грузик на леске */
   const pend = pier.pend = new LC.Pend(.64, .5), baitS = new LC.Sway(.15, 1.3), charmS = new LC.Sway(.09, 1.0), qH = new THREE.Quaternion(), qS = new THREE.Quaternion(), eS = new THREE.Euler(); pier.wind = 0; pier.load = null;
+  /* леска порвалась: на удочке остаётся кудрявый хвостик, крючок уплывает с человеком. Потом на хвостик вяжут новый */
+  pier.tear = (on) => { const h = pier.hook; pier.hookFree = !!on; rod.torn = on ? 1 : 0; pend.L = on ? .3 : .64; if (!on) { pend.take(vF.set(rod.tip.x, rod.tip.y - .3, rod.tip.z), rod.tip); h.position.copy(vF); h.visible = true; LC.tween(.35, (t) => h.scale.setScalar(h.base * Math.max(.01, t)), null, LC.ease.back); } };
   pier.still = () => { pend.on = baitS.on = charmS.on = false; rod.tw.x = rod.tw.v = rod.vib = 0; };
   function rodStep(dt) {
     /* k: 0 — удочка в одной руке, 1 — в двух, крутим катушку. Тогда всё опускается вниз, чтобы не закрывать человека */
@@ -477,7 +479,7 @@ float bigMan(vec2 p, float t){
     const bk = (.05 + (rod.bend + clamp(rod.tw.step(dt || 1 / 60), -.7, .9)) * .62) * (g.view.d.soft || 1), f0 = (t) => { const q = Math.pow(t, 2.3) * bk * L * .62; return [B.x + D.x * L * t + P.x * q, B.y + D.y * L * t + P.y * q - .03 * t * t, B.z + D.z * L * t + P.z * q]; };
     const f = g.view.set(f0), T = f(1); rod.tip.set(T[0], T[1], T[2]); rod.f = f;
     const a = rod.tip, b = rod.end, sag = rod.slack * (.25 + a.distanceTo(b) * .16); rod.vib *= Math.exp(-4.5 * (dt || 1 / 60)); const vb = rod.vib * .016 * Math.min(1, a.distanceTo(b)) * Math.sin(LC.time.t * 63);
-    g.line.set((t) => [lerp(a.x, b.x, t) + vb * Math.sin(t * Math.PI), lerp(a.y, b.y, t) - sag * 4 * t * (1 - t) * .5, lerp(a.z, b.z, t)], () => .0052 + .0012 * (1 - rod.bend));
+    const cl = (rod.torn || 0) * .034; g.line.set((t) => [lerp(a.x, b.x, t) + vb * Math.sin(t * Math.PI) + cl * t * Math.sin(t * 15), lerp(a.y, b.y, t) - sag * 4 * t * (1 - t) * .5, lerp(a.z, b.z, t) + cl * t * Math.cos(t * 15)], () => .0052 + .0012 * (1 - rod.bend));
     /* руки сидят точно на удочке, даже если палка кривая */
     const cs = Math.cos(-rod.crank), sn = Math.sin(-rod.crank); LC.placeOn(g.fr, f, .1); LC.placeOn(g.reel, f, .24, [0, .052, 0]); g.crank.rotation.x = -rod.crank;
     /* леска по удочке: с катушки до самого кончика */
