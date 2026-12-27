@@ -98,13 +98,13 @@ class Game:
                                        is_mobile=touch, has_touch=touch,
                                        device_scale_factor=1, service_workers='block')
         self.p = page = self.ctx.new_page()
-        page.add_init_script("""() => {
+        page.add_init_script("""(() => {
           addEventListener('DOMContentLoaded', () => {
             const old = localStorage.getItem('lovis-chelovek-v1');
             window.dispatchEvent(new Event('pagehide'));
             window.sameDuringBoot = old === localStorage.getItem('lovis-chelovek-v1');
           }, {once: true});
-        }""")
+        })();""")
         self.cdp = self.ctx.new_cdp_session(page)
         self.run = page.evaluate
         page.on('pageerror', lambda e: self.errors.append(str(e)))
@@ -127,7 +127,7 @@ class Game:
     def start(self):
         self.p.goto(self.url + '?test' + ('&low' if self.touch else ''))
         self.p.wait_for_function('window.LC?.ready', timeout=90000)
-        assert self.run('window.sameDuringBoot'), 'Save changed while loading'
+        assert self.run('window.sameDuringBoot === true'), 'Save changed while loading'
         self.run(STEP)
         self.hit('#title .go')
         self.advance(4)
@@ -225,6 +225,18 @@ class Game:
         assert self.run("""Array.from(document.querySelectorAll('#top img, #dock img'))
             .every(img=>img.src.length>200)""")
         sp = self.catch(render=True)
+        if self.touch:
+            self.p.set_viewport_size(dict(width=320, height=568))
+            self.p.wait_for_function('LC.game.w===320')
+            self.advance(.5)
+            assert self.run("""() => {
+              const box = sel=>document.querySelector(sel).getBoundingClientRect();
+              const speech = box('#talk .say.who'), tip = box('#tip'), buttons = box('#card .acts');
+              return speech.left>=0 && speech.right<=innerWidth && speech.top>=0 &&
+                speech.bottom<tip.top && tip.bottom<=buttons.top && buttons.bottom<=innerHeight;
+            }""")
+            self.frame('small-card')
+            self.p.set_viewport_size(dict(width=self.size[0], height=self.size[1]))
         before = self.run('state()')
         self.start()  # close on the catch card, then reload
         assert before == self.run('state()'), (before, self.run('state()'))
@@ -253,6 +265,12 @@ class Game:
         assert self.run('!LC.expedition')
         self.hit('[data-id=radio]')
         self.hit('.tabs button')
+        assert self.run("""() => {
+          const labels=Array.from(document.querySelectorAll('.frequency span'), n=>n.getBoundingClientRect());
+          const pin=document.querySelector('.frequency .needle').getBoundingClientRect();
+          return labels.length === 3 && labels.every((e,i)=>e.top >= pin.bottom &&
+            (!i || e.left > labels[i-1].right+3));
+        }""")
         self.hit('.air-actions button:nth-child(2)')
         assert self.run('LC.st.heard.length >= 2')
         self.hit('.sheet .x')
@@ -288,6 +306,15 @@ class Game:
           !LC.expedition && LC.st.heard.includes('r11') &&
           Array.from({length:100},()=>LC.roll(0)).every(r=>!LC.species[r.sp].legend) &&
           !LC.pickFriend(null,true)""")
+        # Revisit the first clue after solving the case. Browsing the album
+        # should not turn an ordinary next cast into a challenge.
+        self.hit('[data-id=album]')
+        self.hit('.pcard:has-text("Адмирал ванны")')
+        self.hit('.page button:has-text("К приёмнику")')
+        assert self.run("""document.querySelector('[data-wave=admiral]').getAttribute('aria-pressed') === 'true'
+            && !!document.querySelector('[data-signal=admiral]') && !LC.expedition""")
+        self.hit('.sheet .x')
+        assert self.run("LC.game.mode==='pier' && !LC.expedition")
         self.run('for(let i=0;i<10 && !LC.tuesday();i++) LC.nextHour()')
         assert self.run('LC.tuesday() && LC.sellK() === 2')
         assert self.run('!!LC.readSave(LC.port.snapshot())')

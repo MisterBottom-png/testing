@@ -82,25 +82,63 @@
   /* тот, кто висит на крючке: пузырь сбоку от головы, а хвостик тянется ко рту и едет за ним */
   const M2 = new THREE.Vector3();
   function beside(s, cam, w, H, side, low, hi) {
-    const r = s.who.face(M2), z = Math.max(.2, cam.position.distanceTo(M2)), px = r / (z * Math.tan(cam.fov * Math.PI / 360)) * H / 2; M2.project(cam); const cx = (M2.x * .5 + .5) * w, cy = (.5 - M2.y * .5) * H; s.who.lips(M2).project(cam); let mx = (M2.x * .5 + .5) * w, my = (.5 - M2.y * .5) * H; if (s.born) { mx = lerp(s.mx, mx, .4); my = lerp(s.my, my, .4); } s.mx = mx; s.my = my;
-    /* сторону выбираем по тому месту, где он висит, когда не качается */
-    { let c0 = cx; if (s.who.hg) { M2.copy(s.who.hg.at).project(cam); c0 = (M2.x * .5 + .5) * w; } const R = side - c0 - px - 24, L = c0 - px - 24; if (!s.w) s.dir = R >= 138 || R >= L ? 1 : -1; const g = s.dir > 0 ? R : L, m = Math.round(clamp(g, 128, 250)); /* он ещё летел к нам, когда заговорил: место меряем заново */ if (!s.w || Math.abs(m - s.m) > 12) { s.m = m; s.tight = g < 112; s.e.style.maxWidth = m + 'px'; s.w = s.e.offsetWidth; s.h = s.e.offsetHeight; } }
-    /* совсем тесно — поднимаем пузырь выше лица */
-    const top = s.h + hi, X = clamp(cx + s.dir * (px + 16 + s.w / 2), s.w / 2 + 8, Math.max(s.w / 2 + 8, side - s.w / 2 - 8)), ov = LC.sat((s.dir * (cx - X) + px + 6 + s.w / 2) / 26), Y0 = s.tight ? cy - px * .55 : my + s.h * .22, /* наехал на лицо — пузырь съезжает на грудь */ Y = clamp(lerp(Y0, Math.max(Y0, cy + px * .95 + s.h), s.tight ? 0 : ov), top, Math.max(top, low)), f = s.born ? .16 : 1; s.born = 1; s.x = lerp(s.x, X, f); s.y = lerp(s.y, Y, f);
-    const x0 = s.x - s.w / 2, y0 = s.y - s.h, ex = s.dir > 0 ? 7 : s.w - 7, ey = clamp(my - y0, 19, s.h - 19), bx = s.tight ? clamp(mx - x0, 24, s.w - 24) : ex, by = s.tight ? s.h - 6 : ey, dx = mx - x0 - bx, dy = my - y0 - by, l = Math.hypot(dx, dy) || 1, q = clamp(l - px * .5, 16, 120), ux = dx / l, uy = dy / l, tx = bx + ux * q, ty = by + uy * q, b = 9.5, k = s.dir * 5;
-    const d = s.tight ? `M${(bx - b).toFixed(1)} ${by.toFixed(1)}Q${(bx - b * .2 + ux * q * .5).toFixed(1)} ${(by + uy * q * .5).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}Q${(bx + b * .9 + ux * q * .5).toFixed(1)} ${(by + uy * q * .45).toFixed(1)} ${(bx + b).toFixed(1)} ${by.toFixed(1)}Z` : `M${bx.toFixed(1)} ${(by - b).toFixed(1)}Q${(bx + ux * q * .5).toFixed(1)} ${(by - b * .5 + uy * q * .5 - 2).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}Q${(bx + ux * q * .45).toFixed(1)} ${(by + b * .75 + uy * q * .5 + 1).toFixed(1)} ${bx.toFixed(1)} ${(by + b).toFixed(1)}Z`; void k;
+    const r = s.who.face(M2), z = Math.max(.2, cam.position.distanceTo(M2));
+    const k = LC.post.toScreen(M2.project(cam), cam.aspect);
+    const px = k * r / (z * Math.tan(cam.fov * Math.PI / 360)) * H / 2;
+    const cx = (M2.x * .5 + .5) * w, cy = (.5 - M2.y * .5) * H;
+    LC.post.toScreen(s.who.lips(M2).project(cam), cam.aspect);
+    let mx = (M2.x * .5 + .5) * w, my = (.5 - M2.y * .5) * H;
+    if (s.born) { mx = lerp(s.mx, mx, .4); my = lerp(s.my, my, .4); }
+    s.mx = mx; s.my = my;
+    // Выбор стороны по креплению лески не меняется при каждом взмахе.
+    let center = cx;
+    if (s.who.hg) { LC.post.toScreen(M2.copy(s.who.hg.at).project(cam), cam.aspect); center = (M2.x * .5 + .5) * w; }
+    const right = side - center - px - 24, left = center - px - 24;
+    if (!s.w) {
+      s.dir = right >= 138 || right >= left ? 1 : -1;
+      s.tight = side < 390 || H < 480 || Math.max(right, left) < 112;
+      s.e.classList.toggle('stacked', s.tight);
+    }
+    const gap = s.dir > 0 ? right : left;
+    const m = Math.round(s.tight ? Math.min(276, side - 22) : clamp(gap, 128, 250));
+    if (!s.w || Math.abs(m - s.m) > 12) {
+      s.m = m; s.e.style.maxWidth = m + 'px'; s.w = s.e.offsetWidth; s.h = s.e.offsetHeight;
+    }
+    const top = hi + s.h, bottom = Math.max(top, low);
+    const besideX = px + 16 + s.w / 2;
+    const X = clamp(cx + s.dir * (s.tight ? s.w * .22 : besideX),
+      s.w / 2 + 8, Math.max(s.w / 2 + 8, side - s.w / 2 - 8));
+    // Когда сбоку тесно, оставляем открытым лицо и показываем всю фразу
+    // над головой либо под подбородком. Хвостик по-прежнему следует за ртом.
+    const above = cy - .94 * px - 7, below = cy + .94 * px + 7 + s.h;
+    if (!s.born) s.below = (above < top || w < H) && below <= bottom;
+    let Y = s.tight ? (s.below ? below : above) : my + s.h * .22;
+    const margin = Math.abs(cx - X) - px - s.w / 2;
+    if (!s.tight && margin < 6) {
+      Y = lerp(Y, below <= bottom ? below : above, LC.sat((6 - margin) / 22));
+    }
+    const f = s.born ? .2 : 1;
+    s.born = 1; s.x = lerp(s.x, X, f); s.y = clamp(lerp(s.y, Y, f), top, bottom);
+    const reach = px * .86 + 3;
+    if (Math.abs(s.x - cx) < reach + s.w / 2 && s.y > cy - reach && s.y - s.h < cy + reach) {
+      const up = cy - reach, down = cy + reach + s.h;
+      if (up >= top && (down > bottom || s.y < (up + down) / 2)) s.y = up;
+      else if (down <= bottom) s.y = down;
+    }
+    const x0 = s.x - s.w / 2, y0 = s.y - s.h, ex = s.dir > 0 ? 7 : s.w - 7, ey = clamp(my - y0, 19, s.h - 19), bx = s.tight ? clamp(mx - x0, 24, s.w - 24) : ex, by = s.tight ? (s.y - s.h / 2 > cy ? 6 : s.h - 6) : ey, dx = mx - x0 - bx, dy = my - y0 - by, l = Math.hypot(dx, dy) || 1, q = clamp(l - px * .85, 15, s.tight ? 20 : 48), ux = dx / l, uy = dy / l, tx = bx + ux * q, ty = by + uy * q, b = 9.5;
+    const d = s.tight ? `M${(bx - b).toFixed(1)} ${by.toFixed(1)}Q${(bx - b * .2 + ux * q * .5).toFixed(1)} ${(by + uy * q * .5).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}Q${(bx + b * .9 + ux * q * .5).toFixed(1)} ${(by + uy * q * .45).toFixed(1)} ${(bx + b).toFixed(1)} ${by.toFixed(1)}Z` : `M${bx.toFixed(1)} ${(by - b).toFixed(1)}Q${(bx + ux * q * .5).toFixed(1)} ${(by - b * .5 + uy * q * .5 - 2).toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}Q${(bx + ux * q * .45).toFixed(1)} ${(by + b * .75 + uy * q * .5 + 1).toFixed(1)} ${bx.toFixed(1)} ${(by + b).toFixed(1)}Z`;
     s.tl[0].setAttribute('d', d); s.tl[1].setAttribute('d', d); s.e.style.visibility = cy < -40 || cy > H + 40 ? 'hidden' : 'visible'; s.e.style.transform = `translate(${x0.toFixed(1)}px,${y0.toFixed(1)}px)`; s.e.style.opacity = s.t < .25 ? s.t * 4 : '';
   }
   ui.bubbles = function (dt, cam, w, H) {
     if (says.length) cam.updateMatrixWorld(); const side = says.length ? ui.free() : w; /* правее уже лист или карточка */
     const ceiling = ui.panel && ui.panel.e.offsetLeft < 60 ? ui.panel.e.offsetTop - 14 : H;
-    const cdy = ui.cd && ui.cd.offsetLeft < 60 ? ui.cd.offsetTop - 30 : H; let low = Math.min(cdy, says.length && ui.ac ? ui.ac.offsetTop - 16 : H - 70); /* ниже этого места уже кнопки */
+    const cdy = ui.cd && ui.cd.offsetLeft < 60 ? ui.cd.offsetTop - (ui.cd.querySelector('.stamp') ? 48 : 12) : H; let low = Math.min(cdy, says.length && ui.ac ? ui.ac.offsetTop - 16 : H - 70); /* ниже этого места уже кнопки */
     let hi = says.length && ui.toasts.lastElementChild ? ui.toasts.offsetTop + ui.toasts.offsetHeight + 8 : 62; if (says.length && ui.rp) hi = Math.max(hi, ui.rp.offsetTop + ui.rp.offsetHeight - (ui.rpq.w ? 0 : 20)); /* выше — счётчики и записки, под них реплика не залезает */
-    const tp = says.length && ui.cd && ui.cd.querySelector('#tip'); if (tp && tp.offsetLeft < 0) low = Math.min(low, ui.cd.offsetTop + tp.offsetTop - 8);
+    const tp = says.length && ui.cd && ui.cd.querySelector('#tip'); if (tp && tp.offsetTop < 0) low = Math.min(low, ui.cd.offsetTop + tp.offsetTop - 8);
     const hr = says.length && ui.hn ? ui.hn.getBoundingClientRect() : null, rr0 = hr && ui.root.getBoundingClientRect(); /* где подсказка: реплику под ней не показываем */
     for (let i = says.length - 1; i >= 0; i--) {
       const s = says[i]; s.t -= dt; const p = s.t > 0 && s.at(V); if (!p) { s.e.remove(); says.splice(i, 1); continue; } if (s.who) { beside(s, cam, w, H, side, low, hi); continue; } if (!s.w) { s.w = s.e.offsetWidth; s.h = s.e.offsetHeight; }
-      V.copy(p).project(cam); let x = (V.x * .5 + .5) * w, y = (.5 - V.y * .5) * H; const off = V.z > 1 || x < -90 || x > w + 90 || y < -60 || y > H + 90;
+      LC.post.toScreen(V.copy(p).project(cam), cam.aspect); let x = (V.x * .5 + .5) * w, y = (.5 - V.y * .5) * H; const off = V.z > 1 || x < -90 || x > w + 90 || y < -60 || y > H + 90;
       // Разговор на пирсе остаётся слышен и за краем кадра. Подпись не прячем под магазином.
       const fixed = /^(zina|gena|below|phone)$/.test(s.key) && (off || ceiling < H || x > side);
       if (fixed) {
@@ -200,7 +238,9 @@
     if (ui.cd) { ui.cd.remove(); ui.cd = null; } if (!rec) return; ui.toasts.replaceChildren(); const st = LC.st, s = LC.species[rec.sp], t = T.sp[rec.sp], full = st.bucket.length >= LC.val('bucket'), tfull = st.tank.length >= LC.val('tank'), rr = LC.rare[s.rar], nm = LC.nameOf(rec), wish = s.wish;
     const acts = h('div.acts'); const b = (x, sub, cls, f, off) => { const e = h('button.btn.clay.' + cls + (off ? '.off' : ''), { on: () => f(e) }, h('span', null, x, h('small', null, sub))); acts.append(e); return e; };
     b('Отпустить', wish ? 'исполнит желание' : '+' + LC.soulFor(rec) + ' ' + LC.plural(LC.soulFor(rec), 'совесть', 'совести', 'совести'), 'moss', () => on('free')); if (full) b('Продать', 'за ' + LC.num(Math.max(1, Math.round(LC.sellPrice(rec) * .8))) + ', ведро полное', 'yellow', () => on('quick')); else b('В ведро', 'цена ' + LC.num(LC.sellPrice(rec)), 'yellow', () => on('bucket')); b('Домой', tfull ? 'мест нет' : 'в аквариум', 'sea', (e) => { if (tfull) { LC.snd.play('no'); ui.toast(T.tankFull, 'tank' + Math.min(4, st.up.tank)); e.classList.add('off'); } else on('home'); }, tfull);
-    const plus = res.bonus ? h('span.price', null, icon('scale'), '+' + LC.num(res.bonus)) : null, c = ui.cd = h('section#card.clay', { 'aria-label': 'Улов' }, tip ? h('div#tip.clay.yellow', { role: 'status' }, tip) : null, res.isNew ? h('div.stamp.slam', null, 'Новый!', plus) : res.variant ? h('div.stamp.slam', null, 'Странный!', plus) : res.rec ? h('div.stamp.slam', null, 'Рекорд!') : null, h('h2.head', null, LC.kindOf(rec)), nm ? h('div.who', null, nm) : null, h('div.facts', null, h('span.rare', { css: 'background:' + rr.c }, rr.name), h('span', null, String(rec.kg).replace('.', ',') + '\u00a0кг'), price(LC.price(rec)), rec.ate ? h('span', null, 'съел: ' + rec.ate) : null), h('p.about', null, t.about), acts); ui.root.append(c); return c;
+    const plus = res.bonus ? h('span.price', null, icon('scale'), '+' + LC.num(res.bonus)) : null, c = ui.cd = h('section#card.clay', { 'aria-label': 'Улов' }, res.isNew ? h('div.stamp.slam', null, 'Новый!', plus) : res.variant ? h('div.stamp.slam', null, 'Странный!', plus) : res.rec ? h('div.stamp.slam', null, 'Рекорд!') : null, h('h2.head', null, LC.kindOf(rec)), nm ? h('div.who', null, nm) : null, h('div.facts', null, h('span.rare', { css: 'background:' + rr.c }, rr.name), h('span', null, String(rec.kg).replace('.', ',') + '\u00a0кг'), price(LC.price(rec)), rec.ate ? h('span', null, 'съел: ' + rec.ate) : null), h('p.about', null, t.about),
+      tip ? h('div#tip.clay.yellow', { role: 'status' }, h('span', null, tip),
+        h('span.brief', null, 'Продать в ларьке? Сначала в ведро.')) : null, acts); ui.root.append(c); return c;
   };
 
   /* ------------------------------ бумажка по центру ------------------------------ */

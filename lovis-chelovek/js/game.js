@@ -26,7 +26,7 @@
   /* ------------------------------------------------------------------ */
   const rv = V3();
   /* куда показывает палец на глубине z */
-  G.ray = (nx, ny, z) => { const c = G.cam(); rv.set(nx, ny, .5).unproject(c).sub(c.position); return rv.multiplyScalar((z - c.position.z) / rv.z).add(c.position); };
+  G.ray = (nx, ny, z) => { const c = G.cam(), k = P.sceneScale(nx, ny, c.aspect); rv.set(nx * k, ny * k, .5).unproject(c).sub(c.position); return rv.multiplyScalar((z - c.position.z) / rv.z).add(c.position); };
   /* каким боком повернуть: чтобы было видно и лицо, и то, что в руке */
   const faceOf = (p) => { const h = p.m && p.m.held; return !h ? .3 : h.R && !h.L ? -.42 : h.L && !h.R ? .42 : .22; };
   /* повесить: крючок уже без наживки, одежда натянута */
@@ -183,6 +183,8 @@
   const swing = (o, k, c, v) => { const D = o.userData; (D.sw || (D.sw = new LC.Spring(k, c))).kick(v); };
   const SELF = { sun: ['Горячее. Мягкое. С отпечатками.', 'Его опять повесили криво.', 'Не смотри долго. Оно тоже смотрит.'], isle: ['Просто остров. Лежит. Дышит.', 'Острова не моргают. Наверное.', 'Вчера он был дальше.'], gnome: ['Садовый человек. Стоит. Вчера стоял не тут.', 'Глаза нарисованные. Мокрые.'], night: ['Луна. С лицом. Лицо знакомое.'] };
   G.tapPier = function (nx, ny) {
+    const k = P.sceneScale(nx, ny, pier.cam.aspect);
+    nx *= k; ny *= k;
     const c = pier.cam, f = Math.tan(c.fov * Math.PI / 360); let best = null, bd = 1; for (const [id, get, r] of TOUCH) { const v = get(); if (!v) continue; const z = v.clone().sub(c.position).length(); v.project(c); if (v.z > 1) continue; const R = r / (z * f), d = Math.hypot((v.x - nx) * c.aspect, v.y - ny) / Math.max(R, .09); if (d < bd) { bd = d; best = id; } } if (!best) return; const st = S(), late = st.day > 12, sd = nx > 0 ? -1 : 1; if (JOLT[best]) JOLT[best](); if (best === 'sign') { swing(pier.sign, 110, 3.2, sd * 1.6); snd.play('tok', .9); return; } if (best === 'buoy') { swing(pier.buoy, 26, 1.1, sd * 4); snd.play('splish'); return; } if (/^cloud/.test(best)) { const o = pier.clouds[+best.slice(5)]; swing(o, 2.6, .5, sd * rr(2.6, 3.8)); LC.jelly(o, .5); snd.play('boing', .15); return; }
     if (best === 'signal') {
       LC.weather.nudge();

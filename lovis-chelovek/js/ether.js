@@ -59,12 +59,12 @@
     const c = LC.st.casts + tide.changeIn(), next = tide.weather[LC.forecast(c)];
     const signal = tide.signal();
     const text = h('p', { 'aria-live': 'polite' }), needle = h('i.needle');
-    const station = h('div.frequency', null, h('span', null, '88'), h('span', null, '96'), h('span', null, '104'), h('span', null, '108'), needle);
+    const station = h('div.frequency', null, h('span', null, '88'), h('span', null, '98'), h('span', null, '108'), needle);
     const change = (id, tune) => {
       if (tune) snd.play('dial');
       P.now = id;
       text.textContent = tide.news[id];
-      needle.style.left = (id === w.radio ? 73 : 9 + parseInt(id.slice(1), 10) * 4) + '%';
+      needle.style.left = (id === w.radio ? 79 : 9 + parseInt(id.slice(1), 10) * 4) + '%';
       E.play(id);
     };
     const panel = h('div.airbox.clay', null, h('div.air-head', null,

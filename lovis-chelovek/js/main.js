@@ -24,7 +24,8 @@
   r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false; r.setClearColor('#3c2036', 1); LC.renderer = r;
 
   let dpr = 1, W = 0, H = 0;
-  function size() { const w = Math.max(200, innerWidth), h = Math.max(200, innerHeight); if (w === W && h === H) return; W = w; H = h; dpr = Math.min(devicePixelRatio || 1, LC.lowEnd ? 1.3 : phone ? 1.8 : 1.75); r.setPixelRatio(dpr); r.setSize(w, h, false); LC.post.resize(Math.round(w * dpr), Math.round(h * dpr), LC.lowEnd ? 2 : 4); G.resize(w, h); }
+  const samples = () => LC.post.scale < .68 ? 0 : LC.lowEnd ? 2 : 4;
+  function size() { const w = Math.max(200, innerWidth), h = Math.max(200, innerHeight); if (w === W && h === H) return; W = w; H = h; dpr = Math.min(devicePixelRatio || 1, LC.lowEnd ? 1.3 : phone ? 1.8 : 1.75); r.setPixelRatio(dpr); r.setSize(w, h, false); LC.post.resize(Math.round(w * dpr), Math.round(h * dpr), samples()); G.resize(w, h); }
 
   /* ------------------------------ лепим ------------------------------ */
   const bar = $('#load .bar i'), txt = $('#loadT');
@@ -38,15 +39,50 @@
   function build(i) { if (i >= steps.length) return start(); txt.textContent = say[Math.floor(i / steps.length * say.length)] + '…'; bar.style.width = Math.round((i + 1) / steps.length * 100) + '%'; setTimeout(() => { try { steps[i](); } catch (e) { if (window.console) console.error(e); return fail('Пластилин треснул: ' + e.message + '. Обнови страницу.'); } build(i + 1); }, 16); }
 
   /* ------------------------------ кадры ------------------------------ */
-  let last = 0, slow = 0, fast = 0, n = 0, on = false, oops = 0;
-  const frame = LC.frame = function (dt) { LC.timeStep(dt); LC.tweenStep(dt); if (calm.matches) { LC.pier.shake = 0; LC.under.shake = 0; } G.update(dt); LC.weather?.update(dt, G.weatherId(), LC.expedition); if (LC.needShadow) { r.shadowMap.needsUpdate = true; LC.needShadow = false; } G.render(); };
+  let last = 0, slow = 0, fast = 0, n = 0, stalls = 0, on = false, oops = 0;
+  function update(dt) {
+    LC.timeStep(dt); LC.tweenStep(dt);
+    if (calm.matches) { LC.pier.shake = 0; LC.under.shake = 0; }
+    G.update(dt); LC.weather?.update(dt, G.weatherId(), LC.expedition);
+  }
+  const frame = LC.frame = function (dt) {
+    // Даже при 12 кадрах/с леска получает шаг не длиннее 50 мс.
+    // После зависания не пропускаем целую поклёвку за один кадр.
+    if (dt > .05) { dt = Math.min(dt, 1 / LC.time.fps) / 2; update(dt); }
+    update(dt);
+    if (LC.needShadow) { r.shadowMap.needsUpdate = true; LC.needShadow = false; }
+    G.render();
+  };
+  function adapt(ms) {
+    if (document.hidden || LC.studio.queue.length) return;
+    const P = LC.post;
+    let scale = P.scale;
+    // Долгая лепка одной фигуры не считается серией медленных кадров.
+    // Если пропадают даже кукольные кадры, экономим на 3D, не на тексте.
+    stalls = ms > 1000 / LC.time.fps ? Math.min(8, stalls + 1) : Math.max(0, stalls - 2);
+    if (stalls >= 8 && scale > .62) scale = .62;
+    else {
+      if (ms > 30) slow++;
+      else if (ms < 19) fast++;
+      if (++n < 90) return;
+      if (slow > 55) scale = Math.max(.55, scale - .13);
+      else if (fast > 85) scale = Math.min(1, scale + .07);
+    }
+    slow = fast = n = stalls = 0;
+    if (P.scale !== scale) { P.scale = scale; P.resize(P.w, P.h, samples()); }
+  }
   const busy = () => G.mode === 'under' || G.mode === 'bite' || G.mode === 'reel' || G.mode === 'cast' || G.mode === 'land';
   function loop(now) {
     requestAnimationFrame(loop); if (!on) return; const ms = now - last; last = now; if (ms <= 0) return;
-    try { frame(Math.min(.05, ms / 1000)); oops = 0; } catch (e) { if (!oops && window.console) console.error(e); if (++oops === 40) { LC.save(true); LC.ui.toast('Пластилин заело. Обнови страницу, улов цел.', null, 'plum', 30); } return; }
-    if (!busy() || LC.studio.queue.length > 40) LC.studio.pump();
-    /* медленно рисует — рисуем мельче; быстро — обратно крупнее */
-    if (ms < 250 && !LC.studio.queue.length && ++n > 40) { const P = LC.post; if (ms > 30) slow++; else if (ms < 19) fast++; if (n > 130) { if (slow > 55 && P.scale > .55) { P.scale = Math.max(.55, P.scale - .13); P.resize(P.w, P.h); } else if (fast > 85 && P.scale < 1) { P.scale = Math.min(1, P.scale + .07); P.resize(P.w, P.h); } n = 41; slow = fast = 0; } }
+    try {
+      frame(ms / 1000);
+      if (!busy() || LC.studio.queue.length > 40) LC.studio.pump();
+      adapt(ms);
+      oops = 0;
+    } catch (e) {
+      if (!oops && window.console) console.error(e);
+      if (++oops === 40) { LC.save(true); LC.ui.toast('Пластилин заело. Обнови страницу, улов цел.', null, 'plum', 30); }
+    }
   }
   function start() {
     G.toTitle(G.saved); LC.cloud.start(); on = true; last = performance.now(); if (!debug) requestAnimationFrame(loop); else { frame(.016); LC.ready = true; } const l = $('#load'); l.classList.add('bye'); setTimeout(() => { if (l.classList.contains('bye')) l.remove(); }, 600);

@@ -6,6 +6,21 @@ global.THREE = require('../js/lib/three.min.js');
 for (const part of ['core', 'clay', 'phys', 'solid', 'hands', 'crowd', 'people', 'locals', 'species',
   'scruff', 'text', 'stories', 'gear', 'behaviour', 'under', 'state', 'tide', 'reel']) require('../js/' + part);
 const { LC } = global;
+require('../js/post');
+// Прямая и обратная проекции должны совпадать у краёв и в центре
+// на всех трёх сценах, независимо от ориентации экрана.
+for (const fish of [.13, .16, .2]) {
+  LC.post.k.fish = fish;
+  for (const aspect of [320 / 568, 390 / 844, 1, 4 / 3, 16 / 9, 2.2]) {
+    for (let i = -10; i <= 10; i++) for (let j = -10; j <= 10; j++) {
+      const x = i / 10, y = j / 10, k = LC.post.sceneScale(x, y, aspect);
+      const q = { x: x * k, y: y * k, z: .7 };
+      LC.post.toScreen(q, aspect);
+      assert.ok(Math.hypot(x - q.x, y - q.y) < .00001 && q.z === .7);
+    }
+  }
+}
+LC.post.k.fish = .16;
 LC.ui = {};
 LC.rnd = new LC.Rng(271226);
 LC.save = () => {};
@@ -159,7 +174,7 @@ assert.equal(all.awards.length, 8);
 assert.equal(all.finds.length, 12);
 assert.equal(all.heard.length, 24);
 
-// Истории требуют жильцов. Открытая история и премия за сорванную страницу
+// Истории требуют жильцов. Запись об истории и портреты её участников
 // сохраняются и после переезда. Подсказки о кормлении и ночи проверяем отдельно.
 st = reset();
 const tale = (id) => aquarium.titles.find((q) => q.id === id);

@@ -204,6 +204,8 @@
 
   /* палец на экране (−1..1): кого тронули */
   room.tap = function (nx, ny) {
+    const k = LC.post.sceneScale(nx, ny, room.cam.aspect);
+    nx *= k; ny *= k;
     room.idle = 0; if (room.stare) { room.wake(); return null; } let best = null, bd = 1; const a = room.cam.aspect;
     for (const g of room.folk) { v3.set(g.X, g.Y, g.Z).project(room.cam); const T = 1 / ((room.cam.position.z - g.Z) * Math.tan(room.cam.fov * Math.PI / 360)), dx = (v3.x - nx) / Math.max(.09, g.h * .34 * T / a * (g.sp.long ? 2.4 : 1)), dy = (v3.y - ny) / Math.max(.08, g.h * .6 * T), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = g; } }
     if (best) { room.pick = best; best.t = 0; best.push(rr(-.25, .25), .35, rr(-1.4, 1.4)); return best; }

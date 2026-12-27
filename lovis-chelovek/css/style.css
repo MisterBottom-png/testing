@@ -225,6 +225,23 @@ img { display: block; -webkit-user-drag: none; }
 @media (max-height: 340px) and (min-width: 560px) { #card { max-height: calc(100% - 56px); padding-top: 9px; padding-bottom: 11px; } #card .facts { margin: 4px 0 4px; } #card .about { font-size: 14px; line-height: 1.22; margin-bottom: 7px; } }
 /* телефон боком: заставка в три низких ряда, кнопка не закрывает того, кто висит */
 @media (max-height: 420px) and (min-aspect-ratio: 1/1) { #title { gap: 5px; padding-bottom: calc(8px + var(--b)); } #title p { max-width: none; font-size: min(17px, 2.5vw); padding: 4px 13px 7px; } #title .go { min-height: 60px; padding: 8px 3.8vw 13px; } #title .go .head { font-size: min(28px, 3.5vw); } }
+/* На маленьком экране не закрываем ни лицо, ни субтитры подсказкой. */
+#tip .brief { display: none; }
+.say.who.stacked { font-size: 15px; padding: 6px 12px 9px; }
+@media (max-width: 559px) and (max-height: 740px) {
+  #card { padding: 10px 12px 13px; }
+  #card h2 { font-size: 22px; }
+  #card .facts { margin: 4px 0; }
+  #card .about { font-size: 14px; margin-bottom: 7px; }
+  #card .acts .btn { min-height: 54px; }
+  #tip { position: static; width: auto; margin: 0 0 7px; padding: 6px 8px 9px; font-size: 14px; }
+  #tip span { display: none; }
+  #tip .brief { display: inline; }
+}
+@media (max-width: 350px), (max-height: 340px) {
+  .say.who.stacked { font-size: 14px; }
+  #tip { font-size: 13px; }
+}
 /* Меньше резких теней на бумаге под мелким текстом. */
 .sheet .row, .sheet .set, .page, .slip, .report, .casefile, #card, .transfer {
   background-image: linear-gradient(100deg, #fff2d52e, #fff1d16b 24%, #fff1d17a 75%, #fff3d935), var(--clay);

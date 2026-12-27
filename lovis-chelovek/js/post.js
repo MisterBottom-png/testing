@@ -4,6 +4,25 @@
   const LC = window.LC;
   const post = LC.post = { scale: 1, k: { fish: .16, blur: 1, vig: .85, wob: 0, black: 0, flash: 0, water: 0, focus: .5, band: .3 }, flashC: new THREE.Color('#fff4dc') };
 
+  // Шейдер берёт цвет сцены из точки q, а игрок видит её в p.
+  // Переводим нажатия p → q и проекции для субтитров q → p.
+  post.sceneScale = (x, y, aspect) => {
+    const a = Math.min(1, aspect), b = Math.min(1, 1 / aspect), f = post.k.fish;
+    return (1 + f * (a * a * x * x + b * b * y * y)) / (1 + f * (a * a + b * b));
+  };
+  post.toScreen = (v, aspect) => {
+    const a = Math.min(1, aspect), b = Math.min(1, 1 / aspect), f = post.k.fish;
+    const c = 1 + f * (a * a + b * b);
+    const r = f * (a * a * v.x * v.x + b * b * v.y * v.y);
+    let k = 1;
+    for (let i = 0; i < 3; i++) {
+      const t = r * k * k;
+      k -= (k * (1 + t) - c) / (1 + 3 * t);
+    }
+    v.x *= k; v.y *= k;
+    return k;
+  };
+
   post.init = function (renderer) {
     post.r = renderer;
     post.scene = new THREE.Scene(); post.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
