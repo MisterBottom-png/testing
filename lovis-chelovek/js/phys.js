@@ -59,7 +59,7 @@
   class Hang {
     constructor(p, o) { Object.assign(this, { p, line: .6, g: GM, air: .45, face: 0, w: 0, wind: 0, grab: null, turn: false, on: false, pull: 1, front: 9, side: 9, lx: .6, lz: .3, turnMax: 0, tk: 2.2, tc: .7 }, o || {}); this.yaw = this.face; this.at = V(); this.a = V(); this.h = V(); this.m = V(); this.vh = V(); this.vm = V(); this.f = V(); this.size(); p.hg = this; }
     /* L — от крючка до середины тела, T — сколько из этого тянется */
-    size() { const q = this.p.peak, k = this.p.k; this.L = Math.max(.1, (q.tip[1] - this.p.height * .45) * k); this.T = Math.max(.035, (q.tip[1] - q.base[1]) * k); this.lean = q.hard ? 0 : clamp(Math.atan2(-q.tip[2] * k, this.L), -.1, .2); return this; }
+    size() { const q = this.p.peak, k = this.p.k; this.L = Math.max(.1, (q.tip[1] - this.p.height * .45) * k); this.T = Math.max(.035, (q.tip[1] - q.base[1]) * k); /* живот, руки и ступни спереди перевешивают: висит чуть наклонившись вперёд */ this.lean = q.hard ? 0 : clamp(Math.atan2(-q.tip[2] * k, this.L) + (q.kind === 'cloth' ? .07 : .05), -.1, .22); return this; }
     reset(at) { if (at) this.at.copy(at); const t = this.at; this.a.set(t.x, t.y + this.line, t.z); this.h.copy(t); this.m.set(t.x, t.y - this.L * 1.06, t.z); this.vh.set(0, 0, 0); this.vm.set(0, 0, 0); this.on = true; this.show(); return this; }
     push(x, y, z, w) { this.vm.x += x; this.vm.y += y; this.vm.z += z; this.w += w || 0; return this; }
     /* carry — какую долю движения крючка тело повторяет сразу, без раскачки */
@@ -69,7 +69,7 @@
       for (let i = 0; i < n; i++) {
         a.add(dA); if (carry) { h.addScaledVector(dA, carry); m.addScaledVector(dA, carry); }
         vh.y -= this.g * H; vm.y -= this.g * H; vm.x += this.wind * H; vm.addScaledVector(this.f, H); vm.x *= c; vm.y *= c; vm.z *= cz; vh.multiplyScalar(ch); ph.copy(h); pm.copy(m); h.addScaledVector(vh, H); m.addScaledVector(vm, H);
-        if (this.grab) m.lerp(this.grab, 1 - Math.exp(-34 * H)); if (m.z > at.z + this.front) m.z = at.z + this.front; else if (!this.grab) { const q = m.x - at.x, s = Math.abs(q) - this.side; if (s > 0) m.x -= Math.sign(q) * s * Math.min(1, 16 * H); }
+        if (this.grab) m.lerp(this.grab, 1 - Math.exp(-34 * H)); if (m.z > at.z + this.front) m.z = at.z + this.front; else if (!this.grab && this.side < 8) { /* за край экрана не уезжает ни он, ни крючок */ for (const [p, k] of [[m, 1], [h, .55]]) { const q = p.x - at.x, s = Math.abs(q) - this.side * k; if (s > 0) p.x -= Math.sign(q) * s * Math.min(1, 45 * H); } }
         let lam = 0; for (let k = 0; k < 6; k++) {
           if (stiff) h.copy(a); else { e.subVectors(h, a); const l = e.length(); if (l > this.line) h.copy(a).addScaledVector(e, this.line / l); }
           e.subVectors(m, h); const l = Math.max(1e-4, e.length()), d = (L - l - al * lam) / (W + 1 + al); lam += d; e.multiplyScalar(d / l); m.add(e); if (!stiff) h.addScaledVector(e, -W);
@@ -151,7 +151,7 @@
   function setup(P) {
     const b = P.b, k = P.k, F = { list: [], o: {}, n: 0, id: { O: Qt(), Z: Qt() }, p: V(), q: Qt(), v: V(), w: V(), hot: 0, on: false, bag: {} }, L = P.built.flop || (P.built.anim ? null : LIMBS);
     if (L) for (const n in L) { const o = L[n], q = b[n]; if (!q) continue; const dir = o.dir ? V(o.dir[0], o.dir[1], o.dir[2]) : b[o.to] ? b[o.to].userData.rest : null; if (!dir) continue; const j = joint(q, dir, o, k); F.list.push(j); if (j.axis) continue; if (!P.built.anim) j.lim = JOINT[n.slice(0, -1)]; else if (/^shin/.test(n)) j.lim = JOINT.shin; }
-    if (!P.built.anim && P.m && P.m.neck && b.hips && b.chest && b.neck && b.head) { const m = P.m, dn = (y) => V(0, -y, 0), fat = LC.smooth(1.2, 1.7, m.f); F.waist = joint(b.chest, dn(m.chest - m.hip * .35), { k: 30 + 30 * fat, c: 3.4 + fat, max: .55 - .33 * fat }, k); F.neck = joint(b.neck, dn(m.neck - m.hip), { k: 44, c: 4.4, max: .4 }, k); F.head = joint(b.neck, V(0, .3 * m.hs, 0), { k: 70, c: 5, max: .42 }, k); }
+    if (!P.built.anim && P.m && P.m.neck && b.hips && b.chest && b.neck && b.head) { const m = P.m, dn = (y) => V(0, -y, 0), fat = LC.smooth(1.2, 1.7, m.f); F.waist = joint(b.chest, dn(m.chest - m.hip * .35), { k: 30 + 30 * fat, c: 3.4 + fat, max: .55 - .33 * fat }, k); F.neck = joint(b.neck, dn(m.neck - m.hip), { k: 44, c: 4.4, max: .4 }, k); F.head = joint(b.neck, V(0, .3 * m.hs, 0), { k: 170, c: 11, max: .3 }, k); }
     F.clear = F.list.map((j) => j.b); if (b.neck && F.waist) F.clear.push(b.neck); return F;
   }
   /* куда смотрит кость: O — на самом деле, Z — по позе */

@@ -237,7 +237,12 @@
     const c = '#f3ede3', bone = B('hips'), y0 = m.hip + .02, ribs = 12;
     const bell = [[0, y0 + .16], [.2, y0 + .12], [.34, y0 + .02], [.56, y0 - .16], [.74, y0 - .4], [.8, y0 - .6], [.76, y0 - .62], [.66, y0 - .4], [.45, y0 - .16], [0, y0 - .02]];
     sc.add(S.warp(S.lathe(bell, 36), (x, y, z) => { const a = Math.atan2(z, x), k = 1 + .06 * Math.sin(a * ribs) * smooth(y0, y0 - .5, y); return [x * k, y + .03 * Math.sin(a * ribs + 1) * smooth(y0 - .3, y0 - .6, y), z * k]; }), { color: (x, y, z) => LC.mix(c, '#e9bcc6', smooth(y0 - .3, y0 - .62, y) * .7), bone, lump: .014, gloss: .25 });
-    for (let i = 0; i < 12; i++) { const a = TAU * i / 12, R = .68, L = .5 + .35 * ((i * 7) % 5) / 5, x = Math.cos(a) * R, z = Math.sin(a) * R; sc.add(S.tube([[x * .9, y0 - .5, z * .9], [x, y0 - .75, z], [x * .86, y0 - .75 - L * .5, z * .86], [x * 1.02, y0 - .75 - L, z * 1.02]], [.035, .03, .024, .008], { radial: 6, segs: 9, flat: .5 }), { color: i % 2 ? '#f0c9d0' : c, bone: rig.index[i % 2 ? 'legL' : 'legR'], lump: .006 }); }
+    /* под платьем не пусто: пышная нижняя юбка в складку и две оборки, из них растут ноги в чулках */
+    const frill = (P, n, amp, col, col2) => sc.add(S.warp(S.lathe(P, 60), (x, y, z) => { const a = Math.atan2(z, x), r = Math.hypot(x, z), w = Math.sin(a * n) * amp * smooth(.12, .5, r); return [x * (1 + w * .35), y + w * .6, z * (1 + w * .35)]; }), { color: (x, y, z) => LC.mix(col, col2, .5 + .5 * Math.sin(Math.atan2(z, x) * n)), bone, lump: .006, gloss: .15 });
+    frill([[0, y0 - .26], [.34, y0 - .28], [.6, y0 - .44], [.71, y0 - .56], [.69, y0 - .6], [.5, y0 - .53], [.26, y0 - .46], [0, y0 - .44]], 18, .09, '#fbf6ec', '#efc4cd');
+    frill([[.2, y0 - .36], [.46, y0 - .41], [.55, y0 - .55], [.53, y0 - .575], [.4, y0 - .5], [.18, y0 - .45], [.2, y0 - .36]], 14, .12, '#fffaf0', '#f3d3da'); frill([[.02, y0 - .36], [.27, y0 - .41], [.35, y0 - .56], [.33, y0 - .585], [.2, y0 - .5], [.01, y0 - .46], [.02, y0 - .36]], 11, .14, '#fbf1ea', '#e9aebb');
+    /* щупальца растут по краю платья */
+    for (let i = 0; i < 12; i++) { const a = TAU * i / 12, R = .7, L = .34 + .3 * ((i * 7) % 5) / 5, x = Math.cos(a) * R, z = Math.sin(a) * R, leg = rig.index[x > 0 ? 'legL' : 'legR']; sc.add(S.tube([[x, y0 - .52, z], [x * 1.02, y0 - .72, z * 1.02], [x * .88, y0 - .74 - L * .5, z * .88], [x * 1.04, y0 - .74 - L, z * 1.04]], [.036, .032, .026, .009], { radial: 6, segs: 10, flat: .5 }), { color: i % 2 ? '#f0b9c4' : c, bone: (X, Y) => [bone, leg, .55 * smooth(y0 - .6, y0 - 1.3, Y)], lump: .006 }); }
     for (let i = 0; i < 9; i++) { const a = i * 2.4, R = .3 + .04 * i, y = y0 - .05 - i * .045; sc.add(S.ball(7, 6), { at: [Math.cos(a) * R, y, Math.sin(a) * R], scale: .04, color: '#e58f9d', bone, lump: .01 }); }
   }
 
@@ -344,7 +349,7 @@
 
     bride: {
       zone: 2, rar: 2, price: 130, kg: [45, 66], pull: .8, bait: ['mirror', 'phone'], size: .72, swim: 'jelly', tilt: 0, v: .5,
-      look: (r) => mk(r, { hair: 'bun', hat: 'veil', lash: 1, lipC: '#c22a4a', lip: 1.4, top: '#f3ede3', sleeve: .18, bottom: '#f3ede3', fat: .8, legless: 1, smile: .5, eye: 1.12, browA: -.4, extra: brideExtra, acc: [['beads', { c: '#f7f2ea' }], ['hand', { t: 'bouquet', s: 1 }]] }),
+      look: (r) => mk(r, { hair: 'bun', hat: 'veil', lash: 1, lipC: '#c22a4a', lip: 1.4, top: '#f3ede3', sleeve: .18, bottom: '#fbf6ec', fat: .8, pants: 1, leg: 1.26, legR: .92, shoe: 'heel', shoeC: '#e0607c', skirtK: .7, smile: .5, eye: 1.12, browA: -.4, extra: brideExtra, acc: [['beads', { c: '#f7f2ea' }], ['hand', { t: 'bouquet', s: 1 }]] }),
       after(b, t, P) { const w = Math.sin(t * 2.6), k = 1 + .13 * w; b.hips.scale.set(k, 1, k); b.chest.scale.set(1 / k, 1, 1 / k); b.legL.rotation.set(.12 * w, .1 * w, .06); b.legR.rotation.set(-.12 * w, -.1 * w, -.06); void P; }
     },
     queue: { zone: 2, rar: 2, price: 170, kg: [240, 380], pull: 1.35, bait: ['stamp', 'sale'], size: .56, swim: 'walk', tilt: 0, v: .6, long: 1, look: (r) => mk(r, {}), build: buildQueue },
@@ -432,7 +437,7 @@
   P.belly = (b, t) => { P.float(b, t); b.armL.rotation.set(-.25, 0, 1.15 + .1 * sin(t)); b.armR.rotation.set(-.25, 0, -1.15 - .1 * sin(t + 1)); b.head.rotation.set(-.15, .1 * sin(t * .5), .1); };
   P.bend = (b, t) => { b.hips.rotation.set(.95 + .06 * sin(t * 2), 0, 0); b.chest.rotation.set(.3, 0, 0); b.head.rotation.set(-.95, .14 * sin(t), 0); for (const n of ['L', 'R']) { const s = n === 'L' ? 1 : -1; b['leg' + n].rotation.set(-1.02, 0, s * .06); b['shin' + n].rotation.set(.16, 0, 0); b['arm' + n].rotation.set(-1.5 + .3 * sin(t * 3 + s), 0, s * .1); b['fore' + n].rotation.set(-.2 - .25 * sin(t * 3 + s), 0, 0); } };
   P.sitfloat = (b, t) => { P.sit(b, t); b.armL.rotation.set(-.6 + .1 * sin(t * 1.2), 0, .4); b.armR.rotation.set(-.6 - .1 * sin(t * 1.2), 0, -.4); };
-  P.jelly = (b, t) => { b.chest.rotation.set(.05 * sin(t), 0, .05 * sin(t * .7)); b.armL.rotation.set(-1.1 + .1 * sin(t * 1.3), 0, .2); b.foreL.rotation.set(-.8, 0, -.2); b.armR.rotation.set(-.25, 0, -1.0 - .25 * sin(t * 2.6)); b.foreR.rotation.set(-.3, 0, -.3); b.head.rotation.set(.05, .15 * sin(t * .5), .1 * sin(t * .8)); };
+  P.jelly = (b, t) => { for (const [n, s] of [['L', 1], ['R', -1]]) { const w = t * 1.3 + (s > 0 ? 0 : 1.1); b['leg' + n].rotation.set(-.2 - .18 * sin(w), 0, s * .04); b['shin' + n].rotation.set(.45 + .28 * sin(w - .8), 0, 0); b['foot' + n].rotation.set(.45, 0, 0); } b.chest.rotation.set(.05 * sin(t), 0, .05 * sin(t * .7)); b.armL.rotation.set(-1.1 + .1 * sin(t * 1.3), 0, .2); b.foreL.rotation.set(-.8, 0, -.2); b.armR.rotation.set(-.25, 0, -1.0 - .25 * sin(t * 2.6)); b.foreR.rotation.set(-.3, 0, -.3); b.head.rotation.set(.05, .15 * sin(t * .5), .1 * sin(t * .8)); };
 
   /* у некоторых видов свои кости и доделки поверх общего тела */
   const plain = LC.buildHuman;

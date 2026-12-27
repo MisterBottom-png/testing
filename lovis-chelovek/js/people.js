@@ -355,11 +355,13 @@
     },
     coat(sc, r, m, B, o) {
       const y1 = o.hem === undefined ? .34 : o.hem, fold = drape(B, m, y1), c = o.c || '#6b5b45', gap = o.gap === undefined ? .4 : o.gap, U = 20, R = [];
-      const fl = o.flare || (m.f > 1.5 ? 1.2 : 1.38), prof = [[m.neck - .012, 1.16], [m.y(.87), 1.1], [m.y(.72), 1.12], [m.y(.45), 1.15], [m.y(.2), 1.17], [lerp(m.y(.2), y1, .5), lerp(1.17, fl, .55)], [y1, fl]];
-      const ringAt = (y, k, inn) => { const v = m.v(Math.max(y, m.hip - .03)), a = m.rx(v) * k * (inn ? .92 : 1), ring = []; for (let i = 0; i < U; i++) { const q = Math.PI / 2 + gap / 2 + (TAU - gap) * i / (U - 1), z = Math.sin(q); ring.push([Math.cos(q) * a, y, z * a * .86 + (z > 0 ? m.push(v) * 1.05 * Math.min(1, z * 2) : 0)]); } return ring; };
+      const fl = o.flare || (m.f > 1.5 ? 1.2 : 1.38), prof = [[m.neck - .012, 1.16], [m.y(.87), 1.1], [m.y(.72), 1.12], [m.y(.58), 1.135], [m.y(.45), 1.15], [m.y(.32), 1.16], [m.y(.2), 1.17], [lerp(m.y(.2), y1, .5), lerp(1.17, fl, .55)], [y1, fl]];
+      /* у толстого пиджак ниже живота висит с живота, а не облегает ноги */
+      const fatK = smooth(1.3, 1.7, m.f), wY = m.y(.37), wR = m.rx(.37) * 1.155, wP = m.push(.32) * 1.05;
+      const ringAt = (y, k, inn) => { const v = m.v(Math.max(y, m.hip - .03)), dn = fatK * smooth(0, .06, wY - y), hq = sat((wY - y) / .3), a = Math.max(m.rx(v) * k, wR * dn * lerp(1, .93, hq)) * (inn ? .92 : 1), pu = Math.max(m.push(v) * 1.05, wP * dn * lerp(1, .8, hq)), ring = []; for (let i = 0; i < U; i++) { const q = Math.PI / 2 + gap / 2 + (TAU - gap) * i / (U - 1), z = Math.sin(q); ring.push([Math.cos(q) * a, y, z * a * .86 + (z > 0 ? pu * Math.min(1, z * 2) : 0)]); } return ring; };
       const outer = prof.map(([y, k]) => ringAt(y, k)), inner = prof.map(([y, k]) => ringAt(y, k, 1)), P = [], I = [], T = [];
-      for (const L of [outer, inner]) L.forEach((g, gi) => g.forEach((q) => { P.push(q[0], q[1], q[2]); T.push(gi / 6); }));
-      const n = prof.length, id = (l, a, b) => (l * n + a) * U + b;
+      for (const L of [outer, inner]) L.forEach((g, gi) => g.forEach((q) => { P.push(q[0], q[1], q[2]); T.push(gi / (prof.length - 1)); }));
+      const n = prof.length, id = (l, a, b) => (l * n + a) * U + b; m.coatN = n * U;
       for (let a = 0; a < n - 1; a++) for (let b = 0; b < U - 1; b++) { I.push(id(0, a, b), id(0, a, b + 1), id(0, a + 1, b), id(0, a, b + 1), id(0, a + 1, b + 1), id(0, a + 1, b)); I.push(id(1, a, b), id(1, a + 1, b), id(1, a, b + 1), id(1, a, b + 1), id(1, a + 1, b), id(1, a + 1, b + 1)); }
       for (let b = 0; b < U - 1; b++) { I.push(id(0, 0, b), id(1, 0, b), id(0, 0, b + 1), id(0, 0, b + 1), id(1, 0, b), id(1, 0, b + 1)); I.push(id(0, n - 1, b), id(0, n - 1, b + 1), id(1, n - 1, b), id(0, n - 1, b + 1), id(1, n - 1, b + 1), id(1, n - 1, b)); }
       for (let a = 0; a < n - 1; a++) { I.push(id(0, a, 0), id(0, a + 1, 0), id(1, a, 0), id(1, a, 0), id(0, a + 1, 0), id(1, a + 1, 0)); I.push(id(0, a, U - 1), id(1, a, U - 1), id(0, a + 1, U - 1), id(1, a, U - 1), id(1, a + 1, U - 1), id(0, a + 1, U - 1)); }
@@ -500,7 +502,7 @@
       this.mesh.scale.setScalar(this.k);
       this.pose = 'float'; this.power = undefined; this.ph = (info.seed % 1000) / 37;
       this.talk = 0; this.gazeX = 0; this.gazeY = 0; this.gx = 0; this.gy = 0; this.lid = rec.lid === undefined ? -.42 : rec.lid; this.lidNow = this.lid; this.blinkAt = 1 + (info.seed % 77) / 20; this.mood = 0; this.scare = 0;
-      this.speed = rec.speed || 1; this.sp = sp; const sk = (rec.acc || []).find((a) => a[0] === 'skirt'); const ct = (rec.acc || []).find((a) => a[0] === 'coat'); this.skirt = sk && (sk[1].hem === undefined || sk[1].hem < .4) ? .2 : ct && ct[1].hem < .45 ? .55 : 0; this.rest = rec.rest === undefined ? (rec.teeth ? .62 : .3) : rec.rest;
+      this.speed = rec.speed || 1; this.sp = sp; const sk = (rec.acc || []).find((a) => a[0] === 'skirt'); const ct = (rec.acc || []).find((a) => a[0] === 'coat'); this.skirt = rec.skirtK ? rec.skirtK : sk && (sk[1].hem === undefined || sk[1].hem < .4) ? .2 : ct && ct[1].hem < .45 ? .55 : 0; this.rest = rec.rest === undefined ? (rec.teeth ? .62 : .3) : rec.rest;
     }
     mat(m) { this.mesh.material = m; return this; }
     /* точку тела поставить в начало координат (крючок держит за воротник) */

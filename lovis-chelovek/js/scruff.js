@@ -83,7 +83,7 @@
   function squash(P, r, m) {
     const g = P.mesh.geometry, pos = g.attributes.position, parts = g.userData.parts, c = parts.coat || parts.vest, a = acc(r, 'coat') || acc(r, 'vest'), top = m.neck - .012;
     if (c) {
-      const n = 140, hem = parts.coat ? (a.hem === undefined ? .34 : a.hem) : m.y(.16), to = (x, y, z) => { const q = Math.atan2(x, z / .86), v = lerp(m.v(top), hemAt(q) - .015, sat((top - y) / (top - hem))); return [q, v]; };
+      const n = m.coatN, hem = parts.coat ? (a.hem === undefined ? .34 : a.hem) : m.y(.16), to = (x, y, z) => { const q = Math.atan2(x, z / .86), v = lerp(m.v(top), hemAt(q) - .015, sat((top - y) / (top - hem))); return [q, v]; };
       for (let i = c[0]; i < Math.min(c[1], c[0] + n * 2); i++) { const [q, v] = to(pos.getX(i), pos.getY(i), pos.getZ(i)), p = onBody(m, q, v, (i < c[0] + n ? .042 : .016) + .02 * smooth(1, .4, (v - .5) * 2)); pos.setXYZ(i, p[0], p[1], p[2]); }
       const d = parts.dots; if (d) { const N = (d[1] - d[0]) / m.dots; for (let s = d[0]; s < d[1]; s += N) { let x = 0, y = 0, z = 0; for (let i = s; i < s + N; i++) { x += pos.getX(i) / N; y += pos.getY(i) / N; z += pos.getZ(i) / N; } const [q, v] = to(x, y, z), off = Math.abs(q) > 1.7 || Math.round((top - y) / .1) % 2, p = off ? [0, m.chest, 0] : onBody(m, q, v, .05); for (let i = s; i < s + N; i++) pos.setXYZ(i, pos.getX(i) + p[0] - x, pos.getY(i) + p[1] - y, pos.getZ(i) + p[2] - z); } }
     }
